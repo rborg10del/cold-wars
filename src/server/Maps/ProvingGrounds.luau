@@ -7,7 +7,7 @@
 	- Mantle wall row: ledges 2–8 studs high, labelled with their height.
 	- Vault rail row: thin 2.5 / 3.5 / 4 stud obstacles.
 	- Slide ramp: a long downhill slope to test slope-boosted slides.
-	- Crawl tunnel: 2.6 studs high (prone only), 4 studs high (crouch).
+	- Crawl tunnels: 3.2 studs high (prone only), 5.2 studs high (crouch).
 	- Cover walls at varied heights for lean testing.
 ]]
 
@@ -86,13 +86,14 @@ function ProvingGrounds.build(parent: Instance)
 	end
 
 	-- Crawl tunnels.
-	MapKit.block(parent, "ProneTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(60, 2.6 + 1, 0), TRIM)
+	-- Heights match MovementConfig.HipOffset: prone body ≈ 2.5 tall, crouched ≈ 4.8, standing ≈ 5.6.
+	MapKit.block(parent, "ProneTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(60, 3.2 + 1, 0), TRIM)
 	for _, x in { 52.5, 67.5 } do
-		MapKit.block(parent, "ProneTunnelWall", Vector3.new(1, 4.6, 30), CFrame.new(x, 2.3, 0), TRIM)
+		MapKit.block(parent, "ProneTunnelWall", Vector3.new(1, 5.2, 30), CFrame.new(x, 2.6, 0), TRIM)
 	end
-	MapKit.block(parent, "CrouchTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(95, 4 + 1, 0), TRIM)
+	MapKit.block(parent, "CrouchTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(95, 5.2 + 1, 0), TRIM)
 	for _, x in { 87.5, 102.5 } do
-		MapKit.block(parent, "CrouchTunnelWall", Vector3.new(1, 6, 30), CFrame.new(x, 3, 0), TRIM)
+		MapKit.block(parent, "CrouchTunnelWall", Vector3.new(1, 7.2, 30), CFrame.new(x, 3.6, 0), TRIM)
 	end
 
 	-- Lean / cover walls in the middle lane.

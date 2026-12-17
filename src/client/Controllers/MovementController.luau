@@ -201,9 +201,10 @@ local function hasClearance(target: Stance): boolean
 		return true
 	end
 	raycastParams.FilterDescendantsInstances = { character }
-	-- Sweep a sphere from the current head height up by the extra height needed.
-	local headTop = root.Position + Vector3.new(0, root.Size.Y / 2 + 1.2, 0)
-	local result = workspace:Spherecast(headTop, 0.9, Vector3.new(0, rise + 0.1, 0), raycastParams)
+	-- Sweep a sphere from inside the body (the root, so it never starts inside a
+	-- ceiling) up to where the head would be after standing up.
+	local headClearance = root.Size.Y / 2 + 2.4 -- root top to head top for a standing R15
+	local result = workspace:Spherecast(root.Position, 0.9, Vector3.new(0, rise + headClearance - 0.9, 0), raycastParams)
 	return result == nil
 end
 
