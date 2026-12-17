@@ -1,201 +1,277 @@
 --!strict
 --[[
 	SkinStage (ModuleScript, ServerScriptService.Server.Maps.SkinStage)
-	Not auto-loaded. Stage 1 — THE SKIN, built entirely from code.
+	Not auto-loaded. Arena map — THE SKIN (400 × 940), sculpted in smooth Terrain (TerrainKit).
 
-	Scale: players are ~5 studs tall; the map is 400 × 940 studs. Skin cells are
-	40-stud plates, hairs are 30-stud-thick shafts rising 450 studs, and a pore
-	is a 40-stud-wide tunnel running under the surface.
+	Rebuilt after the first Studio playtest: the old version was a grid of separate skin
+	"cell" blocks with seams players fell into and got stuck. The surface is now one
+	continuous sculpted skin with rolling hills disguised as pimples, a mole, pores and
+	wrinkle trenches. Every edge is rounded (terrain); Parts are only used for round things
+	(hairs, capillaries, the core) and invisible bounds.
 
-	Layout (Pathogens attack from +Z toward −Z):
-
-	   +Z  PATHOGEN LANDING ZONE (spawn)
-	       │   left lane: FALLEN HAIR bridge (high ground)
-	       │   mid lane : open skin plates, capillary ridges as low cover
-	       │   right lane: PORE TUNNEL (underground, z +260 → +20)
-	   +80 [A] HAIR FOLLICLE — capture point at the base of a giant hair
-	       │   flanks around follicle mounds, crevice trenches
-	  −180     SWEAT GLAND pool + coiled duct (landmark/cover)
-	  −380 [B] BASEMENT MEMBRANE NODE — destructible core (breach to win the stage)
-	   −Z  IMMUNE spawn (moves back here once A falls)
-
-	Objectives: A capture → spawns move forward → B core breach.
+	Layout (Pathogens attack from +Z toward −Z), same lanes as before:
+	   +Z  PATHOGEN LANDING (spawn) on the rolled ridge of a wrinkle
+	       left lane : FALLEN HAIR bridge (high ground, ramps at both ends)
+	       mid lane  : open skin, capillary ridges + flake mounds as cover, pimple hills
+	       right lane: PORE TUNNEL under the surface (z +270 → +20)
+	  +140     stratum ridge (rounded) with three gates and two vault notches
+	   +70 [A] HAIR FOLLICLE — capture in a shallow bowl at the foot of a giant hair,
+	           keratin ledges either side for the defenders
+	  −180     SWEAT GLAND pool + coiled duct
+	  −330     membrane ridge with four gaps
+	  −380 [B] BASEMENT MEMBRANE NODE — core on a rounded mound, overlooks at (±60, −420)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
 
 local MapKit = require(script.Parent.MapKit)
+local TerrainKit = require(script.Parent.TerrainKit)
 
 local SkinStage = {}
-
 SkinStage.Name = "The Skin"
 
-local SKIN = Color3.fromRGB(236, 168, 150)
-local SKIN_DARK = Color3.fromRGB(196, 118, 108)
-local SKIN_LIGHT = Color3.fromRGB(255, 205, 186)
-local CREVICE = Color3.fromRGB(120, 52, 62)
+local M = Enum.Material
 local HAIR = Color3.fromRGB(78, 52, 38)
 local CAPILLARY = Color3.fromRGB(220, 30, 50)
 local SWEAT = Color3.fromRGB(120, 200, 255)
 local MEMBRANE = Color3.fromRGB(176, 90, 220)
+local SKIN_LIGHT = Color3.fromRGB(255, 205, 186)
 
 local HALF_WIDTH = 200
 local Z_MIN, Z_MAX = -470, 470
-local CELL = 40
-local SURFACE_DEPTH = 24 -- skin plates are this thick; the pore tunnel floor is at -SURFACE_DEPTH
+local noise = math.noise
 
--- Grid cells that are left open for features: key "col,row".
-local function key(col: number, row: number): string
-	return `{col},{row}`
+local FOLLICLE = Vector3.new(20, 0, 70)
+local GLAND = Vector3.new(-60, 0, -180)
+local CORE = Vector3.new(0, 0, -380)
+local TUNNEL_X = 135
+
+-- Gentle rolling skin: broad swells plus fine bumps; rises into skin folds at the sides.
+local function groundY(x: number, z: number): number
+	local y = noise(x * 0.012, z * 0.012, 2.7) * 4 + noise(x * 0.045, z * 0.045, 8.3) * 0.8
+	local fold = math.abs(x) - (HALF_WIDTH - 15)
+	if fold > 0 then
+		y += math.min(fold * fold * 0.05, 70)
+	end
+	-- Spawn ends stay calm for clean spawning.
+	local calm = math.clamp((math.abs(z) - 400) / 40, 0, 1)
+	return y * (1 - 0.7 * calm)
 end
 
-local function cellCenter(col: number, row: number): (number, number)
-	return -HALF_WIDTH + CELL / 2 + col * CELL, Z_MIN + CELL / 2 + row * CELL
+local function base(x: number, y: number, z: number): (number, Enum.Material)
+	local d = y - groundY(x, z)
+	local n = noise(x * 0.03 + 3, z * 0.03, 4.4)
+	local mat: Enum.Material
+	if d < -6 then
+		mat = M.Ground -- dermis under the surface (pits, tunnel walls)
+	elseif n > 0.38 then
+		mat = M.Salt -- dry flaking patches
+	elseif n < -0.4 then
+		mat = M.Ground
+	else
+		mat = M.Sand
+	end
+	return d, mat
 end
 
-local function cellAt(x: number, z: number): (number, number)
-	return math.floor((x + HALF_WIDTH) / CELL), math.floor((z - Z_MIN) / CELL)
+local function flat(h: number): (number, number) -> number
+	return function()
+		return h
+	end
+end
+local function rampZ(z0: number, h0: number, z1: number, h1: number): (number, number) -> number
+	return function(_, z)
+		return h0 + (h1 - h0) * math.clamp((z - z0) / (z1 - z0), 0, 1)
+	end
+end
+
+-- Pimple hills: { x, z, radius, height, whitehead? } — rounded high ground across the lanes.
+local PIMPLES = {
+	{ 60, 330, 26, 11, true },
+	{ -50, 250, 20, 7, false },
+	{ 160, 110, 24, 12, true },
+	{ -40, -40, 22, 9, true },
+	{ 120, -110, 26, 10, false },
+	{ -150, -100, 24, 12, true },
+	{ 70, -250, 20, 8, true },
+}
+local MOLE = { -140, -250, 42, 16 }
+
+local function buildTerrain(): TerrainKit.Sculpt
+	local sculpt = TerrainKit.new(base)
+
+	-- Pimples: a broad swollen base and a pale head.
+	for i, p in PIMPLES do
+		local c = Vector3.new(p[1], groundY(p[1], p[2]) - p[4] * 0.6, p[2])
+		sculpt:add(
+			TerrainKit.noisy(TerrainKit.ellipsoid(c, Vector3.new(p[3], p[4] * 1.6, p[3])), 1.2, 0.06, i),
+			M.Ground,
+			10
+		)
+		if p[5] then
+			sculpt:paint(TerrainKit.sphere(c + Vector3.new(0, p[4] * 1.6, 0), p[3] * 0.35), M.Glacier)
+		end
+	end
+	-- The mole: a big dark rounded hill on the left, high ground over B's approach.
+	do
+		local c = Vector3.new(MOLE[1], groundY(MOLE[1], MOLE[2]) - MOLE[4] * 0.5, MOLE[2])
+		sculpt:add(
+			TerrainKit.noisy(TerrainKit.ellipsoid(c, Vector3.new(MOLE[3], MOLE[4] * 1.5, MOLE[3] * 0.9)), 1.5, 0.07, 9),
+			M.Basalt,
+			12
+		)
+	end
+
+	-- Fallen hair bridge (left lane): a lying hair, walkable on top (y ≈ 24), ramps at both ends.
+	sculpt:add(TerrainKit.capsule(Vector3.new(-120, 12, 300), Vector3.new(-120, 12, -40), 12), M.Wood, 4)
+	sculpt:add(TerrainKit.slab(-128, -112, 300, 362, rampZ(362, 0, 300, 24), -6, 26, 3), M.Sand, 6)
+	sculpt:add(TerrainKit.slab(-128, -112, -102, -40, rampZ(-102, 0, -40, 24), -6, 26, 3), M.Sand, 6)
+	-- Drop points under the bridge (mantle up): rounded tissue lumps.
+	for _, z in { 200, 80 } do
+		sculpt:add(TerrainKit.box(Vector3.new(-100, 4, z), Vector3.new(6, 5, 6), 3), M.Ground, 2)
+		sculpt:add(TerrainKit.box(Vector3.new(-139, 8, z - 30), Vector3.new(5, 9, 5), 3), M.Ground, 2)
+	end
+
+	-- Pore tunnel (right lane): pore mouths slope down into a tube under the surface.
+	local TY = -20
+	sculpt:carve(TerrainKit.capsule(Vector3.new(TUNNEL_X, TY, 268), Vector3.new(TUNNEL_X, TY, 22), 11), 4)
+	sculpt:carve(TerrainKit.capsule(Vector3.new(TUNNEL_X, 4, 330), Vector3.new(TUNNEL_X, TY, 268), 11), 4)
+	sculpt:carve(TerrainKit.capsule(Vector3.new(TUNNEL_X, TY, 22), Vector3.new(TUNNEL_X, 4, -40), 11), 4)
+	sculpt:paint(TerrainKit.capsule(Vector3.new(TUNNEL_X, TY, 280), Vector3.new(TUNNEL_X, TY, 10), 15), M.Slate)
+	-- Flat walkable floor inside the tube.
+	sculpt:add(TerrainKit.slab(TUNNEL_X - 9, TUNNEL_X + 9, 22, 268, flat(TY - 7), TY - 14, TY - 7, 0), M.Slate, 2)
+
+	-- Stratum ridge at z 140: rounded wall with gates (left, centre, right) and vault notches.
+	local RIDGE_Z = 140
+	local segments = {
+		{ -200, -150, 10 },
+		{ -90, -66, 10 },
+		{ -66, -54, 3.5 },
+		{ -54, -18, 10 },
+		{ 18, 54, 10 },
+		{ 54, 66, 3.5 },
+		{ 66, 110, 10 },
+		{ 160, 210, 10 },
+	}
+	for _, seg in segments do
+		local r = 4
+		local cy = seg[3] - r
+		local x0, x1 = seg[1] + r, seg[2] - r
+		sculpt:add(
+			TerrainKit.capsule(Vector3.new(x0, cy, RIDGE_Z), Vector3.new(x1, cy, RIDGE_Z), r),
+			if seg[3] < 5 then M.Salt else M.Ground,
+			3
+		)
+		if seg[3] >= 5 then
+			-- Fill under the rounded top so the wall reaches the ground.
+			sculpt:add(
+				TerrainKit.box(
+					Vector3.new((x0 + x1) / 2, cy / 2, RIDGE_Z),
+					Vector3.new((x1 - x0) / 2, cy / 2 + 2, r),
+					1
+				),
+				M.Ground,
+				3
+			)
+		end
+	end
+
+	-- A: the follicle bowl around the giant hair; keratin ledges either side for defenders.
+	sculpt:carve(TerrainKit.ellipsoid(FOLLICLE + Vector3.new(0, 2, 0), Vector3.new(30, 7, 30)), 8)
+	for i = 0, 9 do
+		local a = i / 10 * math.pi * 2
+		local p = FOLLICLE + Vector3.new(math.cos(a) * 20, -1, math.sin(a) * 20)
+		sculpt:add(TerrainKit.sphere(p, 5.5), M.Ground, 4)
+	end
+	for _, x in { -75, 95 } do
+		sculpt:add(TerrainKit.slab(x - 13, x + 13, 9, 31, flat(10), -6, 10, 4), M.Salt, 6)
+		sculpt:add(TerrainKit.slab(x - 6, x + 6, -30, 9, rampZ(-30, 0, 9, 10), -6, 10, 2), M.Salt, 6)
+		-- Low lip facing the attackers (rounded parapet).
+		sculpt:add(TerrainKit.capsule(Vector3.new(x - 10, 11.5, 29), Vector3.new(x + 10, 11.5, 29), 2.5), M.Salt, 2)
+	end
+
+	-- Flake mounds in the middle lane: low rounded cover, staggered (not a corridor).
+	local walls = { { 40, 330 }, { -35, 270 }, { 35, 215 }, { 30, -110 }, { -30, -150 }, { 35, -215 } }
+	for i, w in walls do
+		local h = if i % 2 == 0 then 6 else 4
+		sculpt:add(
+			TerrainKit.box(
+				Vector3.new(w[1], groundY(w[1], w[2]) + h / 2 - 1, w[2]),
+				Vector3.new(8, h / 2 + 1, 2.5),
+				2.4,
+				(i * 0.37) % 0.5 - 0.25
+			),
+			M.Salt,
+			3
+		)
+	end
+	-- Keratin flake clusters (rounded lumps) so open ground has fights, not sniper alleys.
+	local clusters = { { 30, 300 }, { -40, 160 }, { 60, 20 }, { -90, -320 }, { 100, -360 } }
+	for ci, c in clusters do
+		for k = 1, 3 do
+			local a = ci * 2.1 + k * 2.3
+			local p = Vector3.new(c[1] + math.cos(a) * 10, 0, c[2] + math.sin(a) * 10)
+			local h = 3 + (k % 3) * 2
+			sculpt:add(
+				TerrainKit.box(p + Vector3.new(0, groundY(p.X, p.Z) + h / 2, 0), Vector3.new(3, h / 2 + 1, 6), 2.5, a),
+				M.Salt,
+				3
+			)
+		end
+	end
+
+	-- Wrinkle trenches on the outer lanes (natural cover), pores as small pits.
+	for _, t in { { -175, 380, -120, 340 }, { 120, 60, 185, 30 }, { -185, -10, -130, -40 }, { 130, -300, 190, -330 } } do
+		sculpt:carve(TerrainKit.capsule(Vector3.new(t[1], -2, t[2]), Vector3.new(t[3], -2, t[4]), 5), 4)
+	end
+	for _, p in { { -170, 200 }, { 170, 240 }, { -20, 60 }, { 90, -20 }, { -110, -170 }, { 160, -230 } } do
+		local gy = groundY(p[1], p[2])
+		sculpt:carve(TerrainKit.sphere(Vector3.new(p[1], gy + 1, p[2]), 6), 3)
+		sculpt:paint(TerrainKit.sphere(Vector3.new(p[1], gy - 4, p[2]), 9), M.Basalt)
+	end
+
+	-- Sweat gland: a smooth bowl.
+	sculpt:carve(TerrainKit.ellipsoid(GLAND + Vector3.new(0, 1, 0), Vector3.new(22, 7, 22)), 8)
+
+	-- B: membrane ridge with four gaps, the core mound, two overlooks with ramps.
+	for _, x in { -150, -70, 70, 150 } do
+		sculpt:add(TerrainKit.capsule(Vector3.new(x - 20, 6, -330), Vector3.new(x + 20, 6, -330), 6), M.Glacier, 4)
+		sculpt:add(TerrainKit.capsule(Vector3.new(x - 18, 16, -330), Vector3.new(x + 18, 16, -330), 5), M.Glacier, 4)
+	end
+	sculpt:add(TerrainKit.ellipsoid(CORE + Vector3.new(0, -2, 0), Vector3.new(16, 10, 16)), M.Ground, 6)
+	for _, x in { -60, 60 } do
+		sculpt:add(TerrainKit.slab(x - 15, x + 15, -430, -410, flat(14), -6, 14, 4), M.Salt, 6)
+		sculpt:add(TerrainKit.slab(x - 5, x + 5, -410, -378, rampZ(-378, 0, -410, 14), -6, 14, 2), M.Salt, 6)
+	end
+	return sculpt
 end
 
 function SkinStage.build(parent: Instance)
 	local rng = Random.new(1701)
-	local terrain = Instance.new("Folder")
-	terrain.Name = "Surface"
-	terrain.Parent = parent
 	local props = Instance.new("Folder")
 	props.Name = "Props"
 	props.Parent = parent
 
-	local cols = math.floor(HALF_WIDTH * 2 / CELL) -- 10
-	local rows = math.ceil((Z_MAX - Z_MIN) / CELL) -- 24, last row tucks under the back boundary
-
-	-- Deep dermis slab under everything.
-	MapKit.block(
-		terrain,
-		"Dermis",
-		Vector3.new(HALF_WIDTH * 2 + 200, 20, Z_MAX - Z_MIN + 200),
-		CFrame.new(0, -SURFACE_DEPTH - 10, 0),
-		SKIN_DARK,
-		Enum.Material.Sand
+	local sculpt = buildTerrain()
+	local stats = sculpt:write(
+		workspace.Terrain,
+		Vector3.new(-HALF_WIDTH - 60, -48, Z_MIN - 60),
+		Vector3.new(HALF_WIDTH + 60, 100, Z_MAX + 60),
+		{ Shell = 16 }
+	)
+	print(
+		`[SkinStage] terrain: {stats.Written} chunks, {stats.Blocks} surface blocks, {stats.Voxels} voxels evaluated, {string.format(
+			"%.2f",
+			stats.Seconds
+		)} s`
 	)
 
-	-- Pore tunnel: right lane column, rows covering z ≈ +20 .. +260.
-	local tunnelCol = cellAt(120, 0)
-	local entranceRow = select(2, cellAt(0, 270))
-	local exitRow = select(2, cellAt(0, 10))
-	local skip: { [string]: string } = {}
-	for row = exitRow, entranceRow do
-		skip[key(tunnelCol, row)] = if row == entranceRow or row == exitRow then "ramp" else "tunnel"
+	local function at(x: number, z: number, top: number?): Vector3
+		return Vector3.new(x, sculpt:groundY(x, z, top or 40), z)
 	end
 
-	-- Follicle pit around objective A and sweat pool around the gland: lowered cells.
-	local follicleCol, follicleRow = cellAt(0, 80)
-	skip[key(follicleCol, follicleRow)] = "follicle"
-	local follicleX, follicleZ = cellCenter(follicleCol, follicleRow)
-	local follicleCenter = Vector3.new(follicleX, -3, follicleZ)
-	local glandCol, glandRow = cellAt(-60, -180)
-	skip[key(glandCol, glandRow)] = "pool"
-
-	-- 1. Skin plates (keratinocytes): thick blocks with slightly varied tops and gaps (crevices).
-	for col = 0, cols - 1 do
-		for row = 0, rows - 1 do
-			local x, z = cellCenter(col, row)
-			local kind = skip[key(col, row)]
-			if kind == nil then
-				local top = rng:NextNumber(0, 2.2)
-				-- Spawn rows stay flat for clean spawning.
-				if row <= 1 or row >= rows - 2 then
-					top = 0
-				end
-				local gap = rng:NextNumber(0.8, 2.2)
-				local plate = MapKit.block(
-					terrain,
-					"SkinCell",
-					Vector3.new(CELL - gap, SURFACE_DEPTH + top, CELL - gap),
-					CFrame.new(x + rng:NextNumber(-0.6, 0.6), (top - SURFACE_DEPTH) / 2, z + rng:NextNumber(-0.6, 0.6))
-						* CFrame.Angles(0, math.rad(rng:NextNumber(-2, 2)), 0),
-					SKIN:Lerp(if rng:NextNumber() < 0.5 then SKIN_LIGHT else SKIN_DARK, rng:NextNumber(0, 0.45)),
-					Enum.Material.Sand
-				)
-				plate:SetAttribute("Surface", "Skin")
-				-- Occasional flaking: a loose, tilted scale on top = organic cover.
-				if rng:NextNumber() < 0.22 and row > 1 and row < rows - 2 then
-					local w = rng:NextNumber(10, 18)
-					MapKit.block(
-						props,
-						"Flake",
-						Vector3.new(w, rng:NextNumber(1.5, 3), w * rng:NextNumber(0.6, 1)),
-						CFrame.new(x + rng:NextNumber(-8, 8), top + 1.2, z + rng:NextNumber(-8, 8))
-							* CFrame.Angles(math.rad(rng:NextNumber(-12, 12)), rng:NextNumber(0, math.pi), math.rad(rng:NextNumber(-12, 12))),
-						SKIN_LIGHT,
-						Enum.Material.SmoothPlastic
-					)
-				end
-			elseif kind == "tunnel" then
-				-- Tunnel roof slab (the floor players walk on above the tunnel).
-				MapKit.block(terrain, "PoreRoof", Vector3.new(CELL, 3, CELL), CFrame.new(x, -1.5, z), SKIN, Enum.Material.Sand)
-				-- Glowing pore lining rings inside the tunnel.
-				for side = -1, 1, 2 do
-					MapKit.block(
-						props,
-						"PoreLining",
-						Vector3.new(0.6, SURFACE_DEPTH - 4, 3),
-						CFrame.new(x + side * (CELL / 2 - 0.4), -SURFACE_DEPTH / 2 - 1.5, z),
-						Color3.fromRGB(255, 120, 150),
-						Enum.Material.Neon
-					)
-				end
-				local lamp = MapKit.block(
-					props,
-					"PoreLight",
-					Vector3.new(CELL - 6, 0.4, 2),
-					CFrame.new(x, -3.4, z),
-					Color3.fromRGB(255, 150, 170),
-					Enum.Material.Neon
-				)
-				MapKit.light(lamp, Color3.fromRGB(255, 140, 160), 30, 1.5)
-			elseif kind == "ramp" then
-				-- Pore mouth: ramp from the tunnel floor up to the surface.
-				local goingUpToward = if row == entranceRow then 1 else -1
-				MapKit.ramp(
-					terrain,
-					"PoreMouth",
-					Vector3.new(x, -SURFACE_DEPTH, z - goingUpToward * CELL / 2),
-					Vector3.new(x, 0, z + goingUpToward * CELL / 2),
-					CELL,
-					SKIN_DARK,
-					Enum.Material.Sand
-				)
-			end
-		end
-	end
-
-	-- Tunnel side walls are formed by neighbouring plates; add a dark floor for contrast.
-	do
-		local _, zLow = cellCenter(tunnelCol, exitRow)
-		local _, zHigh = cellCenter(tunnelCol, entranceRow)
-		local x = cellCenter(tunnelCol, 0)
-		MapKit.block(
-			terrain,
-			"PoreFloor",
-			Vector3.new(CELL, 1, zHigh - zLow),
-			CFrame.new(x, -SURFACE_DEPTH + 0.5, (zLow + zHigh) / 2),
-			CREVICE,
-			Enum.Material.Slate
-		)
-	end
-
-	-- 2. Map boundary: giant skin folds (wrinkles) along both sides + invisible walls.
+	-- Bounds.
 	for side = -1, 1, 2 do
-		MapKit.tube(
-			props,
-			"SkinFold",
-			Vector3.new(side * (HALF_WIDTH + 30), 10, Z_MIN - 40),
-			Vector3.new(side * (HALF_WIDTH + 30), 10, Z_MAX + 40),
-			90,
-			SKIN_DARK,
-			Enum.Material.Sand
-		)
 		MapKit.part(parent, {
 			Name = "Boundary",
 			Size = Vector3.new(4, 400, Z_MAX - Z_MIN + 80),
@@ -212,205 +288,113 @@ function SkinStage.build(parent: Instance)
 		})
 	end
 
-	-- 3. Giant hairs. Each rises from a follicle mound, slanted, 450 studs long.
-	local function hair(base: Vector3, lean: Vector3, diameter: number)
-		local top = base + (Vector3.yAxis + lean).Unit * 450
-		MapKit.tube(props, "HairShaft", base - Vector3.new(0, 6, 0), top, diameter, HAIR, Enum.Material.Wood)
-		-- Cuticle bands for detail.
+	-- Giant hairs rising out of the skin (round shafts with cuticle bands).
+	local function hair(root: Vector3, lean: Vector3, diameter: number)
+		local top = root + (Vector3.yAxis + lean).Unit * 450
+		MapKit.tube(props, "HairShaft", root - Vector3.new(0, 8, 0), top, diameter, HAIR, M.Wood)
+			:SetAttribute("Surface", "Hard")
 		for i = 1, 6 do
-			local p = base:Lerp(top, i / 9)
-			MapKit.tube(props, "Cuticle", p, p + (top - base).Unit * 3, diameter + 1.5, HAIR:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Wood)
-		end
-		-- Follicle mound: ring of tissue lumps.
-		for i = 0, 9 do
-			local angle = i / 10 * math.pi * 2
-			local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * (diameter * 0.75 + 4)
-			local lump = MapKit.ball(props, "FollicleMound", rng:NextNumber(10, 15), base + offset + Vector3.new(0, 1, 0), SKIN_DARK, Enum.Material.Sand)
-			lump.CanCollide = true
-		end
-	end
-
-	hair(follicleCenter, Vector3.new(0.15, 0, -0.25), 30) -- objective A follicle
-	hair(Vector3.new(-165, 0, 400), Vector3.new(0.3, 0, 0.1), 22)
-	hair(Vector3.new(150, 0, -260), Vector3.new(-0.25, 0, 0.2), 28)
-	hair(Vector3.new(-150, 0, -330), Vector3.new(0.2, 0, -0.2), 24)
-	hair(Vector3.new(60, 0, 380), Vector3.new(-0.2, 0, 0.3), 22)
-
-	-- Follicle pit floor for objective A (lowered cell around the hair).
-	do
-		local x, z = cellCenter(follicleCol, follicleRow)
-		MapKit.block(terrain, "FolliclePit", Vector3.new(CELL, SURFACE_DEPTH - 3, CELL), CFrame.new(x, -SURFACE_DEPTH / 2 - 1.5, z), CREVICE, Enum.Material.Sand)
-		-- Steps out of the pit on all four sides.
-		for _, dir in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
-			local edge = Vector3.new(x, -3, z) + dir * (CELL / 2 - 6)
-			MapKit.ramp(terrain, "PitRamp", Vector3.new(x, -3, z) + dir * 6, edge + Vector3.new(0, 3, 0), 12, SKIN_DARK, Enum.Material.Sand)
+			local p = root:Lerp(top, i / 9)
+			local band = MapKit.tube(
+				props,
+				"Cuticle",
+				p,
+				p + (top - root).Unit * 3,
+				diameter + 1.5,
+				HAIR:Lerp(Color3.new(), 0.2),
+				M.Wood
+			)
+			band.CanCollide = false
 		end
 	end
-
-	-- 4. Fallen hair bridge over the left lane: high ground with ramps at each end.
-	do
-		local a = Vector3.new(-120, 16, 300)
-		local b = Vector3.new(-120, 16, -40)
-		MapKit.tube(props, "FallenHair", a, b, 16, HAIR, Enum.Material.Wood).CanCollide = true
-		-- Flat walkway on top so movement is clean.
-		MapKit.block(props, "HairWalk", Vector3.new(8, 1, (a - b).Magnitude), CFrame.new((a + b) / 2 + Vector3.new(0, 8, 0)), HAIR:Lerp(SKIN_DARK, 0.3), Enum.Material.Wood)
-		MapKit.ramp(terrain, "BridgeRampN", Vector3.new(-120, 0, 360), Vector3.new(-120, 24.5, 300), 10, SKIN_DARK, Enum.Material.Sand)
-		MapKit.ramp(terrain, "BridgeRampS", Vector3.new(-120, 0, -100), Vector3.new(-120, 24.5, -40), 10, SKIN_DARK, Enum.Material.Sand)
-		-- Mid-bridge drop points (mantle up from crates).
-		for _, z in { 200, 80 } do
-			MapKit.block(props, "TissueCrate", Vector3.new(10, 9, 10), CFrame.new(-104, 4.5, z), SKIN_DARK, Enum.Material.Sand)
-			MapKit.block(props, "TissueCrate", Vector3.new(8, 17, 8), CFrame.new(-136, 8.5, z - 30), SKIN_DARK, Enum.Material.Sand)
-			MapKit.climbVine(props, Vector3.new(-132, 0, z - 30), 17, Vector3.xAxis, 3, HAIR)
-		end
+	hair(at(FOLLICLE.X, FOLLICLE.Z), Vector3.new(0.15, 0, -0.25), 30)
+	hair(at(-165, 420), Vector3.new(0.3, 0, 0.1), 22)
+	hair(at(150, -260), Vector3.new(-0.25, 0, 0.2), 28)
+	hair(at(60, 395), Vector3.new(-0.2, 0, 0.3), 22)
+	-- Hairs sprouting from the mole.
+	for i = 1, 3 do
+		local root = at(MOLE[1] + (i - 2) * 12, MOLE[2] + (i % 2) * 10, 80)
+		MapKit.tube(
+			props,
+			"MoleHair",
+			root - Vector3.new(0, 3, 0),
+			root + Vector3.new(i * 4 - 8, 70, 10),
+			3,
+			HAIR,
+			M.Wood
+		).CanCollide =
+			false
 	end
 
-	-- 5. Capillary ridges: red vessels snaking across lanes, ~4 studs tall = vaultable cover.
+	-- Capillary ridges: red vessels lying on the skin (round, vaultable cover).
 	local function capillary(points: { Vector3 })
 		for i = 1, #points - 1 do
-			local tube = MapKit.tube(props, "Capillary", points[i], points[i + 1], 7, CAPILLARY, Enum.Material.Glass)
+			local a, b = points[i], points[i + 1]
+			local tube = MapKit.tube(props, "Capillary", a, b, 6, CAPILLARY, M.Glass)
 			tube.Transparency = 0.15
-			MapKit.ball(props, "CapillaryJoint", 7, points[i + 1], CAPILLARY, Enum.Material.Glass)
-		end
-		-- Inner glow
-		for i = 1, #points - 1 do
-			local core = MapKit.tube(props, "CapillaryGlow", points[i], points[i + 1], 3, Color3.fromRGB(255, 80, 90), Enum.Material.Neon)
+			MapKit.ball(props, "CapillaryJoint", 6, b, CAPILLARY, M.Glass).Transparency = 0.15
+			local core = MapKit.tube(props, "CapillaryGlow", a, b, 2.5, Color3.fromRGB(255, 80, 90), M.Neon)
 			core.CanCollide = false
 			core.CanQuery = false
 		end
 	end
-	capillary({ Vector3.new(-190, 0.5, 220), Vector3.new(-60, 0.5, 200), Vector3.new(20, 0.5, 230), Vector3.new(90, 0.5, 190) })
-	capillary({ Vector3.new(-90, 0.5, -20), Vector3.new(-10, 0.5, -50), Vector3.new(70, 0.5, -30), Vector3.new(190, 0.5, -60) })
-	capillary({ Vector3.new(-190, 0.5, -250), Vector3.new(-80, 0.5, -280), Vector3.new(40, 0.5, -250), Vector3.new(190, 0.5, -290) })
-
-	-- 6. Sweat gland: a pool with a coiled duct rising out of it (landmark + cover).
-	do
-		local x, z = cellCenter(glandCol, glandRow)
-		local center = Vector3.new(x, 0, z)
-		MapKit.block(terrain, "PoolBasin", Vector3.new(CELL, SURFACE_DEPTH - 6, CELL), CFrame.new(x, -SURFACE_DEPTH / 2 - 3, z), CREVICE, Enum.Material.Sand)
-		local water = MapKit.block(props, "Sweat", Vector3.new(CELL - 1, 3.5, CELL - 1), CFrame.new(x, -4.5, z), SWEAT, Enum.Material.Glass)
-		water.Transparency = 0.45
-		water.CanCollide = false
-		water.CanQuery = false
-		for _, dir in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
-			MapKit.ramp(terrain, "PoolRamp", center + Vector3.new(0, -6, 0) + dir * 4, center + dir * (CELL / 2 - 1), 10, SKIN_DARK, Enum.Material.Sand)
+	local function lane(xs: { number }, zs: { number }): { Vector3 }
+		local list = {}
+		for i, x in xs do
+			table.insert(list, at(x, zs[i]) + Vector3.new(0, 1.5, 0))
 		end
-		-- Coiled duct (helix) rising 70 studs.
+		return list
+	end
+	capillary(lane({ -190, -60, 20, 90 }, { 220, 200, 230, 190 }))
+	capillary(lane({ -90, -10, 70, 190 }, { -20, -50, -30, -60 }))
+	capillary(lane({ -190, -80, 40, 190 }, { -250, -280, -250, -290 }))
+
+	-- Tunnel lighting: pink glow strips along the pore tunnel roof.
+	for z = 40, 250, 42 do
+		local lamp =
+			MapKit.ball(props, "PoreLight", 2, Vector3.new(TUNNEL_X, -10.5, z), Color3.fromRGB(255, 150, 170), M.Neon)
+		lamp.CanCollide = false
+		lamp.CanQuery = false
+		MapKit.light(lamp, Color3.fromRGB(255, 140, 160), 30, 1.5)
+	end
+
+	-- Sweat gland: glossy pool film, coiled duct (round tubes) and glow.
+	do
+		local floor = at(GLAND.X, GLAND.Z)
+		local pool = MapKit.part(props, {
+			Name = "SweatFilm",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.5, 40, 40),
+			CFrame = CFrame.new(floor + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+			Color = SWEAT,
+			Material = M.Glass,
+			Transparency = 0.45,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+		})
+		pool:SetAttribute("SpeedMultiplier", 0.75)
 		local previous: Vector3? = nil
 		for i = 0, 28 do
 			local t = i / 28
 			local angle = t * math.pi * 6
-			local point = center + Vector3.new(math.cos(angle) * 9, 4 + t * 70, math.sin(angle) * 9)
+			local point = floor + Vector3.new(math.cos(angle) * 9, 4 + t * 70, math.sin(angle) * 9)
 			if previous then
-				local duct = MapKit.tube(props, "SweatDuct", previous, point, 5, SWEAT:Lerp(SKIN_LIGHT, 0.4), Enum.Material.Glass)
-				duct.Transparency = 0.2
+				MapKit.tube(props, "SweatDuct", previous, point, 5, SWEAT:Lerp(SKIN_LIGHT, 0.4), M.Glass).Transparency =
+					0.2
 			end
 			previous = point
 		end
-		local glow = MapKit.ball(props, "GlandGlow", 6, center + Vector3.new(0, 78, 0), SWEAT, Enum.Material.Neon)
+		local glow = MapKit.ball(props, "GlandGlow", 6, floor + Vector3.new(0, 78, 0), SWEAT, M.Neon)
 		MapKit.light(glow, SWEAT, 60, 2)
 	end
 
-	-- 7. Mid-map cover clusters (keratin shards) so open lanes have fights, not sniper alleys.
-	local clusters = {
-		Vector3.new(30, 0, 300),
-		Vector3.new(-40, 0, 160),
-		Vector3.new(60, 0, 20),
-		Vector3.new(-30, 0, -90),
-		Vector3.new(40, 0, -250),
-		Vector3.new(-90, 0, -320),
-		Vector3.new(100, 0, -360),
-	}
-	for _, c in clusters do
-		for _ = 1, 3 do
-			local h = rng:NextNumber(5, 11)
-			MapKit.block(
-				props,
-				"KeratinShard",
-				Vector3.new(rng:NextNumber(3, 6), h, rng:NextNumber(8, 14)),
-				CFrame.new(c + Vector3.new(rng:NextNumber(-14, 14), h / 2 + 1, rng:NextNumber(-14, 14)))
-					* CFrame.Angles(0, rng:NextNumber(0, math.pi), math.rad(rng:NextNumber(-10, 10))),
-				SKIN_LIGHT:Lerp(Color3.new(1, 1, 1), 0.3),
-				Enum.Material.Marble
-			)
-		end
+	-- Climb vines on the bridge drop points (mantle shortcuts onto the fallen hair).
+	for _, z in { 200, 80 } do
+		MapKit.climbVine(props, Vector3.new(-133, at(-133, z - 30).Y - 1, z - 30), 18, Vector3.xAxis, 3, HAIR)
 	end
 
-	-- 8. Objective B: the Basement Membrane Node, guarded by membrane walls with gaps.
-	local coreCenter = Vector3.new(0, 22, -380)
-	local core = MapKit.ball(props, "MembraneNode", 30, coreCenter, MEMBRANE, Enum.Material.Neon)
-	core.CanCollide = true
-	core:SetAttribute("PulseScale", 0.04)
-	CollectionService:AddTag(core, "Pulse")
-	MapKit.light(core, MEMBRANE, 80, 3)
-	MapKit.block(props, "NodePedestal", Vector3.new(26, 8, 26), CFrame.new(0, 4, -380), SKIN_DARK, Enum.Material.Sand)
-	for _, x in { -150, -70, 70, 150 } do
-		local wall = MapKit.block(props, "Membrane", Vector3.new(50, 26, 3), CFrame.new(x, 13, -330), MEMBRANE, Enum.Material.Glass)
-		wall.Transparency = 0.5
-	end
-	-- Defender platforms overlooking the node.
-	for _, x in { -60, 60 } do
-		MapKit.block(props, "Overlook", Vector3.new(30, 14, 20), CFrame.new(x, 7, -420), SKIN_DARK, Enum.Material.Sand)
-		MapKit.ramp(terrain, "OverlookRamp", Vector3.new(x, 0, -380), Vector3.new(x, 14, -410), 10, SKIN_DARK, Enum.Material.Sand)
-	end
-
-	-- 10. Level-design pass (docs/MAPS.md): a stratum ridge that splits the approach to A
-	-- into three gates, defender keratin ledges overlooking A, and staggered flake walls
-	-- so the open middle lane has cover every ~40 studs.
-	do
-		local RIDGE_Z = 140
-		-- {x from, x to, height}. Open gates: left under the fallen hair (-150..-90), a
-		-- narrow centre choke (-18..18), right over the pore tunnel (110..160). The 3.5-stud
-		-- segments are vault notches.
-		local segments = {
-			{ -200, -150, 10 },
-			{ -90, -66, 10 },
-			{ -66, -54, 3.5 },
-			{ -54, -18, 10 },
-			{ 18, 54, 10 },
-			{ 54, 66, 3.5 },
-			{ 66, 110, 10 },
-			{ 160, 200, 10 },
-		}
-		for _, seg in segments do
-			local width, h = seg[2] - seg[1], seg[3]
-			MapKit.block(
-				props,
-				if h < 5 then "RidgeNotch" else "StratumRidge",
-				Vector3.new(width, h, 3),
-				CFrame.new((seg[1] + seg[2]) / 2, h / 2, RIDGE_Z),
-				if h < 5 then SKIN_LIGHT else SKIN_DARK,
-				Enum.Material.Sand
-			)
-		end
-
-		-- Defender high ground: keratin ledges either side of A, ramps from the Immune side,
-		-- a parapet facing the attackers.
-		for _, x in { -75, 95 } do
-			local ledgeZ, h = 20, 10
-			MapKit.block(props, "KeratinLedge", Vector3.new(26, h, 22), CFrame.new(x, h / 2, ledgeZ), SKIN_DARK, Enum.Material.Sand)
-			MapKit.block(props, "LedgeParapet", Vector3.new(26, 3.5, 2), CFrame.new(x, h + 1.75, ledgeZ + 10), SKIN_LIGHT, Enum.Material.Sand)
-			MapKit.ramp(terrain, "LedgeRamp", Vector3.new(x, 0, ledgeZ - 46), Vector3.new(x, h, ledgeZ - 11), 10, SKIN_DARK, Enum.Material.Sand)
-		end
-
-		-- Flake walls in the middle lane, staggered left/right (cover chain, not a corridor).
-		local walls = {
-			{ 40, 330 }, { -35, 270 }, { 35, 215 },
-			{ 30, -110 }, { -30, -150 }, { 35, -215 },
-		}
-		for i, w in walls do
-			local h = if i % 2 == 0 then 6 else 4
-			MapKit.block(
-				props,
-				"FlakeWall",
-				Vector3.new(16, h, 2.5),
-				CFrame.new(w[1], h / 2, w[2]) * CFrame.Angles(0, math.rad(rng:NextNumber(-15, 15)), 0),
-				SKIN_LIGHT:Lerp(Color3.new(1, 1, 1), 0.2),
-				Enum.Material.Marble
-			)
-		end
-	end
-
-	-- 9. Floating skin flakes / dust in the air (life + scale).
+	-- Drifting skin dust in the air.
 	local dust = MapKit.part(props, {
 		Name = "AirDust",
 		Size = Vector3.new(HALF_WIDTH * 2, 1, Z_MAX - Z_MIN),
@@ -418,7 +402,6 @@ function SkinStage.build(parent: Instance)
 		Transparency = 1,
 		CanCollide = false,
 		CanQuery = false,
-		CanTouch = false,
 	})
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Rate = 40
@@ -431,88 +414,68 @@ function SkinStage.build(parent: Instance)
 	emitter.LightEmission = 0.3
 	emitter.Parent = dust
 
-	-- Spawns
-	local function row(z: number, team: string, faceZ: number): { CFrame }
+	-- B: the Basement Membrane Node.
+	local coreFloor = at(CORE.X, CORE.Z)
+	local core = MapKit.ball(props, "MembraneNode", 30, coreFloor + Vector3.new(0, 18, 0), MEMBRANE, M.Neon)
+	core:SetAttribute("PulseScale", 0.04)
+	CollectionService:AddTag(core, "Pulse")
+	MapKit.light(core, MEMBRANE, 80, 3)
+
+	-- Spawns.
+	local function row(z: number, faceZ: number): { CFrame }
 		local list = {}
 		for i = -3, 3 do
-			local p = Vector3.new(i * 16, 1, z)
-			table.insert(list, CFrame.lookAt(p, Vector3.new(p.X, 1, faceZ)))
+			local p = at(i * 16, z) + Vector3.new(0, 1, 0)
+			table.insert(list, CFrame.lookAt(p, Vector3.new(p.X, p.Y, faceZ)))
 		end
 		return list
 	end
 
-	local spawns = {
-		Pathogen = row(440, "Pathogen", 0),
-		Immune = row(-60, "Immune", 400),
-	}
+	MapKit.resupply(props, at(70, 440), "Pathogen")
+	MapKit.resupply(props, at(70, 260), "Pathogen")
+	MapKit.resupply(props, at(70, -60), "Immune")
+	MapKit.resupply(props, at(80, -445), "Immune")
 
-	-- Ammo resupply near each spawn (initial and forward).
-	MapKit.resupply(props, Vector3.new(70, 0, 440), "Pathogen")
-	MapKit.resupply(props, Vector3.new(70, 0, 260), "Pathogen")
-	MapKit.resupply(props, Vector3.new(70, 0, -60), "Immune")
-	MapKit.resupply(props, Vector3.new(80, 0, -445), "Immune")
-
+	local follicleFloor = at(FOLLICLE.X + 20, FOLLICLE.Z)
 	local objectives: { any } = {
 		{
 			Id = "A",
 			Name = "Hair Follicle",
 			Kind = "Capture",
-			Position = follicleCenter,
+			Position = follicleFloor,
 			Radius = 30,
 			Height = 30,
 			SpawnsAfter = {
-				Pathogen = row(260, "Pathogen", -400),
-				Immune = row(-445, "Immune", 0),
+				Pathogen = row(260, -400),
+				Immune = row(-445, 0),
 			},
 		},
 		{
 			Id = "B",
 			Name = "Basement Membrane Node",
 			Kind = "Core",
-			Position = Vector3.new(0, 0, -380),
+			Position = coreFloor,
 			Radius = 34,
 			Height = 40,
 			Visual = core,
 		},
 	}
 
-	-- Atmosphere: warm, hazy, slightly glowing.
-	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.32
-	atmosphere.Offset = 0.1
-	atmosphere.Color = Color3.fromRGB(255, 196, 190)
-	atmosphere.Decay = Color3.fromRGB(190, 110, 120)
-	atmosphere.Glare = 0.2
-	atmosphere.Haze = 1.4
-	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.6
-	bloom.Size = 30
-	bloom.Threshold = 1.6
-	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Saturation = 0.18
-	grade.Contrast = 0.08
-	grade.TintColor = Color3.fromRGB(255, 240, 236)
-
 	return {
-		Spawns = spawns,
+		Look = "Face",
+		Spawns = {
+			Pathogen = row(440, 0),
+			Immune = row(-60, 400),
+		},
 		Objectives = objectives,
-		-- Domination / Elimination modes
 		ArenaSpawns = {
-			Pathogen = row(440, "Pathogen", 0),
-			Immune = row(-445, "Immune", 0),
+			Pathogen = row(440, 0),
+			Immune = row(-445, 0),
 		},
 		ControlPoints = {
-			{ Id = "A", Name = "Capillary Crossing", Position = Vector3.new(-60, 0, 210), Radius = 24 },
-			{ Id = "B", Name = "Hair Follicle", Position = follicleCenter, Radius = 30 },
-			{ Id = "C", Name = "Keratin Shards", Position = Vector3.new(40, 0, -250), Radius = 24 },
-		},
-		Lighting = {
-			Ambient = Color3.fromRGB(110, 70, 72),
-			OutdoorAmbient = Color3.fromRGB(170, 120, 118),
-			ClockTime = 13.5,
-			FogEnd = 1200,
-			FogColor = Color3.fromRGB(255, 200, 190),
-			Effects = { atmosphere, bloom, grade } :: { Instance },
+			{ Id = "A", Name = "Capillary Crossing", Position = at(-60, 210), Radius = 24 },
+			{ Id = "B", Name = "Hair Follicle", Position = follicleFloor, Radius = 30 },
+			{ Id = "C", Name = "The Mole", Position = at(MOLE[1], MOLE[2], 80), Radius = 26 },
 		},
 	}
 end

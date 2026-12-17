@@ -14,23 +14,23 @@ render with PIL (the harness lives outside the repo; see "Map diagrams" in PROJE
 
 ---
 
-## Arena map — The Skin (400 × 940)
+## Arena map — The Skin (400 × 940, Terrain)
 
 ![Skin](maps/SkinStage.png)
+(Top walkable surface; brighter = higher; white lines = 10-stud contours. Up = −Z.)
+
+One continuous sculpted skin surface (no tiles, no seams), rounded everywhere.
 
 | Element | Where | Purpose |
 |---|---|---|
-| **Left lane: fallen hair bridge** | x −120, z +300 → −40, deck y 24 | Attacker high ground with crate drop points; covers gate L and the left of A |
-| **Middle lane: open plates** | x −60 … 60 | Main push; staggered flake walls (z 330/270/215 and −110/−150/−215) give a cover hop every ~40–60 studs |
-| **Right lane: pore tunnel** | x 120–160, underground z +270 → +10 | Covered flank that pops out *behind* the stratum ridge, beside A |
-| **Stratum ridge (choke)** | z 140, 10 tall | Splits the approach to A into three gates: L under the bridge (−150…−90), narrow centre (−18…18), R over the tunnel (110…160). Two 3.5-stud vault notches at x ±60 |
-| **Defender high ground at A** | keratin ledges at (−75, 20) and (95, 20), 10 tall | Ramps from the Immune side, parapet facing the ridge gates |
-| **Landmarks** | giant hair over A, sweat gland duct (−75, −180), purple membrane node (B) | Readable from anywhere |
-| **B defence** | membrane walls z −330 (4 segments with gaps), overlooks at (±60, −420) | Final choke + defender perch |
-
-Flow: Pathogens choose bridge / centre / tunnel → converge on the ridge gates → A. After A falls,
-spawns move up (Pathogen z 260, Immune z −445) and the fight crosses the capillary and sweat gland
-mid-ground to the membrane wall gaps.
+| **Left lane: fallen hair bridge** | x −120, z +300 → −40, walk y 24, ramps at both ends | Attacker high ground; two rounded drop points with a climb vine |
+| **Middle lane** | x −60 … 60 | Main push; rounded flake mounds (z 330/270/215 and −110/−150/−215) and keratin lumps give a cover hop every ~40–60 studs |
+| **Right lane: pore tunnel** | x 135, under the surface z +268 → +22, pore mouths at z ≈ 300 and −10 | Covered flank that pops out behind the stratum ridge, beside A |
+| **Stratum ridge (choke)** | z 140, 10 tall, rounded | Three gates: L (−150…−90), centre (−18…18), R (110…160); vault notches at x ±60 |
+| **A — Hair Follicle** | bowl at (20, 70) at the foot of the giant hair; keratin ledges (−75, 20) and (95, 20), 10 tall with ramps | Capture; defender high ground |
+| **Pimples and the mole** | seven pimple hills (7–12 tall, pale heads), the mole at (−140, −250), 16 tall | Rolling high ground and cover across all lanes |
+| **Sweat gland** | bowl at (−60, −180), slowing film, coiled duct | Landmark + cover |
+| **B — Basement Membrane Node** | core mound at (0, −380), membrane ridge at z −330 with four gaps, overlooks at (±60, −420) | Core |
 
 ## Stage 1 — The Nose, outside (Terrain, overhaul)
 
