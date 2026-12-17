@@ -96,3 +96,73 @@ See `TASKS.md` (ordered). Current focus: Phase 1–2 (foundation thread), Phase 
 - Default R15 Animate script still plays the stock walk/run; procedural pose layers on top. Real animations are an asset dependency.
 - Faction bodies are larger than the R15 hitbox (visual blob vs. hit parts). Revisit when real models exist.
 - Ladder climbing is disabled (conflicts with mantle).
+
+## Weapons & combat (maintained by the weapons thread)
+Full design + balance tables: `docs/WEAPONS.md`.
+
+### Systems
+| System | Status | Files |
+|---|---|---|
+| Weapon data + registry (19 weapons, both factions) | Done | `src/shared/Weapons/Definitions/**`, `WeaponRegistry`, `WeaponTypes` |
+| Shared ballistics (seeded spread, projectile step, hit zones) | Done | `src/shared/Weapons/Ballistics.luau` |
+| Placeholder weapon models from parts | Done | `src/shared/Weapons/ModelBuilder.luau` |
+| Server weapon authority (ammo, reload, equip, fire rate, spread floor) | Done | `src/server/Combat/WeaponService.luau` |
+| Hit validation + lag compensation (rewind-lite) | Done | `HitValidation.luau`, `PositionHistoryService.luau` |
+| Damage, death, kill credit, assists, kill feed | Done | `DamageService.luau` |
+| Status effects (Infected, ViralLoad, Spored, Corroded, Opsonized, Mutated, Boosted) | Done | `StatusService.luau`, `Shared/Weapons/StatusEffects.luau` |
+| Server projectiles (launchers, cannons, grenades, split bomblets) | Done | `ProjectileService.luau` |
+| Lingering zones (toxic cloud, acid pool, hazes) | Done | `ZoneService.luau` |
+| Client weapons (viewmodel, fire, ADS, recoil, HUD, fx) | In progress | `src/client/Weapons/*` |
+| Abilities | Data done, service pending | `Shared/Weapons/Abilities.luau` |
+
+### Script inventory (weapons)
+| Path (repo) | Type | Purpose | Depends on |
+|---|---|---|---|
+| `src/shared/Weapons/CombatConfig.luau` | MS | Global combat + anti-cheat tunables | — |
+| `src/shared/Weapons/WeaponTypes.luau` | MS | Type definitions for weapon data | — |
+| `src/shared/Weapons/WeaponRegistry.luau` | MS | Loads/validates/freezes Definitions; damage falloff, fire interval | WeaponTypes, Definitions |
+| `src/shared/Weapons/Definitions/{Immune,Pathogen}/*.luau` | MS (data) | One file per weapon | — |
+| `src/shared/Weapons/Ballistics.luau` | MS | Seeded pellet spread, projectile integration, hit zones | CombatConfig |
+| `src/shared/Weapons/ModelBuilder.luau` | MS | Builds weapon models + FP arms from parts (Handle + Muzzle/Aim/LeftGrip attachments) | WeaponTypes |
+| `src/shared/Weapons/StatusEffects.luau` | MS (data) | Status effect definitions | — |
+| `src/shared/Weapons/Loadouts.luau` | MS (data) | Default + per-class loadouts | — |
+| `src/shared/Weapons/Abilities.luau` | MS (data) | Ability definitions | — |
+| `src/shared/Weapons/SoundLibrary.luau` | MS | Logical sound names → SoundIds (all empty until real assets exist) | — |
+| `src/server/Combat/CombatUtil.luau` | MS (helper) | Teams, targets, rate limiter, world raycast params, payload guards | CombatConfig |
+| `src/server/Combat/HitValidation.luau` | MS (helper) | Validates one hitscan claim (ray, range, rewound hitbox, LOS) | Ballistics, CombatUtil |
+| `src/server/Combat/PositionHistoryService.luau` | MS (Service) | 30 Hz root CFrame history for rewind | CombatUtil |
+| `src/server/Combat/DamageService.luau` | MS (Service) | ApplyDamage/Heal, deaths, Kills/Deaths/Assists, kill feed, `Killed` signal | Remotes, Signal |
+| `src/server/Combat/StatusService.luau` | MS (Service) | Applies/ticks statuses, publishes attributes | DamageService |
+| `src/server/Combat/WeaponService.luau` | MS (Service) | Loadouts, ammo, reload, equip, fire validation, world models, ShotFx | all of the above, CharacterService (optional) |
+| `src/server/Combat/ProjectileService.luau` | MS (Service) | Server projectile sim, explosions, destructible objects | DamageService, StatusService, ZoneService |
+| `src/server/Combat/ZoneService.luau` | MS (Service) | Lingering area damage/heal/status zones | DamageService, StatusService |
+
+### Remotes (weapons)
+| Name | Kind | Direction | Payload | Validated by |
+|---|---|---|---|---|
+| WeaponAction | RemoteEvent | C→S | action, arg | WeaponService (rate limit, state) |
+| WeaponFire | RemoteEvent | C→S | {id, seq, origin, aim, spread, seed, hits} | WeaponService + HitValidation |
+| WeaponThrow | RemoteEvent | C→S | origin, aim | WeaponService (count, cooldown, origin) |
+| WeaponState | RemoteEvent | S→C | inventory snapshot | — |
+| CombatFeedback | RemoteEvent | S→C | "hit"/"kill"/"assist"/"damaged"/"reject", data | — |
+| KillFeed | RemoteEvent | S→all | entry | — |
+| ShotFx | UnreliableRemoteEvent | S→others | shooter, weaponId, origin, endpoints | — |
+| ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
+| AbilityUse | RemoteEvent | C→S | abilityId | AbilityService (pending) |
+
+### Attributes (weapons)
+| On | Attribute | Set by | Meaning |
+|---|---|---|---|
+| Player | Kills / Deaths / Assists | DamageService | Scoreboard stats |
+| Character | EquippedWeapon | WeaponService | Weapon id in hand |
+| Character | Aiming / Charging | WeaponService | ADS / cannon charging (third-person pose + fx) |
+| Character | WeaponSpeedMultiplier | WeaponService | Weapon × ADS × status speed factor (for server speed check) |
+| Character | StatusSpeedMultiplier / DamageTakenMultiplier | StatusService | Status modifiers |
+| Character | Status_<Kind> | StatusService | Stacks of an active status |
+| Character | RevealedTo | StatusService | Team that sees this character outlined |
+| Character | LastAttacker | DamageService | UserId for DoT kill credit |
+| Character | PathogenType | (class system, later) | "Bacteria" etc. for Antibiotic bonus |
+| Any part | Hitzone | (optional, rigs) | Override "Head"/"Body"/"Limb" |
+
+### Asset dependencies (weapons)
+All weapon models are code-built placeholders. Every `SoundLibrary` entry is empty until real sounds are chosen: fire per weapon class, reload/shell/bolt, explosion/splash, hitmarker/headshot/kill confirm, damage taken, ability cues. Optional later: weapon meshes (drop a model with Handle + Muzzle/Aim/LeftGrip attachments into ReplicatedStorage.Assets.Weapons.<WeaponId>), reload/inspect animations.

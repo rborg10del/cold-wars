@@ -1,0 +1,26 @@
+-- Immune primary: the reliable all-rounder. Tight, predictable recoil; wins mid-range trades by consistency.
+return {
+	id = "VaccineAR",
+	displayName = "Vaccine Assault Rifle",
+	faction = "Immune",
+	slot = "Primary",
+	category = "AR",
+	kind = "Hitscan",
+	role = "Balanced automatic rifle for every range up to long-mid.",
+	description = "Fires pressurised vaccine rounds from a glass reservoir. Low, vertical recoil.",
+	counterplay = "Out-ranged by snipers, out-DPS'd up close by shotguns/SMGs. 2.2 s reload.",
+	fire = { mode = "Auto", rpm = 600 },
+	ammo = { magazine = 30, reserve = 150, reloadTime = 2.2, emptyReloadTime = 2.8 },
+	damage = { base = 25, head = 1.6, limb = 0.85, falloffStart = 60, falloffEnd = 140, minMultiplier = 0.72, maxRange = 450 },
+	spread = { hip = 2.2, ads = 0.35, perShot = 0.22, max = 4.5, recovery = 9, moving = 1.6 },
+	recoil = { vertical = 0.85, horizontal = 0.28, adsMultiplier = 0.6, recovery = 11, kick = 0.07 },
+	handling = { moveSpeed = 0.94, adsMoveSpeed = 0.62, adsTime = 0.22, equipTime = 0.5 },
+	ads = { fov = 62 },
+	visual = {
+		body = Color3.fromRGB(236, 240, 246),
+		accent = Color3.fromRGB(40, 140, 255),
+		glow = Color3.fromRGB(120, 220, 255),
+		style = "Syringe",
+	},
+	audio = { fire = "RifleFire", reload = "Reload" },
+}

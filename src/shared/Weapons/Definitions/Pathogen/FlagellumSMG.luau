@@ -1,0 +1,26 @@
+-- Pathogen primary: whip-fast SMG. Higher fire rate, lower damage, bigger mag than the Cytokine SMG.
+return {
+	id = "FlagellumSMG",
+	displayName = "Flagellum SMG",
+	faction = "Pathogen",
+	slot = "Primary",
+	category = "SMG",
+	kind = "Hitscan",
+	role = "Fast flanker weapon; shreds at close range on the move.",
+	description = "A whipping flagellum motor spins a cylinder of toxin barbs.",
+	counterplay = "Very short effective range; strong bounce makes long sprays miss.",
+	fire = { mode = "Auto", rpm = 950 },
+	ammo = { magazine = 40, reserve = 200, reloadTime = 2.0, emptyReloadTime = 2.4 },
+	damage = { base = 17, head = 1.4, limb = 0.9, falloffStart = 20, falloffEnd = 55, minMultiplier = 0.55, maxRange = 230 },
+	spread = { hip = 2.6, ads = 1.0, perShot = 0.22, max = 5.5, recovery = 12, moving = 0.6 },
+	recoil = { vertical = 0.55, horizontal = 0.6, adsMultiplier = 0.7, recovery = 13, kick = 0.05 },
+	handling = { moveSpeed = 1.0, adsMoveSpeed = 0.75, adsTime = 0.16, equipTime = 0.35 },
+	ads = { fov = 68 },
+	visual = {
+		body = Color3.fromRGB(80, 130, 70),
+		accent = Color3.fromRGB(230, 120, 40),
+		glow = Color3.fromRGB(255, 180, 70),
+		style = "SMG",
+	},
+	audio = { fire = "SMGFire", reload = "Reload" },
+}

@@ -1,0 +1,32 @@
+-- Immune heavy: charge-up plasma cannon. Hold fire to charge, release to fire a fast orb.
+return {
+	id = "ImmuneResponseCannon",
+	displayName = "Immune Response Cannon",
+	faction = "Immune",
+	slot = "Primary",
+	category = "Cannon",
+	kind = "Projectile",
+	role = "Heavy burst: deletes a target or two, then must recharge.",
+	description = "Concentrates cytokine plasma into a glowing orb. 0.9 s charge telegraphs every shot.",
+	counterplay = "Audible/visible charge, slow movement, 4-shot magazine.",
+	fire = { mode = "Charge", rpm = 50, chargeTime = 0.9, minCharge = 1 },
+	ammo = { magazine = 4, reserve = 12, reloadTime = 3.5 },
+	projectile = {
+		speed = 260,
+		gravityScale = 0,
+		radius = 0.8,
+		directDamage = 40,
+		explosion = { radius = 8, damage = 85, minDamage = 30, selfDamageMultiplier = 0.5 },
+	},
+	spread = { hip = 0.8, ads = 0.2, perShot = 0, max = 0.8, recovery = 10, moving = 0.6 },
+	recoil = { vertical = 5, horizontal = 1, adsMultiplier = 0.8, recovery = 5, kick = 0.45 },
+	handling = { moveSpeed = 0.76, adsMoveSpeed = 0.45, adsTime = 0.35, equipTime = 1.0 },
+	ads = { fov = 64 },
+	visual = {
+		body = Color3.fromRGB(230, 235, 245),
+		accent = Color3.fromRGB(80, 120, 255),
+		glow = Color3.fromRGB(140, 180, 255),
+		style = "Cannon",
+	},
+	audio = { fire = "CannonFire", charge = "Charge", reload = "Reload", explode = "Explosion" },
+}

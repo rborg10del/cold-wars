@@ -1,0 +1,26 @@
+-- Immune primary: pump shotgun. One-shot potential inside ~8 studs, falls off hard.
+return {
+	id = "AntibodyShotgun",
+	displayName = "Antibody Shotgun",
+	faction = "Immune",
+	slot = "Primary",
+	category = "Shotgun",
+	kind = "Hitscan",
+	role = "Close-quarters burst damage for holding pores, doorways and choke points.",
+	description = "Pumps a cluster of Y-shaped antibodies. Shell-by-shell reload you can interrupt.",
+	counterplay = "Useless past 30 studs; 0.8 s between pumps punishes misses.",
+	fire = { mode = "Semi", rpm = 75 },
+	ammo = { magazine = 6, reserve = 30, reloadTime = 0.5, shellReload = 0.5 },
+	damage = { base = 15, head = 1.25, limb = 0.9, pellets = 8, falloffStart = 9, falloffEnd = 30, minMultiplier = 0.25, maxRange = 70 },
+	spread = { hip = 6.5, ads = 4.8, perShot = 0, max = 6.5, recovery = 20, moving = 0.5 },
+	recoil = { vertical = 4.5, horizontal = 1.2, adsMultiplier = 0.8, recovery = 7, kick = 0.35 },
+	handling = { moveSpeed = 0.92, adsMoveSpeed = 0.7, adsTime = 0.2, equipTime = 0.55 },
+	ads = { fov = 70 },
+	visual = {
+		body = Color3.fromRGB(236, 240, 246),
+		accent = Color3.fromRGB(255, 200, 60),
+		glow = Color3.fromRGB(255, 240, 150),
+		style = "Shotgun",
+	},
+	audio = { fire = "ShotgunFire", reload = "ShellInsert" },
+}

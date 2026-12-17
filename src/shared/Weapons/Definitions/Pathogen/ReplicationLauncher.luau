@@ -1,0 +1,40 @@
+-- Pathogen primary: fires a virion that bursts on impact and replicates into 4 bouncing bomblets.
+-- Weak against a lone target, devastating against grouped defenders.
+return {
+	id = "ReplicationLauncher",
+	displayName = "Replication Launcher",
+	faction = "Pathogen",
+	slot = "Primary",
+	category = "Launcher",
+	kind = "Projectile",
+	role = "Break up stacked defenders on objectives.",
+	description = "The round copies itself on impact; each copy detonates a moment later.",
+	counterplay = "Bomblets have a 0.7 s delay and glow brightly — spread out or step back.",
+	fire = { mode = "Semi", rpm = 60 },
+	ammo = { magazine = 2, reserve = 6, reloadTime = 3.0 },
+	projectile = {
+		speed = 130,
+		gravityScale = 0.4,
+		radius = 0.5,
+		directDamage = 15,
+		explosion = { radius = 6, damage = 40, minDamage = 15, selfDamageMultiplier = 0.4 },
+		split = {
+			count = 4,
+			spreadDeg = 55,
+			speedMultiplier = 0.25,
+			fuse = 0.7,
+			explosion = { radius = 7, damage = 32, minDamage = 10, selfDamageMultiplier = 0.4 },
+		},
+	},
+	spread = { hip = 1.5, ads = 0.3, perShot = 0, max = 1.5, recovery = 10, moving = 1 },
+	recoil = { vertical = 3, horizontal = 0.8, adsMultiplier = 0.8, recovery = 6, kick = 0.3 },
+	handling = { moveSpeed = 0.88, adsMoveSpeed = 0.55, adsTime = 0.3, equipTime = 0.7 },
+	ads = { fov = 66 },
+	visual = {
+		body = Color3.fromRGB(120, 50, 140),
+		accent = Color3.fromRGB(255, 90, 160),
+		glow = Color3.fromRGB(255, 110, 210),
+		style = "Launcher",
+	},
+	audio = { fire = "LauncherFire", reload = "Reload", explode = "Explosion" },
+}

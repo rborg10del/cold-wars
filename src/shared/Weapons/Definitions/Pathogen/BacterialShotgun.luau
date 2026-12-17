@@ -1,0 +1,27 @@
+-- Pathogen primary: semi-auto drum shotgun. Lower per-shot damage than the Antibody Shotgun,
+-- twice the fire rate and a bigger magazine: wins sustained close fights, loses one-shot duels.
+return {
+	id = "BacterialShotgun",
+	displayName = "Bacterial Shotgun",
+	faction = "Pathogen",
+	slot = "Primary",
+	category = "Shotgun",
+	kind = "Hitscan",
+	role = "Close-range room clearing with follow-up shots.",
+	description = "A colony-filled drum that sprays clumps of rod-shaped bacteria.",
+	counterplay = "Rarely one-shots; heavy kick; 2.8 s drum reload.",
+	fire = { mode = "Semi", rpm = 160 },
+	ammo = { magazine = 8, reserve = 32, reloadTime = 2.8, emptyReloadTime = 3.2 },
+	damage = { base = 12, head = 1.25, limb = 0.9, pellets = 7, falloffStart = 8, falloffEnd = 28, minMultiplier = 0.25, maxRange = 65 },
+	spread = { hip = 7, ads = 5.4, perShot = 0.6, max = 9, recovery = 14, moving = 0.6 },
+	recoil = { vertical = 3.2, horizontal = 1.4, adsMultiplier = 0.8, recovery = 8, kick = 0.28 },
+	handling = { moveSpeed = 0.93, adsMoveSpeed = 0.7, adsTime = 0.2, equipTime = 0.55 },
+	ads = { fov = 70 },
+	visual = {
+		body = Color3.fromRGB(120, 85, 45),
+		accent = Color3.fromRGB(200, 170, 60),
+		glow = Color3.fromRGB(230, 255, 90),
+		style = "Drum",
+	},
+	audio = { fire = "ShotgunFire", reload = "Reload" },
+}

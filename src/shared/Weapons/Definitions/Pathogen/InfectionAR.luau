@@ -1,0 +1,28 @@
+-- Pathogen primary: faster-firing, harder-kicking rifle. Hits stack a short infection damage-over-time,
+-- so its raw TTK is a hair slower than the Vaccine AR but it keeps killing after you break line of sight.
+return {
+	id = "InfectionAR",
+	displayName = "Infection Assault Rifle",
+	faction = "Pathogen",
+	slot = "Primary",
+	category = "AR",
+	kind = "Hitscan",
+	role = "Aggressive all-rounder; wins by pressure and lingering infection.",
+	description = "A grown, bone-like rifle that spits infectious slugs. Each hit adds an infection stack.",
+	counterplay = "Stronger horizontal recoil past mid range; infection is cleansed by healing items.",
+	fire = { mode = "Auto", rpm = 720 },
+	ammo = { magazine = 32, reserve = 160, reloadTime = 2.3, emptyReloadTime = 2.9 },
+	damage = { base = 21, head = 1.6, limb = 0.85, falloffStart = 50, falloffEnd = 130, minMultiplier = 0.7, maxRange = 420 },
+	statusOnHit = { kind = "Infected", duration = 2.5, stacks = 1 },
+	spread = { hip = 2.4, ads = 0.45, perShot = 0.25, max = 5, recovery = 9, moving = 1.6 },
+	recoil = { vertical = 0.8, horizontal = 0.5, adsMultiplier = 0.62, recovery = 10, kick = 0.07 },
+	handling = { moveSpeed = 0.95, adsMoveSpeed = 0.62, adsTime = 0.22, equipTime = 0.5 },
+	ads = { fov = 62 },
+	visual = {
+		body = Color3.fromRGB(85, 150, 60),
+		accent = Color3.fromRGB(150, 60, 170),
+		glow = Color3.fromRGB(170, 255, 80),
+		style = "Organic",
+	},
+	audio = { fire = "RifleFire", reload = "Reload" },
+}

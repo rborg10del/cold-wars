@@ -1,0 +1,33 @@
+-- Pathogen primary: lobs corrosive globs that leave acid pools (damage + slow) for 6 s.
+return {
+	id = "AcidLauncher",
+	displayName = "Acid Launcher",
+	faction = "Pathogen",
+	slot = "Primary",
+	category = "Launcher",
+	kind = "Projectile",
+	role = "Area denial: makes objectives and choke points painful to hold.",
+	description = "Gastric-acid globs splash on impact and eat through anything standing in them.",
+	counterplay = "Low impact damage; pools are bright green and can simply be avoided.",
+	fire = { mode = "Semi", rpm = 90 },
+	ammo = { magazine = 3, reserve = 9, reloadTime = 2.8 },
+	projectile = {
+		speed = 110,
+		gravityScale = 0.6,
+		radius = 0.6,
+		directDamage = 15,
+		explosion = { radius = 6, damage = 30, minDamage = 10, selfDamageMultiplier = 0.3 },
+		zone = { kind = "AcidPool", radius = 10, duration = 6, dps = 16, status = { kind = "Corroded", duration = 0.6 } },
+	},
+	spread = { hip = 1.5, ads = 0.3, perShot = 0, max = 1.5, recovery = 10, moving = 1 },
+	recoil = { vertical = 2.5, horizontal = 0.6, adsMultiplier = 0.8, recovery = 7, kick = 0.25 },
+	handling = { moveSpeed = 0.9, adsMoveSpeed = 0.55, adsTime = 0.3, equipTime = 0.65 },
+	ads = { fov = 66 },
+	visual = {
+		body = Color3.fromRGB(70, 110, 50),
+		accent = Color3.fromRGB(160, 255, 40),
+		glow = Color3.fromRGB(180, 255, 60),
+		style = "Launcher",
+	},
+	audio = { fire = "LauncherFire", reload = "Reload", explode = "Splash" },
+}

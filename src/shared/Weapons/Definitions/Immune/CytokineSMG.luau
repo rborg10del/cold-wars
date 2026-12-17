@@ -1,0 +1,26 @@
+-- Immune primary: fast SMG for aggressive flankers (Neutrophil playstyle).
+return {
+	id = "CytokineSMG",
+	displayName = "Cytokine SMG",
+	faction = "Immune",
+	slot = "Primary",
+	category = "SMG",
+	kind = "Hitscan",
+	role = "Mobile close/mid-range rushing; best movement speed of any primary.",
+	description = "Sprays signalling-protein darts. Handles like a pistol.",
+	counterplay = "Damage collapses after 45 studs; burns through 35 rounds fast.",
+	fire = { mode = "Auto", rpm = 880 },
+	ammo = { magazine = 35, reserve = 175, reloadTime = 1.9, emptyReloadTime = 2.3 },
+	damage = { base = 19, head = 1.4, limb = 0.9, falloffStart = 22, falloffEnd = 60, minMultiplier = 0.55, maxRange = 250 },
+	spread = { hip = 2.4, ads = 0.9, perShot = 0.2, max = 5, recovery = 12, moving = 0.6 },
+	recoil = { vertical = 0.6, horizontal = 0.45, adsMultiplier = 0.7, recovery = 13, kick = 0.05 },
+	handling = { moveSpeed = 1.0, adsMoveSpeed = 0.75, adsTime = 0.16, equipTime = 0.35 },
+	ads = { fov = 68 },
+	visual = {
+		body = Color3.fromRGB(236, 240, 246),
+		accent = Color3.fromRGB(60, 210, 170),
+		glow = Color3.fromRGB(150, 255, 220),
+		style = "SMG",
+	},
+	audio = { fire = "SMGFire", reload = "Reload" },
+}

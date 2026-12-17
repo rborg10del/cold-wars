@@ -31,6 +31,16 @@ Remotes.Names = {
 	RequestTeam = "RequestTeam", -- RemoteFunction client -> server: (team: string?) -> (ok, team)
 	MatchState = "MatchState", -- server -> client: (state table)
 	Notify = "Notify", -- server -> client: (kind, payload)
+	-- Weapons / combat (owned by weapons thread; see docs/WEAPONS.md)
+	WeaponAction = "WeaponAction", -- C->S: (action: "equip"|"reload"|"aim"|"charge"|"cancel", arg)
+	WeaponFire = "WeaponFire", -- C->S: (payload table) shot intent; server validates everything
+	WeaponThrow = "WeaponThrow", -- C->S: (origin: Vector3, aim: Vector3)
+	WeaponState = "WeaponState", -- S->C: (inventory snapshot) after any authoritative change
+	CombatFeedback = "CombatFeedback", -- S->C: (kind: "hit"|"kill"|"damaged"|"reject", data)
+	KillFeed = "KillFeed", -- S->all: (entry table)
+	ShotFx = "ShotFx", -- unreliable S->all: (shooter: Player, weaponId, origin, endpoints)
+	ProjectileFx = "ProjectileFx", -- S->all: (action: "spawn"|"end"|"explode"|"zone"|"barrier", data)
+	AbilityUse = "AbilityUse", -- C->S: (abilityId)
 }
 
 local function getFolder(): Folder

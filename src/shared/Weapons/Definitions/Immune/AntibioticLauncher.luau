@@ -1,0 +1,35 @@
+-- Immune primary: grenade launcher. Explodes and leaves a short antibiotic haze.
+-- Deals bonus damage to targets tagged "Bacteria" (class attribute PathogenType = "Bacteria").
+return {
+	id = "AntibioticLauncher",
+	displayName = "Antibiotic Launcher",
+	faction = "Immune",
+	slot = "Primary",
+	category = "Launcher",
+	kind = "Projectile",
+	role = "Splash damage to clear entrenched attackers; anti-bacteria specialist.",
+	description = "Lobs a pressurised capsule that bursts into an antibiotic cloud.",
+	counterplay = "Single shot then 2.6 s reload; arcing shell is visible in flight.",
+	fire = { mode = "Semi", rpm = 60 },
+	ammo = { magazine = 1, reserve = 7, reloadTime = 2.6 },
+	projectile = {
+		speed = 150,
+		gravityScale = 0.35,
+		radius = 0.5,
+		directDamage = 20,
+		explosion = { radius = 12, damage = 85, minDamage = 20, selfDamageMultiplier = 0.4 },
+		zone = { kind = "AntibioticHaze", radius = 9, duration = 4, dps = 12 },
+	},
+	bonusVsTag = { tag = "Bacteria", multiplier = 1.4 },
+	spread = { hip = 1.5, ads = 0.3, perShot = 0, max = 1.5, recovery = 10, moving = 1 },
+	recoil = { vertical = 3.5, horizontal = 0.8, adsMultiplier = 0.8, recovery = 6, kick = 0.3 },
+	handling = { moveSpeed = 0.88, adsMoveSpeed = 0.55, adsTime = 0.3, equipTime = 0.7 },
+	ads = { fov = 66 },
+	visual = {
+		body = Color3.fromRGB(236, 240, 246),
+		accent = Color3.fromRGB(255, 120, 60),
+		glow = Color3.fromRGB(255, 190, 120),
+		style = "Launcher",
+	},
+	audio = { fire = "LauncherFire", reload = "Reload", explode = "Explosion" },
+}

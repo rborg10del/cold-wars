@@ -1,0 +1,97 @@
+--!strict
+--[[
+	CombatConfig (ModuleScript, ReplicatedStorage.Shared.Weapons.CombatConfig)
+
+	Global combat tunables shared by server validation and client prediction.
+	Per-weapon numbers live in Shared/Weapons/Definitions/*. Change anti-cheat
+	tolerances here, not inside the services.
+]]
+
+local CombatConfig = {
+	MaxHealth = 100,
+
+	-- Hit zones: multiplier is applied on top of a weapon's own head/limb multipliers.
+	-- A part can override its zone with the attribute Hitzone = "Head" | "Body" | "Limb".
+	HeadPartNames = { Head = true },
+	LimbPartNames = {
+		LeftArm = true, RightArm = true, LeftLeg = true, RightLeg = true,
+		["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true,
+		LeftUpperArm = true, LeftLowerArm = true, LeftHand = true,
+		RightUpperArm = true, RightLowerArm = true, RightHand = true,
+		LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true,
+		RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
+	},
+
+	-- Friendly fire. Self-damage from own explosives is scaled by each weapon's selfDamageMultiplier.
+	FriendlyFire = false,
+
+	-- ===== Server validation (anti-cheat) =====
+	Validation = {
+		-- Shot origin may be this far from the server's view of the shooter's head (studs).
+		MaxOriginOffset = 7,
+		-- Lag compensation window: how far back (seconds) the server will rewind targets.
+		MaxRewind = 0.35,
+		-- Extra slack (studs) when checking a claimed hit point against a rewound hitbox.
+		HitboxTolerance = 2.5,
+		-- Claimed hit point must lie within this many studs of the shot ray.
+		RayTolerance = 2,
+		-- Fire-rate grace: shots may arrive this fraction faster than the weapon allows (network jitter).
+		FireRateGrace = 0.25,
+		-- Pellet direction may deviate this much (degrees) beyond the weapon's max spread.
+		SpreadToleranceDeg = 2.5,
+		-- Kick-off: a player exceeding this many rejected shots in 10 s is logged (not kicked automatically).
+		SuspicionThreshold = 25,
+		-- How often (seconds) target positions are sampled for rewind.
+		HistoryInterval = 1 / 30,
+		HistoryDuration = 1.0,
+	},
+
+	-- Generic per-remote rate limits (events per second, burst).
+	RateLimits = {
+		Fire = { rate = 40, burst = 20 },
+		Reload = { rate = 4, burst = 4 },
+		Equip = { rate = 8, burst = 6 },
+		Throw = { rate = 3, burst = 3 },
+		Ability = { rate = 4, burst = 4 },
+		Aim = { rate = 12, burst = 8 },
+	},
+
+	-- Projectiles
+	Projectiles = {
+		MaxLifetime = 8,
+		MaxActive = 250,
+		-- Simulation step cap (seconds) to keep raycasts short.
+		MaxStep = 1 / 30,
+	},
+
+	-- Explosions only damage through clear line of sight to some part of the target.
+	ExplosionLosCheck = true,
+
+	-- Kill credit: assists for anyone who dealt at least this much damage in the last AssistWindow seconds.
+	AssistMinDamage = 25,
+	AssistWindow = 10,
+
+	-- Client feedback
+	Feedback = {
+		HitmarkerTime = 0.18,
+		KillFeedSize = 5,
+		KillFeedLife = 6,
+		DamageIndicatorLife = 1.6,
+		CrosshairBase = 10, -- pixels of gap at zero spread
+		CrosshairPerDegree = 9,
+		FovDefault = 80,
+	},
+
+	-- Movement-state modifiers applied by the client weapon controller (spread) and
+	-- reported to the movement system (speed). Keys match MovementController:GetState().
+	MovementSpread = {
+		Stand = 1,
+		Crouch = 0.75,
+		Prone = 0.55,
+		Slide = 1.4,
+		Airborne = 2.0,
+	},
+	SprintToFireDelay = 0.18, -- seconds after sprint ends before you can fire
+}
+
+return CombatConfig

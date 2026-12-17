@@ -1,0 +1,26 @@
+-- Immune primary: suppression LMG. Huge magazine, slow handling, long reload.
+return {
+	id = "AntibodyMG",
+	displayName = "Antibody Machine Gun",
+	faction = "Immune",
+	slot = "Primary",
+	category = "LMG",
+	kind = "Hitscan",
+	role = "Lane lockdown and objective defence.",
+	description = "A belt of antibodies fed from a rotating plasma-cell drum.",
+	counterplay = "Slow ADS and movement; 5 s reload is the window to push.",
+	fire = { mode = "Auto", rpm = 720 },
+	ammo = { magazine = 100, reserve = 200, reloadTime = 5.0, emptyReloadTime = 5.6 },
+	damage = { base = 22, head = 1.5, limb = 0.85, falloffStart = 50, falloffEnd = 130, minMultiplier = 0.7, maxRange = 450 },
+	spread = { hip = 3.6, ads = 0.7, perShot = 0.18, max = 5.5, recovery = 6, moving = 2.4 },
+	recoil = { vertical = 0.75, horizontal = 0.5, adsMultiplier = 0.55, recovery = 9, kick = 0.06 },
+	handling = { moveSpeed = 0.8, adsMoveSpeed = 0.45, adsTime = 0.4, equipTime = 0.9 },
+	ads = { fov = 64 },
+	visual = {
+		body = Color3.fromRGB(225, 230, 238),
+		accent = Color3.fromRGB(40, 140, 255),
+		glow = Color3.fromRGB(120, 220, 255),
+		style = "LMG",
+	},
+	audio = { fire = "LMGFire", reload = "Reload" },
+}
