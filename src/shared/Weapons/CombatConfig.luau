@@ -35,8 +35,9 @@ local CombatConfig = {
 		HitboxTolerance = 2.5,
 		-- Claimed hit point must lie within this many studs of the shot ray.
 		RayTolerance = 2,
-		-- Fire-rate grace: shots may arrive this fraction faster than the weapon allows (network jitter).
-		FireRateGrace = 0.25,
+		-- Fire-rate check is a time budget: the average rate is exact, but a shot may arrive up to
+		-- min(interval, JitterTolerance) seconds "early" to absorb network bunching.
+		JitterTolerance = 0.15,
 		-- Pellet direction may deviate this much (degrees) beyond the weapon's max spread.
 		SpreadToleranceDeg = 2.5,
 		-- Kick-off: a player exceeding this many rejected shots in 10 s is logged (not kicked automatically).

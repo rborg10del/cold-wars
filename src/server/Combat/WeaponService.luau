@@ -441,26 +441,29 @@ local function consumeRound(player: Player, state: PlayerState, payload: any): W
 		end
 	end
 
-	local grace = CombatConfig.Validation.FireRateGrace
+	-- Time budget: nextShot advances by one interval per round; a round may arrive early by at
+	-- most min(interval, JitterTolerance) so bunched packets pass but the average rate is exact.
+	local jitter = CombatConfig.Validation.JitterTolerance
 	local interval = WeaponRegistry.fireInterval(def)
 	if def.fire.mode == "Burst" then
 		local burstInterval = WeaponRegistry.burstInterval(def)
-		if now - w.burstStart >= interval * (1 - grace) then
+		if now - w.burstStart >= interval - math.min(interval, jitter) then
 			w.burstStart = now
 			w.burstShots = 1
-		elseif w.burstShots < (def.fire.burstCount or 3) and now >= w.nextShot - burstInterval * grace then
+			w.nextShot = math.max(w.nextShot, now) + burstInterval
+		elseif w.burstShots < (def.fire.burstCount or 3) and w.nextShot - now <= math.min(burstInterval, jitter) then
 			w.burstShots += 1
+			w.nextShot = math.max(w.nextShot, now) + burstInterval
 		else
 			reject(player, "burst rate")
 			return nil
 		end
-		w.nextShot = math.max(w.nextShot, now - burstInterval * 0.5) + burstInterval
 	else
-		if now < w.nextShot - interval * grace then
+		if w.nextShot - now > math.min(interval, jitter) then
 			reject(player, "fire rate")
 			return nil
 		end
-		w.nextShot = math.max(w.nextShot, now - interval * 0.5) + interval
+		w.nextShot = math.max(w.nextShot, now) + interval
 	end
 
 	if def.fire.mode == "Charge" then

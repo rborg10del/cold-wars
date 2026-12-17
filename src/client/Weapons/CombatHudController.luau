@@ -181,8 +181,9 @@ local function buildScope(parent: Instance)
 		props.Parent = scope
 		return make("Frame", props)
 	end
-	panel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0.5, 0, 1, 0) }) -- left (resized per frame)
-	panel({ AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0.5, 0, 1, 0) }) -- right
+	-- side panels, resized per frame to the area outside the scope circle
+	local left = panel({ AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromScale(0, 0), Size = UDim2.new(0.2, 0, 1, 0) })
+	local right = panel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.2, 0, 1, 0) })
 	local ring = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -198,8 +199,9 @@ local function buildScope(parent: Instance)
 	make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = ring })
 	make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = Color3.fromRGB(255, 60, 60), BorderSizePixel = 0, Parent = ring }, { corner(2) })
 	ui.scope = scope
-	ui.scopeLeft = scope:GetChildren()[1]
-	ui.scopeRight = scope:GetChildren()[2]
+	ui.scopeLeft = left
+	ui.scopeRight = right
+	ui.scopeRing = ring
 end
 
 local function buildAmmo(parent: Instance)
@@ -491,13 +493,14 @@ local function update(dt: number)
 	-- scope
 	ui.scope.Visible = state.scoped
 	if state.scoped then
-		local side = (viewport.X - viewport.Y * 0.96) / 2
-		ui.scopeLeft.Position = UDim2.fromOffset(0, 0)
-		ui.scopeLeft.AnchorPoint = Vector2.zero
+		local side = math.max(0, (viewport.X - viewport.Y * 0.96) / 2)
 		ui.scopeLeft.Size = UDim2.new(0, side + 2, 1, 0)
-		ui.scopeRight.AnchorPoint = Vector2.new(1, 0)
-		ui.scopeRight.Position = UDim2.fromScale(1, 0)
 		ui.scopeRight.Size = UDim2.new(0, side + 2, 1, 0)
+		-- stroke must cover the square's corners outside the circle (~0.21 of its size)
+		local stroke = ui.scopeRing:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Thickness = viewport.Y * 0.22
+		end
 	end
 
 	-- ammo

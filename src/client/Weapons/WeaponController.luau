@@ -67,6 +67,7 @@ local inventory: { equipped: string, weapons: { [string]: SlotState }, grenades:
 	faction = "Immune",
 }
 local pendingSnapshot: any = nil
+local lastSnapshot: any = nil
 
 local current: { slot: string, def: WeaponDef, vm: any }? = nil
 local seq = 0
@@ -255,7 +256,6 @@ local function startReload()
 	s.reloading = true
 	reloadStart = os.clock()
 	reloadDuration = if ammo.shellReload then ammo.shellReload elseif s.mag == 0 then ammo.emptyReloadTime or ammo.reloadTime else ammo.reloadTime
-	adsHeld = adsHeld and true
 	inspectStart = nil
 	chargeStart = nil
 	remotes.action:FireServer("reload")
@@ -664,7 +664,8 @@ local function step(dt: number)
 		local localVel = Workspace.CurrentCamera.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
 		strafe = math.clamp(localVel.X / MovementConfig.SprintSpeed, -1, 1)
 	end
-	current.vm:SetVisible(not (def.ads.scoped and adsAlpha > 0.92))
+	local firstPerson = camera == nil or camera:IsFirstPerson()
+	current.vm:SetVisible(firstPerson and not (def.ads.scoped and adsAlpha > 0.92))
 	current.vm:Update(dt, Workspace.CurrentCamera.CFrame, {
 		ads = adsAlpha,
 		sprint = sprintAlpha,
@@ -751,6 +752,7 @@ function WeaponController:Start()
 	movement = getSystem("MovementController")
 
 	Remotes.event(Remotes.Names.WeaponState).OnClientEvent:Connect(function(snapshot)
+		lastSnapshot = snapshot
 		if os.clock() - lastShotTime < 0.35 and current and snapshot.equipped == current.slot then
 			pendingSnapshot = snapshot
 		else
@@ -777,6 +779,13 @@ function WeaponController:Start()
 		adsHeld = false
 		triggerHeld = false
 		abilityReadyAt = 0
+		lastAimSent = false
+		pendingSnapshot = nil
+		-- The server's snapshot for this life can arrive before CharacterAdded fires here;
+		-- rebuild from the latest one (a newer snapshot simply overwrites it).
+		if lastSnapshot then
+			applySnapshot(lastSnapshot)
+		end
 		local humanoid = c:WaitForChild("Humanoid", 10) :: Humanoid?
 		if humanoid then
 			humanoid.Died:Once(function()
