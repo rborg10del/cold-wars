@@ -9,7 +9,7 @@
 	Usage:
 		local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
 		local ev = Remotes.event(Remotes.Names.StanceChanged)
-		local un = Remotes.unreliable(Remotes.Names.LeanUpdate)
+		local un = Remotes.unreliable(Remotes.Names.LookUpdate)
 		local fn = Remotes.func(Remotes.Names.RequestTeam)
 
 	Add new names to `Names` below so every system shares one list.
@@ -44,6 +44,15 @@ Remotes.Names = {
 	RequestLoadout = "RequestLoadout", -- RemoteFunction C->S: (className) -> (ok, message)
 }
 
+-- Remote kind per name; anything not listed is a RemoteEvent. Keep in sync with Names.
+Remotes.Kinds = {
+	LookUpdate = "UnreliableRemoteEvent",
+	LeanUpdate = "UnreliableRemoteEvent",
+	ShotFx = "UnreliableRemoteEvent",
+	RequestTeam = "RemoteFunction",
+	RequestLoadout = "RemoteFunction",
+} :: { [string]: string }
+
 local function getFolder(): Folder
 	if IS_SERVER then
 		local folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
@@ -70,9 +79,21 @@ local function get(name: string, className: string): Instance
 		remote.Parent = folder
 		return remote
 	end
-	local remote = folder:WaitForChild(name, 30)
-	assert(remote, `[Remotes] timed out waiting for remote '{name}'`)
-	return remote
+	local remote = folder:WaitForChild(name, 10)
+	if not remote then
+		warn(`[Remotes] still waiting for remote '{name}' (is it in Remotes.Names / created by the server?)`)
+		remote = folder:WaitForChild(name)
+	end
+	return remote :: Instance
+end
+
+-- Server: create every remote in Names up front so clients never wait on a remote
+-- that is only created the first time the server happens to use it.
+function Remotes.createAll()
+	assert(IS_SERVER, "[Remotes] createAll is server-only")
+	for _, name: string in Remotes.Names :: any do
+		get(name, Remotes.Kinds[name] or "RemoteEvent")
+	end
 end
 
 function Remotes.event(name: string): RemoteEvent

@@ -811,15 +811,16 @@ function MovementController:Init()
 		Enum.KeyCode.E
 	)
 
-	-- Server corrections (e.g. slide rejected → crouch).
+end
+
+function MovementController:Start()
+	-- Server corrections (e.g. slide rejected → crouch). (Remotes wait on the client, so not in Init.)
 	Remotes.event(Remotes.Names.StanceChanged).OnClientEvent:Connect(function(corrected: any)
 		if type(corrected) == "string" and (C.HipOffset :: any)[corrected] ~= nil then
 			setStance(corrected :: Stance, true)
 		end
 	end)
-end
 
-function MovementController:Start()
 	local playerModule = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")
 	controls = (require(playerModule :: ModuleScript) :: any):GetControls()
 
