@@ -135,6 +135,13 @@ function NoseStage.build(parent: Instance)
 	shelf(HALF_WIDTH - 18, 50, 36, 150, -300)
 	MapKit.ramp(props, "RightShelfRamp", Vector3.new(HALF_WIDTH - 18, 0, 230), Vector3.new(HALF_WIDTH - 18, 50, 150), 14, MUCOSA_LIGHT, Enum.Material.Sand)
 	MapKit.ramp(props, "RightShelfRampBack", Vector3.new(HALF_WIDTH - 18, 0, -380), Vector3.new(HALF_WIDTH - 18, 50, -300), 14, MUCOSA_LIGHT, Enum.Material.Sand)
+	-- Climbable cilia ropes on the shelf fronts (shortcuts up from the floor, between the lips).
+	for _, z in { 35, -115 } do
+		MapKit.climbVine(props, Vector3.new(-HALF_WIDTH + 40, 0, z), 28, Vector3.xAxis, 4, MUCOSA_DARK)
+	end
+	for _, z in { -5, -105 } do
+		MapKit.climbVine(props, Vector3.new(HALF_WIDTH - 36, 0, z), 50, -Vector3.xAxis, 4, MUCOSA_DARK)
+	end
 
 	-- 4. Airflow tunnel behind the right wall.
 	do

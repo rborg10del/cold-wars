@@ -28,6 +28,7 @@
 		MovementController.StateChanged: Signal(state)          -- fires when stance/sprint/airborne change
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,6 +50,8 @@ export type State = {
 	IsSliding: boolean,
 	IsAirborne: boolean,
 	IsMantling: boolean,
+	IsDiving: boolean,
+	IsClimbing: boolean,
 	Speed: number,
 	Lean: number,
 }
@@ -88,6 +91,12 @@ local slideEndedAt = -math.huge
 
 local lean = 0
 local leanInput = 0
+
+local dive: { direction: Vector3, startedAt: number }? = nil
+local lastDiveAt = -math.huge
+
+local climb: { normal: Vector3 }? = nil
+local climbReleasedAt = -math.huge
 
 local mantle: {
 	startCFrame: CFrame,
@@ -168,6 +177,8 @@ function MovementController:GetState(): State
 		IsSliding = stance == "Slide",
 		IsAirborne = not grounded,
 		IsMantling = mantle ~= nil,
+		IsDiving = dive ~= nil,
+		IsClimbing = climb ~= nil,
 		Speed = velocity.Magnitude,
 		Lean = lean,
 	}
@@ -348,11 +359,11 @@ local function findLedge(forward: Vector3): (Vector3?, Vector3?, boolean)
 	return top, nil, false
 end
 
-local function tryMantle(): boolean
+local function tryMantle(forwardOverride: Vector3?): boolean
 	if mantle or stance == "Prone" or not root or not humanoid then
 		return false
 	end
-	local forward = yawCFrame().LookVector
+	local forward = forwardOverride or yawCFrame().LookVector
 	local top, landing, isVault = findLedge(forward)
 	if not top then
 		return false
@@ -423,6 +434,127 @@ local function updateMantle(): boolean
 end
 
 ------------------------------------------------------------------------
+-- Contextual climbing (parts tagged "Climbable")
+------------------------------------------------------------------------
+
+-- Climbable wall straight ahead of the root along `direction`, if any.
+local function findClimbable(origin: Vector3, direction: Vector3): RaycastResult?
+	if not character then
+		return nil
+	end
+	raycastParams.FilterDescendantsInstances = { character }
+	local hit = workspace:Raycast(origin, direction * (C.ClimbReach + 1), raycastParams)
+	if hit and math.abs(hit.Normal.Y) <= C.ClimbMaxNormalY and CollectionService:HasTag(hit.Instance, "Climbable") then
+		return hit
+	end
+	return nil
+end
+
+local function startClimb(hit: RaycastResult)
+	assert(humanoid and root)
+	if stance ~= "Stand" then
+		setStance("Stand")
+	end
+	sprinting = false
+	dive = nil
+	velocity = Vector3.zero
+	climb = { normal = flat(hit.Normal).Unit }
+	humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+end
+
+local function stopClimb(exitVelocity: Vector3?)
+	if not climb or not humanoid or not root then
+		climb = nil
+		return
+	end
+	climb = nil
+	climbReleasedAt = now()
+	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+	root.AssemblyLinearVelocity = exitVelocity or Vector3.zero
+	velocity = flat(exitVelocity or Vector3.zero)
+end
+
+-- Returns true while climbing (the frame is fully handled).
+local function updateClimb(dt: number, jumpPressed: boolean): boolean
+	local c = climb
+	if not c or not root or not humanoid then
+		return false
+	end
+	local moveVector: Vector3 = if controls then controls:GetMoveVector() else Vector3.zero
+	local into = -c.normal
+	if jumpPressed then
+		stopClimb(c.normal * C.ClimbJumpBack + Vector3.new(0, C.ClimbJumpUp, 0))
+		return true
+	end
+	local vertical = -moveVector.Z -- forward input = up
+	local side = moveVector.X
+	local rate = if vertical >= 0 then C.ClimbSpeed else C.ClimbDownSpeed
+	local tangent = c.normal:Cross(Vector3.yAxis) -- points to the climber's left when facing the wall
+	local target = root.Position + Vector3.new(0, vertical * rate * dt, 0) - tangent * side * C.ClimbSideSpeed * dt
+
+	-- Climbing down onto the floor ends the climb.
+	if vertical < -0.1 then
+		raycastParams.FilterDescendantsInstances = { character :: Model }
+		local floor = workspace:Raycast(target, Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2 + 0.3), 0), raycastParams)
+		if floor then
+			stopClimb(nil)
+			return true
+		end
+	end
+
+	local hit = findClimbable(target - into * 0.5, into)
+	if not hit then
+		-- Ran out of surface: at the top, mantle over; otherwise let go.
+		if vertical > 0.1 and tryMantle(into) then
+			climb = nil
+			return true
+		end
+		stopClimb(nil)
+		return true
+	end
+	c.normal = flat(hit.Normal).Unit
+	local position = Vector3.new(hit.Position.X, target.Y, hit.Position.Z) + c.normal * C.ClimbStandOff
+	root.CFrame = CFrame.lookAt(position, position - c.normal)
+	root.AssemblyLinearVelocity = Vector3.zero
+	-- Ledge within reach above the hands: mantle off the top.
+	if vertical > 0.1 and tryMantle(-c.normal) then
+		climb = nil
+		return true
+	end
+	camera():SetMotionState({
+		Stance = stance,
+		HorizontalSpeed = math.abs(vertical) * rate * 0.6,
+		LocalVelocity = Vector3.zero,
+		Grounded = false,
+		Sprinting = false,
+		Lean = 0,
+	})
+	return true
+end
+
+------------------------------------------------------------------------
+-- Tactical dive
+------------------------------------------------------------------------
+
+local function startDive(): boolean
+	if not humanoid or not root or stance ~= "Stand" or not grounded or mantle or climb then
+		return false
+	end
+	if now() - lastDiveAt < C.DiveCooldown or velocity.Magnitude < C.DiveMinSpeed then
+		return false
+	end
+	local direction = velocity.Unit
+	lastDiveAt = now()
+	dive = { direction = direction, startedAt = now() }
+	setStance("Prone")
+	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+	velocity = direction * C.DiveSpeed
+	root.AssemblyLinearVelocity = velocity + Vector3.new(0, C.DiveUpSpeed, 0)
+	grounded = false
+	return true
+end
+
+------------------------------------------------------------------------
 -- Per-frame update
 ------------------------------------------------------------------------
 
@@ -453,7 +585,7 @@ local function doJump()
 end
 
 local function publishState()
-	local key = `{stance}|{sprinting}|{grounded}|{mantle ~= nil}`
+	local key = `{stance}|{sprinting}|{grounded}|{mantle ~= nil}|{dive ~= nil}|{climb ~= nil}`
 	if key ~= lastPublished then
 		lastPublished = key
 		MovementController.StateChanged:Fire(MovementController:GetState())
@@ -504,6 +636,12 @@ local function step(dt: number)
 		return
 	end
 
+	if updateClimb(dt, jumpPressed) then
+		jumpBufferedAt = -math.huge
+		publishState()
+		return
+	end
+
 	-- Ground state and landing.
 	local wasGrounded = grounded
 	grounded = humanoid.FloorMaterial ~= Enum.Material.Air
@@ -521,6 +659,12 @@ local function step(dt: number)
 				camera():Land(fallSpeed)
 			end
 			fallSpeed = 0
+			if dive and t - dive.startedAt > 0.1 then
+				-- Belly landing: settle into prone while the ground bleeds off the momentum.
+				dive = nil
+				proneSettleUntil = t + C.DiveRecoverTime
+				camera():Land(14)
+			end
 		end
 	end
 
@@ -572,7 +716,9 @@ local function step(dt: number)
 
 	-- Jumping (coyote time + buffer + cooldown). Mantle takes priority when a ledge is in front.
 	local wantsJump = t - jumpBufferedAt <= C.JumpBuffer
-	if wantsJump then
+	if wantsJump and dive then
+		jumpBufferedAt = -math.huge
+	elseif wantsJump then
 		if stance == "Prone" then
 			jumpBufferedAt = -math.huge
 			tryStance("Crouch")
@@ -582,6 +728,16 @@ local function step(dt: number)
 			return
 		elseif (grounded or t - lastGroundedTime <= C.CoyoteTime) and t - lastJumpTime >= C.JumpCooldown then
 			doJump()
+		end
+	end
+
+	-- Contextual climb: pushing forward into a climbable surface grabs it.
+	if not dive and stance ~= "Slide" and stance ~= "Prone" and hasInput and forwardness > 0.7 and t - climbReleasedAt > C.ClimbRegrabDelay then
+		local hit = findClimbable(root.Position, yawCF.LookVector)
+		if hit and -flat(hit.Normal).Unit:Dot(yawCF.LookVector) > 0.6 then
+			startClimb(hit)
+			publishState()
+			return
 		end
 	end
 
@@ -653,6 +809,13 @@ local function step(dt: number)
 		-- Sprint + crouch press is handled in the input callback (slide); nothing here.
 	end
 
+	-- Dive flight: no air control until the belly landing.
+	if dive and not grounded then
+		velocity = dive.direction * C.DiveSpeed
+	elseif dive and t - dive.startedAt > 0.9 then
+		dive = nil -- landed without a detected touchdown frame (e.g. slope); fail safe
+	end
+
 	-- Drive the Humanoid.
 	local speed = velocity.Magnitude
 	if speed > 0.05 then
@@ -689,6 +852,10 @@ local function onCrouch(_: string, inputState: Enum.UserInputState): Enum.Contex
 	if inputState ~= Enum.UserInputState.Begin or not humanoid or humanoid.Health <= 0 or mantle then
 		return Enum.ContextActionResult.Pass
 	end
+	if climb then
+		stopClimb(nil) -- crouch lets go of a climb
+		return Enum.ContextActionResult.Sink
+	end
 	if stance == "Slide" then
 		endSlide()
 	elseif stance == "Crouch" then
@@ -710,7 +877,11 @@ local function onProne(_: string, inputState: Enum.UserInputState): Enum.Context
 		return Enum.ContextActionResult.Pass
 	end
 	if stance == "Prone" then
-		tryStance("Crouch")
+		if not dive then
+			tryStance("Crouch")
+		end
+	elseif sprinting and grounded and velocity.Magnitude >= C.DiveMinSpeed and now() - lastDiveAt >= C.DiveCooldown then
+		startDive() -- tactical dive (flight handled in step)
 	elseif grounded then
 		-- Sliding into prone = dive-to-prone, keeps a little momentum.
 		if stance == "Slide" then
@@ -780,6 +951,8 @@ local function onCharacter(newCharacter: Model)
 	velocity = Vector3.zero
 	sprinting = false
 	mantle = nil
+	dive = nil
+	climb = nil
 	lean = 0
 	fallSpeed = 0
 	humanoid.AutoRotate = false

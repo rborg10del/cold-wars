@@ -73,6 +73,24 @@ local MovementConfig = {
 	VaultTime = 0.38,
 	VaultExitSpeed = 18,
 
+	-- Tactical dive: press prone while sprinting. Launch forward, land on the belly (prone).
+	DiveMinSpeed = 20, -- must be at least this fast (sprinting)
+	DiveSpeed = 30, -- horizontal speed during the flight
+	DiveUpSpeed = 34, -- vertical launch speed (gravity 210: ~0.32 s flight, ~2.7 studs up, ~10 studs forward)
+	DiveRecoverTime = 0.45, -- prone settle after landing (no crawling yet)
+	DiveCooldown = 1.2,
+
+	-- Contextual climbing: walk into a part tagged "Climbable" (vines, tendrils) to climb it.
+	ClimbSpeed = 11,
+	ClimbDownSpeed = 14,
+	ClimbSideSpeed = 6,
+	ClimbReach = 2.4, -- how far in front of the root a climbable surface is detected
+	ClimbStandOff = 1.3, -- root distance from the surface while climbing
+	ClimbMaxNormalY = 0.5, -- surfaces steeper than this count as walls
+	ClimbJumpBack = 16, -- jump off: speed away from the wall
+	ClimbJumpUp = 20,
+	ClimbRegrabDelay = 0.4, -- after letting go
+
 	-- Lean
 	LeanAngle = 14, -- camera roll / body tilt at full lean
 	LeanOffset = 1.4, -- camera side offset in studs at full lean

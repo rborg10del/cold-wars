@@ -133,6 +133,10 @@ function ProvingGrounds.build(parent: Instance)
 		MapKit.block(parent, "Cover", Vector3.new(8, height, 2), CFrame.new(i * 22, height / 2, -40 + (i % 3) * 18), TRIM)
 	end
 
+	-- Climb tower: a vine on its +Z face, ledge on top to mantle onto.
+	MapKit.block(parent, "ClimbTower", Vector3.new(16, 24, 16), CFrame.new(-120, 12, -80), TRIM)
+	MapKit.climbVine(parent, Vector3.new(-120, 0, -72), 24, Vector3.zAxis, 4, Color3.fromRGB(120, 170, 90))
+
 	-- Tutorial signs at each station.
 	sign(parent, Vector3.new(0, 9, 150), 34, "PROVING GROUNDS · M team & map vote · P settings · Tab scores")
 	sign(parent, Vector3.new(0, 9, -150), 34, "PROVING GROUNDS · M team & map vote · P settings · Tab scores")
@@ -142,6 +146,8 @@ function ProvingGrounds.build(parent: Instance)
 	sign(parent, Vector3.new(60, 8.5, 0), 14, "Z · PRONE")
 	sign(parent, Vector3.new(95, 10, 0), 14, "C · CROUCH")
 	sign(parent, Vector3.new(0, 12, -10), 24, "Q / E to LEAN around cover")
+	sign(parent, Vector3.new(-120, 28, -62), 26, "Walk into a VINE to CLIMB · SPACE jumps off · C lets go")
+	sign(parent, Vector3.new(-50, 8, -110), 24, "SPRINT + Z to DIVE")
 
 	MapKit.resupply(parent, Vector3.new(40, 0, 160), "Immune")
 	MapKit.resupply(parent, Vector3.new(40, 0, -160), "Pathogen")

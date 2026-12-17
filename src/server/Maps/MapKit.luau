@@ -11,6 +11,8 @@
 	  (so bullets hit them).
 ]]
 
+local CollectionService = game:GetService("CollectionService")
+
 local MapKit = {}
 
 export type PartProps = { [string]: any }
@@ -98,6 +100,29 @@ function MapKit.plank(parent: Instance, name: string, a: Vector3, b: Vector3, wi
 	})
 end
 
+-- Climbable vine/tendril hanging on a wall face. `base` is the bottom centre of the vine on
+-- the face, `normal` points out of the wall (horizontal). Tagged "Climbable" for the
+-- MovementController's contextual climb; knots are visual only.
+function MapKit.climbVine(parent: Instance, base: Vector3, height: number, normal: Vector3, width: number, color: Color3): BasePart
+	local out = Vector3.new(normal.X, 0, normal.Z).Unit
+	local right = Vector3.yAxis:Cross(out)
+	local vine = MapKit.part(parent, {
+		Name = "ClimbVine",
+		Size = Vector3.new(width, height, 0.6),
+		CFrame = CFrame.fromMatrix(base + Vector3.new(0, height / 2, 0) + out * 0.3, right, Vector3.yAxis, out),
+		Color = color,
+		Material = Enum.Material.Fabric,
+	})
+	CollectionService:AddTag(vine, "Climbable")
+	for y = 2, height - 1, 3 do
+		local knot = MapKit.ball(parent, "VineKnot", width * 0.45, base + Vector3.new(0, y, 0) + out * 0.7, color:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Fabric)
+		knot.CanCollide = false
+		knot.CanQuery = false
+		knot.CastShadow = false
+	end
+	return vine
+end
+
 -- Ramp between two points: `low` is the bottom edge center, `high` the top edge center.
 -- Uses a WedgePart (its sloped face points toward the part's front, -Z, so the
 -- tall side is at the back). If ramps ever appear reversed in Studio, fix it here only.
@@ -136,7 +161,6 @@ end
 -- Ammo resupply station (weapons system's ResupplyService refills ammo near parts
 -- tagged "AmmoResupply"; optional Team attribute restricts it to one faction).
 function MapKit.resupply(parent: Instance, position: Vector3, team: string?): BasePart
-	local CollectionService = game:GetService("CollectionService")
 	local color = if team == "Pathogen" then Color3.fromRGB(120, 220, 60) else Color3.fromRGB(70, 180, 255)
 	local base = MapKit.part(parent, {
 		Name = "ResupplyBase",

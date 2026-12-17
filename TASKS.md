@@ -114,6 +114,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Server boot simulation in Lune (tools/smoke/server_boot.luau): all modes cycle
 - [x] [F] Level-design depth pass: 3 lanes + flanks + chokes + defender high ground on every stage, overhead diagrams in docs/MAPS.md
 - [x] [F] Stage-to-stage transition cinematics (breach tunnel into the next stage + intro flyover)
-- [ ] [F] Tactical dive and contextual climbing (weapon inspect shipped by the weapons thread)
+- [x] [F] Tactical dive and contextual climbing (weapon inspect shipped by the weapons thread)
+- [ ] [F] Replicate the climb state so other players see a climbing pose (arms reaching, alternating legs)
 - [ ] [F] Blood-vessel hub lobby world (replaces the void lobby)
 - [ ] [F] Client-side boot in the Lune simulator

@@ -260,6 +260,7 @@ function SkinStage.build(parent: Instance)
 		for _, z in { 200, 80 } do
 			MapKit.block(props, "TissueCrate", Vector3.new(10, 9, 10), CFrame.new(-104, 4.5, z), SKIN_DARK, Enum.Material.Sand)
 			MapKit.block(props, "TissueCrate", Vector3.new(8, 17, 8), CFrame.new(-136, 8.5, z - 30), SKIN_DARK, Enum.Material.Sand)
+			MapKit.climbVine(props, Vector3.new(-132, 0, z - 30), 17, Vector3.xAxis, 3, HAIR)
 		end
 	end
 

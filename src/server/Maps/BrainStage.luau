@@ -116,6 +116,9 @@ function BrainStage.build(parent: Instance)
 		local rampBottom = rampTop + Vector3.new(0, -DECK, 95 * (if top.Z > 0 then 1 else -1))
 		local _ = outward
 		MapKit.ramp(props, "DeckRamp", rampBottom, rampTop, 10, WHITE_MATTER:Lerp(TISSUE, 0.4), Enum.Material.SmoothPlastic)
+		-- Climbable dendrite tendril hanging from the inner edge of the deck (fast way up from the lane).
+		local inward = if top.X < 0 then 1 else -1
+		MapKit.climbVine(props, Vector3.new(top.X + inward * 15, 0, top.Z), DECK, Vector3.new(inward, 0, 0), 4, SOMA:Lerp(MYELIN, 0.4))
 	end
 
 	local function axon(a: Vector3, b: Vector3)
