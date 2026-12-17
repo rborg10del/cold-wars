@@ -37,6 +37,25 @@ Everything in COLD WARS was written without access to Roblox Studio, so the firs
 
 Test tab → Clients and Servers → **2 players**. One should be a white blood cell (translucent white blob, purple nucleus, blue visor), the other a green spiked virus. Press **M** in the lobby to switch sides. Other players should visibly crouch, lean and look up/down.
 
+## 3b. Combat (weapons thread)
+
+Four training dummies stand in front of the Immune spawn and three enemy bots walk toward you (Studio only). Press **B** to pick a class; everything is unlocked in Studio.
+
+| Try | Expected | If it feels wrong, tune |
+|---|---|---|
+| Vaccine AR at a dummy | 4 body / 3 head shots to kill under 60 studs; white/gold/red hitmarkers | weapon file in `src/shared/Weapons/Definitions/Immune/` (`damage`, `fire.rpm`) |
+| Hold fire | Recoil climbs then partly recovers; aim really moves | `recoil` block in the weapon file |
+| Right mouse | ADS zoom, tighter crosshair, slower walk | `ads.fov`, `handling.adsMoveSpeed`, `spread.ads` |
+| Sprint, then fire | Short delay before the first shot | `CombatConfig.MovementSpread.SprintToFireDelay` |
+| Slide / jump / land | Weapon cants while sliding, floats in air, dips on landing | `Viewmodel.luau` (`SLIDE_OFFSET`, `Land`) |
+| Fight the bots | They strafe, burst fire, reload, throw grenades, launcher bots aim at your feet | `CombatConfig.Bots` (aim error, reaction, grenade chance, `Tiers`) |
+| Get killed | Death recap: killer, weapon, their HP left, damage list | `CombatConfig.Feedback.DeathRecapTime` |
+| G / F / H | Grenade throw / class ability / inspect | ability numbers in `Shared/Weapons/Abilities.luau` |
+| B → ARMORY | Weapon finishes; picking one recolours your gun at once | `Shared/Weapons/WeaponSkins.luau` |
+| Walk into a glowing capsule station | Ammo and grenades refill | `CombatConfig.Resupply` |
+
+Watch Output for `[WeaponService] ... rejected shots`: that means the anti-cheat is too strict for your connection; raise `CombatConfig.Validation` tolerances. Full weapon tables: `docs/WEAPONS.md`.
+
 ## 4. The match
 
 After the lobby countdown the first mode in `GameConfig.ModeRotation` starts (Invasion).

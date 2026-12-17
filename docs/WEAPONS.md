@@ -138,7 +138,7 @@ Toxic, Swarm, Spreader, Armored, Mutant) live in `Shared/Weapons/Loadouts.luau`;
    to test player-vs-player and replication.
    Three enemy **bots** also spawn (CombatConfig.Bots.FillInStudio, 0 = off) and walk toward your
    spawn: they pathfind, take cover-less strafing fights, burst-fire real weapons with aim error,
-   reload, and respawn. Game modes can use `BotService:Spawn(team, cframe?, className?, respawn?)`.
+   reload, and respawn. Game modes can use `BotService:Spawn(team, cframe?, className?, respawn?, tier?)`.
 3. Check list:
    - Hitmarker on body hit (white), headshot (gold), kill (red) + "ELIMINATED" text + kill feed entry.
    - Vaccine AR kills the static dummy in 4 body shots / 3 head shots at < 60 studs; more at range.
