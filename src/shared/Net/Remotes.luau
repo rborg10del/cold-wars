@@ -51,7 +51,6 @@ Remotes.Names = {
 -- Remote kind per name; anything not listed is a RemoteEvent. Keep in sync with Names.
 Remotes.Kinds = {
 	LookUpdate = "UnreliableRemoteEvent",
-	LeanUpdate = "UnreliableRemoteEvent",
 	ShotFx = "UnreliableRemoteEvent",
 	RequestTeam = "RemoteFunction",
 	RequestStrain = "RemoteFunction",

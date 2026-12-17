@@ -157,7 +157,7 @@ See `TASKS.md` (ordered). As of the first overnight session every [F] item throu
 ## Known issues / limitations
 - Not yet play-tested in Studio (no Studio in the build environment); code passes `luau-lsp analyze` with Roblox types. First test pass should tune MovementConfig / CameraConfig and the pose angles in CharacterPose.
 - Locomotion is fully procedural (stock Animate removed); gait angles are untested guesses to tune in the first playtest (AnimationConfig.Procedural). Real animations are an asset dependency and replace the gait once every locomotion slot is filled.
-- Map smoke test: `lune run tools/smoke/maps.luau <place.rbxl>` builds every map outside Studio (all four build cleanly: 44 / 511 / 391 / 378 parts before veins). Map geometry has CanTouch = false by default (no Touched use anywhere).
+- Foundation smoke test: `lune run tools/smoke/foundation.luau <place.rbxl>` (configs load, pose/gait math finite, settings sanitize, challenges, remotes registry). Map smoke test: `lune run tools/smoke/maps.luau <place.rbxl>` builds every map outside Studio (all four build cleanly: 44 / 511 / 391 / 378 parts before veins). Map geometry has CanTouch = false by default (no Touched use anywhere).
 - Faction bodies are larger than the R15 hitbox (visual blob vs. hit parts). Revisit when real models exist.
 - Ladder climbing is disabled (conflicts with mantle).
 - Profiles save only when DataStores are reachable. In Studio enable Game Settings → Security → "Enable Studio Access to API Services" to test saving.

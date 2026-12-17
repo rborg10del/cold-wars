@@ -56,6 +56,15 @@ On phones/tablets, on-screen buttons appear on the right: **RUN** (sprint toggle
 
 Solo testing tip: in `src/shared/Config/GameConfig.luau` lower `LobbyTime` and `CaptureTime` while testing.
 
+## Checks without Studio
+
+```
+rojo build -o build/place.rbxl
+lune run tools/smoke/foundation.luau build/place.rbxl
+lune run tools/smoke/maps.luau build/place.rbxl
+lune run tools/smoke/weapons.luau build/place.rbxl
+```
+
 ## Where things live
 
 **First time testing? Read `docs/PLAYTEST.md`.**
