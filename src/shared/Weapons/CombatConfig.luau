@@ -131,6 +131,10 @@ local CombatConfig = {
 		WalkSpeed = 16,
 		RespawnTime = 6,
 		CorpseTime = 4,
+		GrenadeChance = 0.35, -- chance to throw when a throw check comes up
+		GrenadeCooldown = 9, -- seconds between throw checks (randomised +-30%)
+		GrenadeMinRange = 14,
+		GrenadeMaxRange = 45,
 	},
 
 	-- Test targets (TrainingDummyService). "Studio" = only when play-testing in Studio.

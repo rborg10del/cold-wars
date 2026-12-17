@@ -34,6 +34,11 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Third-person weapon polish: aim pose layer hook, muzzle flash on world model, reload gesture (Reloading attribute), hit flash, faction death burst, aim punch
 - [x] [W] Weapon pickups / resupply stations (WeaponService:RefillAmmo)
 - [x] [W] Combat bots (BotService) for solo testing and Survival waves
+- [x] [W] Per-weapon VFX styles + team elimination effects (VfxProfiles)
+- [x] [W] Bots fire launchers/cannons and throw grenades
+- [ ] [W] Weapon skins: part-built colour/material variants per weapon, unlocked by level, picked in the loadout menu
+- [ ] [W] Per-weapon stats (kills, headshots, shots, hits) published for ProfileService lifetime stats
+- [ ] [W] Bot difficulty tiers (Survival waves scale reaction/aim; elite bots on late waves)
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
 
 ## Phase 4 — First battlefield and objectives

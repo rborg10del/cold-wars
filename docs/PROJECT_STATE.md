@@ -203,7 +203,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/client/Weapons/CombatHudController.luau` |
 | Class/loadout menu (key B) | Done | `src/client/Weapons/LoadoutMenuController.luau`, `WeaponService` RequestLoadout |
 | Ammo resupply stations (tag/attribute "AmmoResupply") | Done | `src/server/Combat/ResupplyService.luau` |
-| Combat bots (pathfinding, LOS targeting, real weapons; 3 enemy bots auto-spawn in Studio) | Done | `src/server/Combat/BotService.luau` |
+| Combat bots (pathfinding, LOS targeting, real weapons incl. launchers/cannons with drop-compensated aim, grenade throws; 3 enemy bots auto-spawn in Studio) | Done | `src/server/Combat/BotService.luau` |
 | Training dummies (Studio only) | Done | `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/status/barrier/trap/decoy effects | WeaponService, StatusService, DamageService, ZoneService, CharacterVisuals (optional) |
 | `src/server/Combat/ResupplyService.luau` | MS (Service) | Refills reserve ammo + grenades near tagged stations (15 s cooldown) | WeaponService |
 | `src/server/Combat/BotService.luau` | MS (Service) | NPC soldiers: Spawn/DespawnAll/SetGoal/Count, BotKilled signal | DamageService, StatusService, ProjectileService, MapService (optional), CharacterVisuals (optional) |
@@ -230,7 +230,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Combat/DamageService.luau` | MS (Service) | ApplyDamage/Heal (player or NPC attackers), deaths, Kills/Deaths/Assists, kill feed, `Killed` (player victims) + `NpcKilled` signals | Remotes, Signal |
 | `src/server/Combat/StatusService.luau` | MS (Service) | Applies/ticks statuses, publishes attributes | DamageService |
 | `src/server/Combat/WeaponService.luau` | MS (Service) | Loadouts, ammo, reload, equip, fire validation, world models, ShotFx | all of the above, CharacterService (optional) |
-| `src/server/Combat/ProjectileService.luau` | MS (Service) | Server projectile sim, explosions, destructible objects | DamageService, StatusService, ZoneService |
+| `src/server/Combat/ProjectileService.luau` | MS (Service) | Server projectile sim, explosions, destructible objects; `LaunchFromBot` for NPC shooters | DamageService, StatusService, ZoneService |
 | `src/server/Combat/ZoneService.luau` | MS (Service) | Lingering area damage/heal/status zones | DamageService, StatusService |
 | `src/server/Combat/TrainingDummyService.luau` | MS (Service) | Studio-only R15 test dummies in workspace.CombatNPCs | MapService (optional) |
 | `src/client/Weapons/WeaponController.luau` | MS (Controller) | Input, client prediction, firing, ADS, recoil, HUD state API | CameraController, MovementController, Viewmodel, CombatFx, CombatFxController |

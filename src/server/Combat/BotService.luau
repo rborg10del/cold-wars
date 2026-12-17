@@ -2,8 +2,9 @@
 --[[
 	BotService (ModuleScript, ServerScriptService.Server.Combat.BotService)
 	Auto-loaded. Server-side combat bots: R15 NPC soldiers in workspace.CombatNPCs that
-	move, acquire targets with line of sight, and fire real hitscan weapons from
-	WeaponRegistry through DamageService. Used to fill empty teams while testing and
+	move, acquire targets with line of sight, and fire their class's real weapon from
+	WeaponRegistry through DamageService (hitscan) or ProjectileService (launchers,
+	cannons, grenades; drop-compensated aim). Used to fill empty teams while testing and
 	by game modes (e.g. Survival waves).
 
 	Behaviour (ticks at CombatConfig.Bots.TickRate):
@@ -69,6 +70,9 @@ type Bot = {
 	pathing: boolean,
 	respawn: boolean,
 	className: string?,
+	grenade: WeaponDef?,
+	grenadesLeft: number,
+	nextGrenade: number,
 }
 
 local bots: { [Model]: Bot } = {}
@@ -76,12 +80,15 @@ local goals: { [string]: Vector3? } = {}
 local shotFxRemote: UnreliableRemoteEvent
 local counter = 0
 
-local function hitscanPrimary(team: string, className: string?): WeaponDef
+local function loadoutFor(team: string, className: string?): any
 	local classes = Loadouts.Classes[team]
 	local loadout = if className and classes then classes[className] else nil
-	local id = if loadout then loadout.Primary else Loadouts.Default[team].Primary
-	local def = WeaponRegistry.get(id)
-	if not def or def.kind ~= "Hitscan" then
+	return loadout or Loadouts.Default[team]
+end
+
+local function botPrimary(team: string, className: string?): WeaponDef
+	local def = WeaponRegistry.get(loadoutFor(team, className).Primary)
+	if not def or (def.kind ~= "Hitscan" and def.kind ~= "Projectile") then
 		def = WeaponRegistry.require(Loadouts.Default[team].Primary)
 	end
 	return def :: WeaponDef
@@ -94,6 +101,8 @@ local function preferredRange(def: WeaponDef): (number, number)
 		return 12, 35
 	elseif def.category == "Sniper" then
 		return 80, 250
+	elseif def.category == "Launcher" or def.category == "Cannon" then
+		return 25, 65
 	end
 	return 25, 70
 end
@@ -184,6 +193,62 @@ end
 
 -- ===== shooting =====
 
+-- Launch direction that lands a round of the given speed/gravity on `to` (low arc).
+-- Falls back to a 45 degree lob when the target is out of reach.
+local function ballisticDirection(from: Vector3, to: Vector3, speed: number, gravityScale: number): Vector3
+	local delta = to - from
+	local g = Workspace.Gravity * gravityScale
+	local flat = Vector3.new(delta.X, 0, delta.Z)
+	local x = flat.Magnitude
+	if g <= 0 or x < 1 then
+		return delta.Unit
+	end
+	local y = delta.Y
+	local v2 = speed * speed
+	local disc = v2 * v2 - g * (g * x * x + 2 * y * v2)
+	local angle = if disc >= 0 then math.atan((v2 - math.sqrt(disc)) / (g * x)) else math.rad(45)
+	return (flat.Unit * math.cos(angle) + Vector3.yAxis * math.sin(angle)).Unit
+end
+
+local function launch(bot: Bot, def: WeaponDef, aimPos: Vector3, errorDeg: number)
+	local spec = def.projectile :: any
+	local origin = eye(bot)
+	local dir = ballisticDirection(origin, aimPos, spec.speed, spec.gravityScale or 0)
+	dir = Ballistics.pelletDirections(dir, errorDeg, 1, math.random(1, 2 ^ 30))[1]
+	Loader.get("ProjectileService")
+		:LaunchFromBot(
+			bot.model,
+			bot.team,
+			def,
+			origin + dir * 1.5,
+			dir * spec.speed,
+			CombatConfig.Bots.DamageMultiplier
+		)
+end
+
+local function throwGrenade(bot: Bot, target: Model, now: number): boolean
+	local cfg = CombatConfig.Bots
+	local def = bot.grenade
+	local troot = target:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not def or not troot or bot.grenadesLeft <= 0 or now < bot.nextGrenade then
+		return false
+	end
+	local distance = (troot.Position - bot.root.Position).Magnitude
+	if distance < cfg.GrenadeMinRange or distance > cfg.GrenadeMaxRange then
+		return false
+	end
+	bot.nextGrenade = now + cfg.GrenadeCooldown * (0.7 + math.random() * 0.6)
+	if math.random() > cfg.GrenadeChance then
+		return false
+	end
+	bot.grenadesLeft -= 1
+	-- lead a little toward where the target is heading; the fuse gives them time to move
+	local lead = troot.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * 0.6
+	launch(bot, def, troot.Position + lead, cfg.AimErrorDeg * 2)
+	bot.nextShot = math.max(bot.nextShot, now + 0.6)
+	return true
+end
+
 local function fire(bot: Bot, target: Model, now: number)
 	local def = bot.def
 	local cfg = CombatConfig.Bots
@@ -203,6 +268,20 @@ local function fire(bot: Bot, target: Model, now: number)
 	local targetSpeed = targetRoot.AssemblyLinearVelocity.Magnitude
 	local errorDeg = cfg.AimErrorDeg + distance * cfg.AimErrorPerStud + targetSpeed * cfg.AimErrorPerSpeed
 	local spread = def.spread.hip * 0.5 + errorDeg
+	if def.kind == "Projectile" then
+		-- splash weapons aim at the feet: a near miss still hurts
+		local feet = targetRoot.Position - Vector3.new(0, 2.5, 0)
+		launch(bot, def, if def.projectile and def.projectile.explosion then feet else aimPos, errorDeg)
+		bot.mag -= 1
+		local chargeTime = if def.fire.mode == "Charge" then def.fire.chargeTime or 0 else 0
+		bot.nextShot = now + WeaponRegistry.fireInterval(def) + chargeTime + cfg.BurstPause * math.random()
+		if bot.mag <= 0 then
+			bot.reloadingUntil = now + def.ammo.reloadTime
+			bot.mag = def.ammo.magazine
+			bot.model:SetAttribute("Reloading", true)
+		end
+		return
+	end
 	local aim = (aimPos - origin).Unit
 	local dirs = Ballistics.pelletDirections(aim, spread, def.damage.pellets, math.random(1, 2 ^ 30))
 	local params = RaycastParams.new()
@@ -382,7 +461,9 @@ local function think(bot: Bot, now: number)
 		and now >= bot.reloadingUntil
 		and distance <= bot.def.damage.maxRange
 	then
-		fire(bot, target, now)
+		if not throwGrenade(bot, target, now) then
+			fire(bot, target, now)
+		end
 	end
 end
 
@@ -392,7 +473,8 @@ function BotService:Spawn(team: string, cframe: CFrame?, className: string?, res
 	counter += 1
 	local model =
 		Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
-	local def = hitscanPrimary(team, className)
+	local def = botPrimary(team, className)
+	local grenade = WeaponRegistry.get(loadoutFor(team, className).Grenade)
 	local label = className or (if team == "Immune" then "Rifleman" else "Influenza")
 	model.Name = `Bot_{team}_{counter}`
 	model:SetAttribute("Team", team)
@@ -436,6 +518,9 @@ function BotService:Spawn(team: string, cframe: CFrame?, className: string?, res
 		pathing = false,
 		respawn = respawn == true,
 		className = className,
+		grenade = if grenade and grenade.kind == "Throwable" then grenade else nil,
+		grenadesLeft = Loadouts.GrenadesPerLife,
+		nextGrenade = now + CombatConfig.Bots.GrenadeCooldown * math.random(),
 	}
 	bots[model] = bot
 	humanoid.Died:Once(function()

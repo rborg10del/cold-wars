@@ -8,6 +8,8 @@
 
 	API:
 		ProjectileService:Launch(owner: Player, def, origin, velocity, seq?) -> id
+		ProjectileService:LaunchFromBot(model, team, def, origin, velocity, damageScale?) -> id
+			Same round fired by a BotService NPC: kill credit goes to the bot model.
 		ProjectileService:Explode(owner: Player?, ownerTeam, weaponId, position, spec, bonusVsTag?)
 			Radius damage with line-of-sight and falloff; also used by abilities.
 		ProjectileService:DamageObject(part, amount, attackerTeam) -> boolean
@@ -36,6 +38,8 @@ type Projectile = {
 	owner: Player?,
 	ownerTeam: string?,
 	ownerCharacter: Model?,
+	ownerModel: Model?, -- bot shooter (no Player)
+	damageScale: number,
 	weaponId: string,
 	spec: WeaponTypes.ProjectileSpec,
 	explosion: WeaponTypes.ExplosionSpec?,
@@ -101,7 +105,9 @@ function ProjectileService:Explode(
 	position: Vector3,
 	spec: WeaponTypes.ExplosionSpec,
 	bonusVsTag: { tag: string, multiplier: number }?,
-	unstable: number?
+	unstable: number?,
+	attackerModel: Model?,
+	damageScale: number?
 )
 	local DamageService = Loader.get("DamageService")
 	local StatusService = Loader.get("StatusService")
@@ -129,11 +135,14 @@ function ProjectileService:Explode(
 				continue
 			end
 		end
-		local isSelf = owner ~= nil and owner.Character == character
+		local isSelf = (owner ~= nil and owner.Character == character)
+			or (attackerModel ~= nil and attackerModel == character)
 		if not isSelf and not CombatUtil.canDamage(ownerTeam, character) then
 			continue
 		end
-		local amount = Ballistics.explosionDamage(distance, spec.radius, spec.damage, spec.minDamage) * roll
+		local amount = Ballistics.explosionDamage(distance, spec.radius, spec.damage, spec.minDamage)
+			* roll
+			* (damageScale or 1)
 		if isSelf then
 			amount *= spec.selfDamageMultiplier or 0.5
 		end
@@ -142,6 +151,7 @@ function ProjectileService:Explode(
 		end
 		local _, killed = DamageService:ApplyDamage({
 			attacker = owner,
+			attackerModel = attackerModel,
 			victim = character,
 			amount = amount,
 			weaponId = weaponId,
@@ -191,7 +201,10 @@ local function spawnProjectile(
 	velocity: Vector3,
 	fuse: number?,
 	isChild: boolean,
-	seq: number?
+	seq: number?,
+	botModel: Model?,
+	botTeam: string?,
+	damageScale: number?
 ): number
 	if count >= CombatConfig.Projectiles.MaxActive then
 		return -1
@@ -201,8 +214,10 @@ local function spawnProjectile(
 	local p: Projectile = {
 		id = nextId,
 		owner = owner,
-		ownerTeam = teamOfPlayer(owner),
-		ownerCharacter = if owner then owner.Character else nil,
+		ownerTeam = botTeam or teamOfPlayer(owner),
+		ownerCharacter = botModel or (if owner then owner.Character else nil),
+		ownerModel = botModel,
+		damageScale = damageScale or 1,
 		weaponId = weaponId,
 		spec = spec,
 		explosion = explosion,
@@ -228,7 +243,7 @@ local function spawnProjectile(
 		weaponId = weaponId,
 		origin = origin,
 		velocity = velocity,
-		owner = owner,
+		owner = owner or botModel,
 		seq = seq,
 		child = isChild,
 		fuse = fuse,
@@ -252,6 +267,32 @@ function ProjectileService:Launch(
 	return spawnProjectile(owner, def.id, spec, spec.explosion, def.bonusVsTag, origin, velocity, spec.fuse, false, seq)
 end
 
+function ProjectileService:LaunchFromBot(
+	model: Model,
+	team: string,
+	def: WeaponDef,
+	origin: Vector3,
+	velocity: Vector3,
+	damageScale: number?
+): number
+	local spec = def.projectile :: WeaponTypes.ProjectileSpec
+	return spawnProjectile(
+		nil,
+		def.id,
+		spec,
+		spec.explosion,
+		def.bonusVsTag,
+		origin,
+		velocity,
+		spec.fuse,
+		false,
+		nil,
+		model,
+		team,
+		damageScale
+	)
+end
+
 local function detonate(p: Projectile, position: Vector3, hit: RaycastResult?)
 	projectiles[p.id] = nil
 	count -= 1
@@ -263,8 +304,9 @@ local function detonate(p: Projectile, position: Vector3, hit: RaycastResult?)
 		if character and character ~= p.ownerCharacter then
 			Loader.get("DamageService"):ApplyDamage({
 				attacker = p.owner,
+				attackerModel = p.ownerModel,
 				victim = character,
-				amount = spec.directDamage,
+				amount = spec.directDamage * p.damageScale,
 				weaponId = p.weaponId,
 				zone = Ballistics.zoneForPart(hit.Instance :: BasePart),
 				source = "Bullet",
@@ -283,7 +325,9 @@ local function detonate(p: Projectile, position: Vector3, hit: RaycastResult?)
 			position,
 			p.explosion,
 			p.bonusVsTag,
-			if p.isChild then nil else spec.unstable
+			if p.isChild then nil else spec.unstable,
+			p.ownerModel,
+			p.damageScale
 		)
 	end
 
@@ -319,7 +363,10 @@ local function detonate(p: Projectile, position: Vector3, hit: RaycastResult?)
 				dir * spec.speed * split.speedMultiplier,
 				split.fuse,
 				true,
-				nil
+				nil,
+				p.ownerModel,
+				p.ownerTeam,
+				p.damageScale
 			)
 		end
 	end
