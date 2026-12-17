@@ -112,6 +112,7 @@ local VfxProfiles = load(W.VfxProfiles)
 local WeaponSkins = load(W.WeaponSkins)
 local ModelBuilder = load(W.ModelBuilder)
 local Ballistics = load(W.Ballistics)
+local StatusEffects = load(W.StatusEffects)
 
 -- registry
 local all = Registry.all()
@@ -143,6 +144,43 @@ end
 -- VFX profiles: explicit entry per weapon (rawget skips the default fallback)
 for _, def in all do
 	check(rawget(VfxProfiles, def.id) ~= nil, "no VfxProfiles entry for " .. def.id)
+end
+
+-- status effects referenced anywhere must exist
+local function checkStatus(where, status)
+	if type(status) == "table" and status.kind then
+		check(StatusEffects[status.kind] ~= nil, where .. ": unknown status " .. tostring(status.kind))
+	end
+end
+for _, def in all do
+	checkStatus(def.id .. ".statusOnHit", def.statusOnHit)
+	local p = def.projectile
+	if p then
+		checkStatus(def.id .. ".projectile.status", p.status)
+		if p.explosion then
+			checkStatus(def.id .. ".explosion.status", p.explosion.status)
+		end
+		if p.zone then
+			checkStatus(def.id .. ".zone.status", p.zone.status)
+		end
+	end
+end
+local function scanAbility(where, t, depth)
+	if depth > 4 or type(t) ~= "table" then
+		return
+	end
+	for k, v in t do
+		if k == "status" then
+			checkStatus(where, v)
+		elseif type(v) == "table" then
+			scanAbility(where .. "." .. tostring(k), v, depth + 1)
+		end
+	end
+end
+for id, ability in Abilities do
+	if type(ability) == "table" then
+		scanAbility("Abilities." .. tostring(id), ability, 0)
+	end
 end
 
 -- models + finishes
