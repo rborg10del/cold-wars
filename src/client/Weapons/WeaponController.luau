@@ -159,6 +159,8 @@ local function movementState(): any
 		IsSliding = false,
 		IsAirborne = false,
 		IsMantling = false,
+		IsClimbing = false,
+		IsDiving = false,
 		Speed = 0,
 		Lean = 0,
 	}
@@ -337,8 +339,8 @@ local function canFire(now: number): boolean
 		return false
 	end
 	local state = movementState()
-	if state.IsSprinting or state.IsMantling then
-		return false
+	if state.IsSprinting or state.IsMantling or state.IsClimbing or state.IsDiving then
+		return false -- hands are busy (foundation: climbing / dive added)
 	end
 	local sprintOut = current.def.handling.sprintOutTime or CombatConfig.SprintToFireDelay
 	if now - lastSprintTime < sprintOut then
@@ -719,7 +721,7 @@ local function step(dt: number)
 
 	-- ADS
 	local reloadingFull = s ~= nil and s.reloading and not def.ammo.shellReload
-	local wantAds = adsHeld and not state.IsSprinting and not state.IsMantling and not reloadingFull
+	local wantAds = adsHeld and not state.IsSprinting and not state.IsMantling and not state.IsClimbing and not reloadingFull
 	local adsRate = dt / math.max(def.handling.adsTime, 0.05)
 	adsAlpha = math.clamp(adsAlpha + (if wantAds then adsRate else -adsRate * 1.3), 0, 1)
 	sprintAlpha += ((if state.IsSprinting or state.IsSliding then 1 else 0) - sprintAlpha) * math.min(dt * 10, 1)

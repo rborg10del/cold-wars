@@ -168,6 +168,9 @@ See `TASKS.md` (ordered). As of the first overnight session every [F] item throu
 - Audio pass (blocked on real sound assets).
 - Performance pass with 16+ players (needs a live server test).
 
+## Cross-area edits
+- 2026-12-17 foundation: `src/client/Weapons/WeaponController.luau` blocks firing while climbing or diving and ADS while climbing (reads MovementController `IsClimbing` / `IsDiving`). Two-line change; weapons thread may restyle it.
+
 ## Known issues / limitations
 - Not yet play-tested in Studio (no Studio in the build environment); code passes `luau-lsp analyze` with Roblox types. First test pass should tune MovementConfig / CameraConfig and the pose angles in CharacterPose.
 - Locomotion is fully procedural (stock Animate removed); gait angles are untested guesses to tune in the first playtest (AnimationConfig.Procedural). Real animations are an asset dependency and replace the gait once every locomotion slot is filled.
