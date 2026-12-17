@@ -161,11 +161,8 @@ local function open()
 	setMouse(true)
 end
 
-function LoadoutMenuController:Init()
-	requestRemote = Remotes.func(Remotes.Names.RequestLoadout)
-end
-
 function LoadoutMenuController:Start()
+	requestRemote = Remotes.func(Remotes.Names.RequestLoadout)
 	ContextActionService:BindAction("CW_LoadoutMenu", function(_, state)
 		if state == Enum.UserInputState.Begin then
 			if gui then

@@ -740,14 +740,12 @@ end
 
 -- ===== lifecycle =====
 
-function WeaponController:Init()
+function WeaponController:Start()
+	-- Remotes are fetched in Start (they may still be replicating; Init must not yield).
 	remotes.action = Remotes.event(Remotes.Names.WeaponAction)
 	remotes.fire = Remotes.event(Remotes.Names.WeaponFire)
 	remotes.throw = Remotes.event(Remotes.Names.WeaponThrow)
 	remotes.ability = Remotes.event(Remotes.Names.AbilityUse)
-end
-
-function WeaponController:Start()
 	camera = getSystem("CameraController")
 	movement = getSystem("MovementController")
 
