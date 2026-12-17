@@ -1,0 +1,192 @@
+--[[
+	Weapons smoke test (Lune, not part of the game).
+
+	Loads the shared weapon modules from a Rojo-built place outside Roblox and checks
+	the data contracts that would otherwise only fail in Studio:
+	  * every definition loads through WeaponRegistry (its own validation runs)
+	  * every class loadout points at existing weapons of the right faction/slot and a real ability
+	  * every class has an unlock level; every weapon has its own VFX profile
+	  * every weapon builds a part model (Handle + Muzzle/Aim attachments) with every finish
+	  * seeded pellet spread is deterministic and inside the cone; damage falloff is sane
+
+	Usage:
+		rojo build -o build/place.rbxl
+		lune run tools/smoke/weapons.luau build/place.rbxl
+]]
+local roblox = require("@lune/roblox")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+
+local game = roblox.deserializePlace(fs.readFile(process.args[1]))
+local Instance = roblox.Instance
+roblox.implementMethod("Instance", "WaitForChild", function(self, name)
+	return self:FindFirstChild(name)
+end)
+
+local function makeRandom(seed)
+	local state = (seed or 1) % 2147483648
+	local function nxt()
+		state = (state * 1103515245 + 12345) % 2147483648
+		return state / 2147483648
+	end
+	return {
+		NextNumber = function(_, a, b)
+			a = a or 0
+			b = b or 1
+			return a + (b - a) * nxt()
+		end,
+		NextInteger = function(_, a, b)
+			return math.floor(a + (b - a + 1) * nxt())
+		end,
+	}
+end
+
+local RunServiceShim = { IsStudio = function() return false end, IsServer = function() return true end }
+local gameShim = setmetatable({}, {
+	__index = function(_, k)
+		if k == "GetService" then
+			return function(_, name)
+				if name == "RunService" then
+					return RunServiceShim
+				end
+				return game:GetService(name)
+			end
+		end
+		return game[k]
+	end,
+})
+
+local cache = {}
+local function load(module)
+	if cache[module] then
+		return cache[module]
+	end
+	local env = setmetatable({
+		script = module,
+		game = gameShim,
+		workspace = game:GetService("Workspace"),
+		Instance = Instance,
+		Vector3 = roblox.Vector3,
+		Vector2 = roblox.Vector2,
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		NumberRange = roblox.NumberRange,
+		NumberSequence = roblox.NumberSequence,
+		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+		ColorSequence = roblox.ColorSequence,
+		UDim2 = roblox.UDim2,
+		UDim = roblox.UDim,
+		Enum = roblox.Enum,
+		Random = { new = makeRandom },
+		RaycastParams = { new = function() return {} end },
+		require = function(m)
+			return load(m)
+		end,
+		typeof = typeof,
+		task = task,
+		warn = function(...)
+			print("WARN", ...)
+		end,
+	}, { __index = _G })
+	local fn = luau.load(module.Source, { debugName = module:GetFullName(), environment = env })
+	local result = fn()
+	cache[module] = result
+	return result
+end
+
+local failures = 0
+local function check(cond, msg)
+	if not cond then
+		failures += 1
+		print("FAIL", msg)
+	end
+end
+
+local W = game:GetService("ReplicatedStorage").Shared.Weapons
+local Registry = load(W.WeaponRegistry)
+local Loadouts = load(W.Loadouts)
+local Abilities = load(W.Abilities)
+local Unlocks = load(W.Unlocks)
+local VfxProfiles = load(W.VfxProfiles)
+local WeaponSkins = load(W.WeaponSkins)
+local ModelBuilder = load(W.ModelBuilder)
+local Ballistics = load(W.Ballistics)
+
+-- registry
+local all = Registry.all()
+local byFaction = {}
+for _, def in all do
+	byFaction[def.faction] = (byFaction[def.faction] or 0) + 1
+end
+print(string.format("weapons=%d immune=%d pathogen=%d", #all, byFaction.Immune or 0, byFaction.Pathogen or 0))
+check(#all >= 20, "expected at least 20 weapons")
+
+-- loadouts
+for faction, classes in Loadouts.Classes do
+	for className, loadout in classes do
+		local where = faction .. "." .. className
+		for slot, key in { Primary = "Primary", Secondary = "Secondary", Grenade = "Grenade" } do
+			local def = Registry.get(loadout[key])
+			check(def ~= nil, where .. ": unknown " .. key .. " " .. tostring(loadout[key]))
+			if def then
+				check(def.faction == faction, where .. ": " .. def.id .. " is " .. def.faction)
+				check(def.slot == slot, where .. ": " .. def.id .. " slot " .. tostring(def.slot) .. " ~= " .. slot)
+			end
+		end
+		check(Abilities[loadout.Ability] ~= nil, where .. ": unknown ability " .. tostring(loadout.Ability))
+		check((Unlocks.ClassLevels[faction] or {})[className] ~= nil, where .. ": no unlock level")
+		check(Loadouts.ClassBlurbs[className] ~= nil, where .. ": no blurb")
+	end
+end
+
+-- VFX profiles: explicit entry per weapon (rawget skips the default fallback)
+for _, def in all do
+	check(rawget(VfxProfiles, def.id) ~= nil, "no VfxProfiles entry for " .. def.id)
+end
+
+-- models + finishes
+local models = 0
+for _, def in all do
+	for _, skin in WeaponSkins.list(def.faction) do
+		local ok, model = pcall(ModelBuilder.build, def, nil, skin.Id)
+		check(ok, def.id .. "/" .. skin.Id .. " build error: " .. tostring(model))
+		if ok then
+			models += 1
+			local handle = model:FindFirstChild("Handle")
+			check(handle ~= nil, def.id .. ": no Handle")
+			if handle then
+				check(handle:FindFirstChild("Muzzle") ~= nil, def.id .. ": no Muzzle attachment")
+				check(handle:FindFirstChild("Aim") ~= nil, def.id .. ": no Aim attachment")
+			end
+			model:Destroy()
+		end
+	end
+end
+print("models built:", models)
+
+-- ballistics
+-- +X on purpose: Lune 0.10's CFrame.lookAt mirrors Y/Z for most directions (Roblox does not),
+-- but returns the right basis for a pure X aim.
+local aim = roblox.Vector3.new(1, 0, 0)
+for _, def in all do
+	if def.kind == "Hitscan" then
+		local a = Ballistics.pelletDirections(aim, def.spread.hip, def.damage.pellets, 12345)
+		local b = Ballistics.pelletDirections(aim, def.spread.hip, def.damage.pellets, 12345)
+		check(#a == def.damage.pellets, def.id .. ": pellet count")
+		for i = 1, #a do
+			check((a[i] - b[i]).Magnitude < 1e-6, def.id .. ": spread not deterministic")
+			local angle = math.deg(math.acos(math.clamp(a[i]:Dot(aim), -1, 1)))
+			check(angle <= def.spread.hip + 0.01, def.id .. string.format(": pellet %.2f deg outside %.2f", angle, def.spread.hip))
+		end
+		local near = Registry.damageAt(def, 1)
+		local far = Registry.damageAt(def, def.damage.maxRange)
+		check(near >= far, def.id .. ": damage rises with distance")
+		check(far >= def.damage.base * def.damage.minMultiplier - 1e-6, def.id .. ": falloff below minimum")
+	end
+end
+
+print(failures == 0 and "weapons smoke test: OK" or ("weapons smoke test: " .. failures .. " failure(s)"))
+if failures > 0 then
+	process.exit(1)
+end

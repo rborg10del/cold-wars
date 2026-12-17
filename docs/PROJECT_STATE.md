@@ -249,6 +249,9 @@ Full design + balance tables: `docs/WEAPONS.md`.
 Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `CombatObjects` (barriers, traps),
 `CombatFx` (server cosmetic parts, excluded from raycasts), `ClientFx` (client-local effects).
 
+### Tests (weapons)
+`lune run tools/smoke/weapons.luau build/place.rbxl` (after `rojo build -o build/place.rbxl`): loads every weapon definition, checks loadouts/abilities/unlock levels/VFX profiles, builds all 20 weapons with every finish, and checks seeded spread + damage falloff. Passing on main.
+
 ### Cross-area edits (weapons thread)
 - `src/server/Services/ProfileService.luau`: added profile fields `WeaponSkins` and `WeaponStats` (defaults `{}`), owned by ArmoryService. Nothing else in ProfileService changed.
 - `src/shared/Net/Remotes.luau`: weapons remotes, including `RequestWeaponSkin` (RemoteFunction).
