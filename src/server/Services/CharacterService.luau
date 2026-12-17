@@ -104,6 +104,8 @@ local function setupCharacter(player: Player, character: Model, team: string)
 	humanoid.WalkSpeed = MovementConfig.WalkSpeed
 	humanoid.BreakJointsOnDeath = false
 	humanoid:SetAttribute("BaseHipHeight", humanoid.HipHeight)
+	-- Stance changes edit HipHeight; stop Roblox's auto-scaler from recomputing it.
+	humanoid.AutomaticScalingEnabled = false
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 

@@ -136,6 +136,14 @@ function MapService:Init()
 	mapFolder.Name = "Map"
 	mapFolder.Parent = workspace
 
+	-- The Baseplate template ships its own Atmosphere/Bloom/DepthOfField/SunRays/ColorCorrection;
+	-- maps provide their own, so remove these to avoid two Atmospheres fighting.
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("Atmosphere") or child:IsA("PostEffect") then
+			child:Destroy()
+		end
+	end
+
 	-- Remove template parts from a default Baseplate place so nothing interferes.
 	for _, name in { "Baseplate", "SpawnLocation" } do
 		local existing = workspace:FindFirstChild(name)
