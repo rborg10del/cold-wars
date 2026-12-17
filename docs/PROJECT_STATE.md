@@ -17,6 +17,7 @@ Last updated: 2026-12-17 (foundation thread)
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/HudController.luau` | StarterPlayerScripts.Client.Controllers.HudController | MS (Controller) | Builds PlayerGui.MatchHud, reads Match attributes, Notify banners, team menu | TeamConfig, Remotes, CameraController |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
@@ -30,10 +31,14 @@ Last updated: 2026-12-17 (foundation thread)
 | Match state machine: Lobby → Stage intro → Stage (timer, objectives) → transition → … → End; replicated via ReplicatedStorage.Match attributes | Done | `src/server/Services/MatchService.luau` |
 | Objectives: ordered capture zones + destructible cores, forward spawns, bonus time | Done | `src/server/Services/ObjectiveService.luau` |
 | Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core) | Done | `src/server/Maps/SkinStage.luau` |
-| Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Maps/NoseStage.luau` |
+| Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
+| `src/server/Maps/NoseStage.luau` |
+| Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Maps/BrainStage.luau` |
+| Weapon hold/aim arm pose layer (reads EquippedWeapon / Aiming attributes) | Done | CharacterPose, CharacterPoseController, MovementService |
 | Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only) | Done | `src/client/Controllers/EnvironmentController.luau` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/HudController.luau` |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
@@ -66,6 +71,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/HudController.luau` | StarterPlayerScripts.Client.Controllers.HudController | MS (Controller) | Builds PlayerGui.MatchHud, reads Match attributes, Notify banners, team menu | TeamConfig, Remotes, CameraController |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |

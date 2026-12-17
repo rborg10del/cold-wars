@@ -26,6 +26,7 @@ local Shared = ReplicatedStorage.Shared
 local MovementConfig = require(Shared.Config.MovementConfig)
 local CharacterPose = require(Shared.Movement.CharacterPose)
 local Remotes = require(Shared.Net.Remotes)
+local Loader = require(Shared.Util.Loader)
 
 local MovementService = {
 	Priority = 15,
@@ -83,7 +84,9 @@ local function refreshPose(character: Model)
 	local stance = (character:GetAttribute("Stance") or "Stand") :: string
 	local lean = (character:GetAttribute("Lean") or 0) :: number
 	local pitch = (character:GetAttribute("LookPitch") or 0) :: number
-	CharacterPose.write(motors, bases, CharacterPose.compute(stance, lean, pitch))
+	local holding = character:GetAttribute("EquippedWeapon") ~= nil and character:GetAttribute("EquippedWeapon") ~= ""
+	local aiming = character:GetAttribute("Aiming") == true
+	CharacterPose.write(motors, bases, CharacterPose.compute(stance, lean, pitch, holding, aiming))
 end
 
 function MovementService:GetStance(player: Player): string
@@ -225,6 +228,15 @@ end
 
 function MovementService:Start()
 	RunService.Heartbeat:Connect(speedCheck)
+
+	-- Weapon hold/aim state changes the server-side arm pose (hitboxes).
+	Loader.get("CharacterService").CharacterSpawned:Connect(function(_player: Player, character: Model)
+		for _, name in { "Aiming", "EquippedWeapon" } do
+			character:GetAttributeChangedSignal(name):Connect(function()
+				refreshPose(character)
+			end)
+		end
+	end)
 end
 
 return MovementService

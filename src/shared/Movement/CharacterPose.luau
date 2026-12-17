@@ -65,12 +65,31 @@ local STANCE_POSES: { [string]: Offsets } = {
 
 local LEAN_RADIANS = math.rad(14)
 
+-- Arms raised in front of the chest to hold the third-person weapon model
+-- (weapons thread welds "WeaponWorldModel" to UpperTorso at about (0.5, 0.15, -0.8)).
+local HOLD_POSE: Offsets = {
+	RightShoulder = A(1.45, 0, 0.25),
+	LeftShoulder = A(1.35, 0, -0.55),
+}
+-- Aiming: weapon pulled up to the shoulder.
+local AIM_POSE: Offsets = {
+	RightShoulder = A(1.6, 0, 0.35),
+	LeftShoulder = A(1.55, 0, -0.75),
+}
+
 -- Returns the target offset per joint for the given state.
-function CharacterPose.compute(stance: string, lean: number, pitch: number): Offsets
+-- `holding` = a weapon is equipped (character attribute EquippedWeapon), `aiming` = attribute Aiming.
+function CharacterPose.compute(stance: string, lean: number, pitch: number, holding: boolean?, aiming: boolean?): Offsets
 	local base = STANCE_POSES[stance] or STANCE_POSES.Stand
 	local out: Offsets = {}
 	for joint in CharacterPose.Joints do
 		out[joint] = base[joint] or I
+	end
+	if (holding or aiming) and stance ~= "Prone" then
+		local arms = if aiming then AIM_POSE else HOLD_POSE
+		for joint, offset in arms do
+			out[joint] = offset
+		end
 	end
 
 	pitch = math.clamp(pitch, -1.3, 1.3)

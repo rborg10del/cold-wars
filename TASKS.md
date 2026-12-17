@@ -43,8 +43,8 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 
 ## Phase 5 — Stages two and three
 - [x] [F] Stage 2 "The Nose": nasal hairs, mucus barriers, cilia, airflow tunnels
-- [ ] [F] Stage 3 "The Brain": neurons as power lines, synapses, central neural core objective
-- [ ] [F] Environmental life: pulsing tissue, flowing particles, moving cilia, electrical impulses
+- [x] [F] Stage 3 "The Brain": neurons as power lines, synapses, central neural core objective
+- [x] [F] Environmental life: pulsing tissue, flowing particles, moving cilia, electrical impulses
 
 ## Phase 6 — UI, audio, VFX, cinematics
 - [ ] [F] HUD: health, ammo, abilities, objective bar, stage indicator, timer, team score (faction-themed)

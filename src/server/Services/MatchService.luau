@@ -252,7 +252,10 @@ function MatchService:Start()
 	-- Kill tally from the combat system, if present.
 	local ok, damageService = pcall(Loader.get, "DamageService")
 	if ok and damageService and damageService.Killed then
-		damageService.Killed:Connect(function(_victim: Player?, killer: Player?)
+		damageService.Killed:Connect(function(victim: Player?, killer: Player?)
+			if victim == nil then
+				return -- training dummies / NPCs don't count
+			end
 			local team = killer and killer:GetAttribute("Team")
 			if team == "Immune" or team == "Pathogen" then
 				local key = `Kills{team}`
