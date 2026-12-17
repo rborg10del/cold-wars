@@ -95,6 +95,9 @@ local function setupCharacter(player: Player, character: Model, team: string)
 	if not humanoid then
 		return
 	end
+	if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+		warn("[ColdWars] Characters must be R15: Home → Game Settings → Avatar → Avatar Type = R15. Poses and faction bodies need it.")
+	end
 
 	humanoid.UseJumpPower = false
 	humanoid.JumpHeight = MovementConfig.JumpHeight

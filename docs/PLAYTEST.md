@@ -5,8 +5,9 @@ Everything in COLD WARS was written without access to Roblox Studio, so the firs
 ## 1. Get it running (5 min)
 
 1. Follow the README setup (Rokit → `rokit install` → `rojo plugin install`).
-2. `rojo serve` in the project folder, open a **Baseplate** in Studio, Plugins → Rojo → **Connect**.
-3. Press **Play**. Open View → **Output**. You should see `[ColdWars] server started`, `[ColdWars] client started` and `loaded map Proving Grounds`. Any red error names the file and line; paste it to Claude.
+2. In Studio: Home → Game Settings → Avatar → set **Avatar Type to R15** (required).
+3. `rojo serve` in the project folder, open a **Baseplate** in Studio, Plugins → Rojo → **Connect**.
+4. Press **Play**. Open View → **Output**. You should see `[ColdWars] server started`, `[ColdWars] client started` and `loaded map Proving Grounds`. Any red error names the file and line; paste it to Claude.
 
 `GameConfig.StudioQuickTest` is on, so in Studio the lobby is 5 s, captures take 8 s and cores have 800 HP. Turn it off to test real pacing.
 
