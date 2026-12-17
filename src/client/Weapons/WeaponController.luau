@@ -115,6 +115,21 @@ local function getSystem(name: string): any
 	return if ok then system else nil
 end
 
+-- Player setting "AimSensitivity" (foundation SettingsController, 0.2..2, default 1).
+local settingsSystem: any = nil
+local function aimSensitivity(): number
+	if not settingsSystem then
+		settingsSystem = getSystem("SettingsController")
+	end
+	if settingsSystem and settingsSystem.Get then
+		local ok, value = pcall(settingsSystem.Get, settingsSystem, "AimSensitivity")
+		if ok and type(value) == "number" then
+			return math.clamp(value, 0.05, 5)
+		end
+	end
+	return 1
+end
+
 local function character(): Model?
 	return localPlayer.Character
 end
@@ -676,7 +691,10 @@ local function step(dt: number)
 		if adsAlpha > 0.001 then
 			local fov = CameraConfig.BaseFov + (def.ads.fov - CameraConfig.BaseFov) * adsAlpha
 			camera:SetFovOverride("ADS", fov)
-			camera:SetSensitivityMultiplier("ADS", 1 + (def.ads.fov / CameraConfig.BaseFov - 1) * adsAlpha)
+			-- zoom-matched sensitivity, scaled toward the player's AimSensitivity setting as ADS blends in
+			local zoomMult = 1 + (def.ads.fov / CameraConfig.BaseFov - 1) * adsAlpha
+			local aimSens = 1 + (aimSensitivity() - 1) * adsAlpha
+			camera:SetSensitivityMultiplier("ADS", zoomMult * aimSens)
 		else
 			camera:SetFovOverride("ADS", nil)
 			camera:SetSensitivityMultiplier("ADS", nil)

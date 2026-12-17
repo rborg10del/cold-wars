@@ -44,6 +44,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Death recap (killer, weapon, their HP left, who dealt what this life)
 - [x] [W] Viewmodel wall retract (no gun poking through walls)
 - [x] [W] Studio readout of server-rejected shots
+- [x] [W] Apply the AimSensitivity setting while aiming down sights
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
 
 ## Phase 4 — First battlefield and objectives
