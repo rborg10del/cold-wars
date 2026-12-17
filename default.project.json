@@ -21,7 +21,8 @@
       "$properties": {
         "CameraMode": "Classic",
         "CharacterUseJumpPower": false,
-        "EnableMouseLockOption": false
+        "EnableMouseLockOption": false,
+        "GameSettingsAvatar": "R15"
       }
     },
     "Workspace": {

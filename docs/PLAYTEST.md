@@ -5,7 +5,7 @@ Everything in COLD WARS was written without access to Roblox Studio, so the firs
 ## 1. Get it running (5 min)
 
 1. Follow the README setup (Rokit → `rokit install` → `rojo plugin install`).
-2. In Studio: Home → Game Settings → Avatar → set **Avatar Type to R15** (required).
+2. In Studio: Home → Game Settings → Avatar → set **Avatar Type to R15** (required). The Rojo project also sets `StarterPlayer.GameSettingsAvatar = R15`, so a place made with `rojo build` already has it; check it anyway when syncing into a Baseplate.
 3. `rojo serve` in the project folder, open a **Baseplate** in Studio, Plugins → Rojo → **Connect**.
 4. Press **Play**. Open View → **Output**. You should see `[ColdWars] server started`, `[ColdWars] client started` and `loaded map Proving Grounds`. Any red error names the file and line; paste it to Claude.
 
