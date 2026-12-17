@@ -763,6 +763,36 @@ end
 	              purple-blue nucleus pops out as lobes
 	  Pathogen -> "capsid burst": spike proteins fly off and green genetic material spills
 ]]
+-- Faction ultimate burst: an expanding shell + ground ring sized to the ultimate's radius.
+function CombatFx.ultimate(position: Vector3, radius: number, color: Color3, accent: Color3)
+	if not CombatFx.near(position, 700) then
+		return
+	end
+	local shell = fxPart(Enum.PartType.Ball)
+	shell.Size = Vector3.one * 2
+	shell.CFrame = CFrame.new(position)
+	shell.Color = color
+	shell.Material = Enum.Material.ForceField
+	shell.Transparency = 0.1
+	shell.Parent = fxFolder
+	fade(shell, 0.6, { Size = Vector3.one * radius * 2, Transparency = 1 })
+	Debris:AddItem(shell, 0.7)
+	local ring = fxPart(Enum.PartType.Cylinder)
+	ring.Size = Vector3.new(0.2, 2, 2)
+	ring.CFrame = CFrame.new(position - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Color = accent
+	ring.Transparency = 0.2
+	ring.Parent = fxFolder
+	fade(ring, 0.8, { Size = Vector3.new(0.2, radius * 2, radius * 2), Transparency = 1 })
+	Debris:AddItem(ring, 0.9)
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = radius
+	light.Brightness = 6
+	light.Parent = shell
+	CombatFx.explosion(position, math.min(radius * 0.4, 8), color, accent)
+end
+
 function CombatFx.elimination(character: Model, team: string?)
 	local torso = (character:FindFirstChild("UpperTorso") or character:FindFirstChild("HumanoidRootPart")) :: BasePart?
 	if not torso or not CombatFx.near(torso.Position, 400) then

@@ -23,6 +23,7 @@ local Remotes = require(Shared.Net.Remotes)
 local Loader = require(Shared.Util.Loader)
 local Ballistics = require(Shared.Weapons.Ballistics)
 local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
+local Ultimates = require(Shared.Weapons.Ultimates)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 local CombatFx = require(script.Parent.CombatFx)
 
@@ -383,6 +384,17 @@ end
 function CombatFxController:Start()
 	Remotes.unreliable(Remotes.Names.ShotFx).OnClientEvent:Connect(onShotFx)
 	Remotes.event(Remotes.Names.ProjectileFx).OnClientEvent:Connect(onProjectileFx)
+	Remotes.event(Remotes.Names.UltimateUse).OnClientEvent:Connect(function(ultId: any, position: any)
+		if typeof(position) ~= "Vector3" then
+			return
+		end
+		for _, ult in Ultimates.ByFaction do
+			if ult.id == ultId then
+				CombatFx.ultimate(position, ult.radius, ult.color, ult.accent)
+				SoundLibrary.play("Explosion", nil)
+			end
+		end
+	end)
 
 	RunService.RenderStepped:Connect(function(dt)
 		if next(visuals) == nil and next(predicted) == nil then

@@ -29,6 +29,7 @@ TouchConfig.Slots = {
 	Grenade = Vector2.new(0.62, 0.78),
 	Ability = Vector2.new(0.62, 0.66),
 	Swap = Vector2.new(0.92, 0.30),
+	Ultimate = Vector2.new(0.54, 0.72),
 } :: { [string]: Vector2 }
 
 -- Sprint is a toggle on touch; it switches off after standing still this long.

@@ -191,6 +191,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Ammo resupply stations (tag/attribute "AmmoResupply") + ammo drops on every soldier death | Done | `ResupplyService.luau` |
 | Combat bots (pathfinding, LOS targeting, every class's real primary incl. launchers/cannons with ballistic aim, grenade throws; 3 enemy bots in Studio) | Done | `BotService.luau` |
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
+| Faction ultimates with a killstreak-style charge meter (Cytokine Storm / Outbreak), key X | Done | `Shared/Weapons/Ultimates.luau`, `UltimateService.luau`, HUD meter |
 | Infection mode (patient zero, the fallen turn Pathogen, survivors win on time; solo uses Pathogen bots) | Done | `src/server/Modes/InfectionService.luau`, `MatchService.runInfection` |
 | Per-class faction bodies (16 silhouettes: 8 immune cells, 8 pathogens) with animated flagella/pseudopods | Done | `src/server/Characters/{CharacterVisuals,BodyKit,ImmuneBodies,PathogenBodies}.luau`, `src/client/Characters/BodyMotionController.luau` |
 
@@ -235,6 +236,8 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Characters/PathogenBodies.luau` | MS (helper) | 8 Pathogen class bodies | BodyKit |
 | `src/client/Characters/BodyMotionController.luau` | MS (Controller) | Animates CW_Wiggle motors (.Transform sine wave) within 160 studs | — |
 | `src/server/Modes/InfectionService.luau` | MS (Service) | Infection mode: Run(mapData, timeLimit) -> winner, Stop() | TeamService, CharacterService, DamageService, BotService |
+| `src/shared/Weapons/Ultimates.luau` | MS (data) | Faction ultimates + charge rules | — |
+| `src/server/Combat/UltimateService.luau` | MS (Service) | UltCharge meter (damage/kills/assists/passive), validates + runs ultimates | DamageService, StatusService, ProjectileService, ZoneService, MatchService |
 
 ### Remotes (weapons)
 | Name | Kind | Direction | Payload | Validated by |
@@ -249,6 +252,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
 | RequestLoadout | RemoteFunction | C→S | className → (ok, message) | WeaponService (1/s, faction class list, SetLoadout validation) |
 | RequestWeaponSkin | RemoteFunction | C→S | (weaponId, skinId) → (ok, message) | ArmoryService (faction match, level/kill unlock, profile loaded) |
+| UltimateUse | RemoteEvent | C→S / S→all | C→S: () · S→all: (ultId, position, userCharacter) | UltimateService (rate limit, alive, charge = 100) |
 | AbilityUse | RemoteEvent | C→S | abilityId | AbilityService (rate limit, loadout match, faction, cooldown) |
 
 ### Attributes (weapons)
@@ -256,6 +260,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 |---|---|---|---|
 | Player | Kills / Deaths / Assists | DamageService | Scoreboard stats |
 | Player | Skin_<weaponId> / WKills_<weaponId> | ArmoryService | Equipped finish id (nil = Standard) / lifetime kills with that weapon |
+| Player | UltCharge | UltimateService | Ultimate meter 0..100 (kept through death, reset on team change / match end) |
 | Character | EquippedWeapon | WeaponService | Weapon id in hand |
 | Character | Aiming / Charging | WeaponService | ADS / cannon charging (third-person pose + fx) |
 | Character | WeaponSpeedMultiplier | WeaponService | Weapon × ADS × status speed factor (for server speed check) |
@@ -280,6 +285,7 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 `lune run tools/smoke/weapons.luau build/place.rbxl` (after `rojo build -o build/place.rbxl`): loads every weapon definition, checks loadouts/abilities/unlock levels/VFX profiles, builds all 20 weapons with every finish, checks seeded spread + damage falloff, and builds all 16 class bodies (non-queryable parts, ≤ 90 parts each). Passing on main.
 
 ### Cross-area edits (weapons thread)
+- `Shared/Config/TouchConfig.luau`: added slot `Ultimate` (0.54, 0.72) for the ULT touch button.
 - Infection mode wiring: `MatchService.runInfection` + branch in `runMatch`, `GameConfig.Infection` + "Infection" appended to `ModeRotation`, and a generic `Notify "Banner"` handler in `HudController` ({ Title, Subtitle?, Color?, Duration? }).
 - **Ownership change (agreed with foundation, 2026-12-17):** `src/server/Characters/*` (CharacterVisuals, BodyKit, ImmuneBodies, PathogenBodies) and `src/client/Characters/*` now belong to the weapons thread. CharacterService still calls `CharacterVisuals.apply` at spawn; WeaponService re-applies after a mid-life class change.
 - `src/server/Services/ProfileService.luau`: added profile fields `WeaponSkins` and `WeaponStats` (defaults `{}`), owned by ArmoryService. Nothing else in ProfileService changed.

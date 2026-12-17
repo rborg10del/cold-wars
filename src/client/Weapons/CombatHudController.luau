@@ -30,6 +30,7 @@ local CombatConfig = require(Shared.Weapons.CombatConfig)
 local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local StatusEffects = require(Shared.Weapons.StatusEffects)
 local Abilities = require(Shared.Weapons.Abilities)
+local Ultimates = require(Shared.Weapons.Ultimates)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 
 local localPlayer = Players.LocalPlayer
@@ -278,6 +279,31 @@ local function buildAmmo(parent: Instance)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = panel,
 	})
+
+	-- ultimate meter: a thin bar riding on top of the ammo panel
+	local ult = make("Frame", {
+		Name = "Ultimate",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 0, -6),
+		Size = UDim2.new(1, 0, 0, 22),
+		BackgroundTransparency = 0.35,
+		BackgroundColor3 = theme.panel,
+		Parent = panel,
+	}, { corner(6) })
+	ui.ultFill = make("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = theme.accent,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		Parent = ult,
+	}, { corner(6) })
+	ui.ultLabel = label({
+		Position = UDim2.fromOffset(10, 0),
+		Size = UDim2.new(1, -20, 1, 0),
+		TextSize = 12,
+		Parent = ult,
+	})
+	ui.ult = ult
 end
 
 local function buildHealth(parent: Instance)
@@ -448,6 +474,11 @@ local function addFeedEntry(entry: any)
 	local weaponName = if def
 		then def.displayName
 		else (Abilities[entry.weaponId] and Abilities[entry.weaponId].displayName or entry.weaponId)
+	for _, ult in Ultimates.ByFaction do
+		if ult.id == entry.weaponId then
+			weaponName = string.upper(ult.displayName)
+		end
+	end
 	local row = make("Frame", {
 		Size = UDim2.fromOffset(380, 24),
 		BackgroundTransparency = 0.45,
@@ -556,7 +587,15 @@ local function weaponName(id: any): string
 		return def.displayName
 	end
 	local ability = if type(id) == "string" then Abilities[id] else nil
-	return if ability then ability.displayName elseif type(id) == "string" then id else "?"
+	if ability then
+		return ability.displayName
+	end
+	for _, ult in Ultimates.ByFaction do
+		if ult.id == id then
+			return ult.displayName
+		end
+	end
+	return if type(id) == "string" then id else "?"
 end
 
 local function showRecap(data: any)
@@ -663,6 +702,8 @@ local function onFeedback(kind: string, data: any)
 	elseif kind == "unlock" then
 		notify(`UNLOCKED  {data.text}`, Color3.fromRGB(255, 210, 80))
 		SoundLibrary.play("KillConfirm", nil)
+	elseif kind == "ult_ready" then
+		notify(`{string.upper(tostring(data.name))} READY  ·  PRESS X`, theme.accent)
 	elseif kind == "ammo_pickup" then
 		notify("+ AMMO", Color3.fromRGB(120, 255, 170))
 	elseif kind == "resupply" then
@@ -760,6 +801,21 @@ local function update(dt: number)
 	else
 		ui.ability.Text = `{state.abilityName}  [F]`
 		ui.ability.TextTransparency = 0
+	end
+
+	-- ultimate
+	local ultDef = Ultimates.forFaction(localPlayer:GetAttribute("Team") :: string?)
+	if ui.ult then
+		ui.ult.Visible = ultDef ~= nil
+		local ultCharge = (localPlayer:GetAttribute("UltCharge") :: number?) or 0
+		local ready = ultCharge >= Ultimates.Charge.Max
+		ui.ultFill.Size = UDim2.fromScale(math.clamp(ultCharge / Ultimates.Charge.Max, 0, 1), 1)
+		ui.ultFill.BackgroundTransparency = if ready then 0.05 + math.abs(math.sin(os.clock() * 4)) * 0.3 else 0.35
+		if ultDef then
+			ui.ultLabel.Text = if ready
+				then `{string.upper(ultDef.displayName)} READY  [X]`
+				else `{string.upper(ultDef.displayName)}  {math.floor(ultCharge)}%`
+		end
 	end
 
 	-- health

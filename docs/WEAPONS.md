@@ -119,6 +119,11 @@ Classes unlock by player level (`Shared/Weapons/Unlocks.luau`; all unlocked in S
 Toxic, Swarm, Spreader, Armored, Mutant) live in `Shared/Weapons/Loadouts.luau`; apply one with
 `WeaponService:SetLoadout(player, Loadouts.Classes.Immune.Macrophage)` (takes effect next spawn).
 
+## 4b. Ultimates (key X)
+A meter above the ammo panel fills from damage dealt (0.12 per point), kills (+18), assists (+8) and 0.35 per second alive. It is kept through death and resets on team change or match end. At 100, press X (D-pad down, or ULT on touch).
+- **Cytokine Storm (Immune):** tags every enemy in sight within 45 studs for 8 s, heals allies within 30 studs for 60 and gives them Boosted.
+- **Outbreak (Pathogen):** viral burst, 120→30 damage within 16 studs (no self damage), then a 7 s infectious cloud that blocks vision.
+
 ## 5. Controls
 | Action | Keyboard/mouse | Gamepad |
 |---|---|---|

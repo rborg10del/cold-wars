@@ -43,6 +43,7 @@ local WeaponTypes = require(Shared.Weapons.WeaponTypes)
 local Ballistics = require(Shared.Weapons.Ballistics)
 local WeaponSkins = require(Shared.Weapons.WeaponSkins)
 local Abilities = require(Shared.Weapons.Abilities)
+local Ultimates = require(Shared.Weapons.Ultimates)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 local Viewmodel = require(script.Parent.Viewmodel)
 local CombatFx = require(script.Parent.CombatFx)
@@ -603,6 +604,14 @@ local function bindInput()
 				throwGrenade()
 			elseif actionName == "CW_Ability" then
 				useAbility()
+			elseif actionName == "CW_Ultimate" then
+				-- server validates charge, life and faction; the HUD shows the meter
+				if
+					remotes.ultimate
+					and ((localPlayer:GetAttribute("UltCharge") :: number?) or 0) >= Ultimates.Charge.Max
+				then
+					remotes.ultimate:FireServer()
+				end
 			elseif actionName == "CW_Inspect" then
 				local s = slotState()
 				if s and not s.reloading and adsAlpha < 0.05 then
@@ -621,6 +630,7 @@ local function bindInput()
 	ContextActionService:BindAction("CW_Grenade", handle, false, Enum.KeyCode.G, Enum.KeyCode.ButtonR1)
 	ContextActionService:BindAction("CW_Ability", handle, false, Enum.KeyCode.F, Enum.KeyCode.ButtonL1)
 	ContextActionService:BindAction("CW_Inspect", handle, false, Enum.KeyCode.H)
+	ContextActionService:BindAction("CW_Ultimate", handle, false, Enum.KeyCode.X, Enum.KeyCode.DPadDown)
 
 	-- Touch: same handler through the foundation's TouchControlsController (reserved slots).
 	local okTouch, touch = pcall(Loader.get, "TouchControlsController")
@@ -641,6 +651,7 @@ local function bindInput()
 		touchButton("Grenade", "G", "CW_Grenade", false)
 		touchButton("Ability", "F", "CW_Ability", false)
 		touchButton("Swap", "⇄", "CW_Swap", false)
+		touchButton("Ultimate", "ULT", "CW_Ultimate", false)
 	end
 
 	UserInputService.InputChanged:Connect(function(input, processed)
@@ -869,6 +880,7 @@ function WeaponController:Start()
 	remotes.fire = Remotes.event(Remotes.Names.WeaponFire)
 	remotes.throw = Remotes.event(Remotes.Names.WeaponThrow)
 	remotes.ability = Remotes.event(Remotes.Names.AbilityUse)
+	remotes.ultimate = Remotes.event(Remotes.Names.UltimateUse)
 	camera = getSystem("CameraController")
 	movement = getSystem("MovementController")
 

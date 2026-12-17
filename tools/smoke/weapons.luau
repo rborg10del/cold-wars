@@ -196,6 +196,20 @@ for id, ability in Abilities do
 	end
 end
 
+-- ultimates: one per faction, statuses exist
+local Ultimates = load(W.Ultimates)
+for _, faction in { "Immune", "Pathogen" } do
+	local ult = Ultimates.forFaction(faction)
+	check(ult ~= nil, "no ultimate for " .. faction)
+	if ult then
+		checkStatus(ult.id .. ".allyStatus", ult.allyStatus)
+		checkStatus(ult.id .. ".enemyStatus", ult.enemyStatus)
+		if ult.zone then
+			checkStatus(ult.id .. ".zone.status", ult.zone.status)
+		end
+	end
+end
+
 -- models + finishes
 local models = 0
 for _, def in all do
