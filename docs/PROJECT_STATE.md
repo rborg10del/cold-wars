@@ -165,9 +165,13 @@ Needed later (Risto to create/upload; never invent IDs):
 - Animations (paste ids into `AnimationConfig.Slots`; when all locomotion slots are filled the stock Animate script is disabled automatically): Idle, Walk, Run, Sprint, CrouchIdle, CrouchWalk, ProneIdle, ProneCrawl, Slide, Fall, Mantle, Vault, LandHard; per-weapon hold/reload/inspect, hit react, death.
 - Sounds: footsteps per surface, slide, land, every weapon fire/reload/impact, hit marker, kill confirm, UI.
 - Meshes (optional upgrade): faction bodies, weapon models.
+- Foundation sounds (none wired yet; hook points noted): footsteps per surface + slide loop + landing thud (MovementController), mantle grunt, lean cloth rustle, objective capture/lost stingers and stage-start horn (HudController onNotify), wave start alarm (Survival), cinematic heartbeat/flatline beep + collapse thud (CinematicController), UI clicks (team/strain menu).
 
 ## Outstanding tasks
-See `TASKS.md` (ordered). Current focus: Phase 1–2 (foundation thread), Phase 3 (weapons thread).
+See `TASKS.md` (ordered). As of the first overnight session every [F] item through Phase 7 is done except:
+- First Studio playtest + tuning pass (see `docs/PLAYTEST.md`) — nothing has run in Studio yet.
+- Audio pass (blocked on real sound assets).
+- Performance pass with 16+ players (needs a live server test).
 
 ## Known issues / limitations
 - Not yet play-tested in Studio (no Studio in the build environment); code passes `luau-lsp analyze` with Roblox types. First test pass should tune MovementConfig / CameraConfig and the pose angles in CharacterPose.
