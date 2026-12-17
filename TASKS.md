@@ -5,18 +5,18 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 
 ## Phase 1 — Architecture and multiplayer foundation
 - [x] [F] Rojo project, bootstraps, Loader, Remotes module, docs
-- [ ] [F] Shared configs: teams, movement, camera, game/round
-- [ ] [F] Team assignment with auto-balance (Immune vs Pathogen)
-- [ ] [F] Spawning: manual character loading, team spawn points, spawn protection
-- [ ] [F] Placeholder faction character visuals built from parts (readable silhouettes)
+- [x] [F] Shared configs: teams, movement, camera, game/round
+- [x] [F] Team assignment with auto-balance (Immune vs Pathogen)
+- [x] [F] Spawning: manual character loading, team spawn points, spawn protection
+- [x] [F] Placeholder faction character visuals built from parts (readable silhouettes)
 
 ## Phase 2 — Movement, camera, animation
-- [ ] [F] Hybrid camera: first-person local view, third-person bodies for others, camera bob/tilt/landing kick
-- [ ] [F] Movement controller: momentum accel/decel, sprint, crouch, slide, prone, jump + air control
-- [ ] [F] Mantle / vault over ledges
-- [ ] [F] Lean (Q/E) with replication to other players
-- [ ] [F] Server-side stance validation + hitbox changes (crouch/prone/slide)
-- [ ] [F] Procedural third-person pose (body pitch follows aim, stance lowering, lean tilt)
+- [x] [F] Hybrid camera: first-person local view, third-person bodies for others, camera bob/tilt/landing kick
+- [x] [F] Movement controller: momentum accel/decel, sprint, crouch, slide, prone, jump + air control
+- [x] [F] Mantle / vault over ledges
+- [x] [F] Lean (Q/E) with replication to other players
+- [x] [F] Server-side stance validation + hitbox changes (crouch/prone/slide)
+- [x] [F] Procedural third-person pose (body pitch follows aim, stance lowering, lean tilt)
 - [ ] [F] Movement speed modifiers per equipped weapon (hook for [W])
 - [ ] [F] Animation system: AnimationController module that blends layered tracks once real animations exist
 

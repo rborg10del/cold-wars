@@ -20,7 +20,8 @@
       },
       "$properties": {
         "CameraMode": "Classic",
-        "CharacterUseJumpPower": false
+        "CharacterUseJumpPower": false,
+        "EnableMouseLockOption": false
       }
     },
     "Workspace": {

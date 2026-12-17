@@ -12,9 +12,14 @@ Last updated: 2026-12-17 (foundation thread)
 | Character spawning, respawn, spawn protection | Done | `src/server/Services/CharacterService.luau` |
 | Placeholder faction bodies (WBC blob / spiked virus) | Done | `src/server/Characters/CharacterVisuals.luau` |
 | Map loading + spawn selection | Done | `src/server/Services/MapService.luau`, `src/server/Maps/*` |
-| Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover) | Done | `src/server/Maps/ProvingGrounds.luau` |
+| Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover) | Done | `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
+| `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
+| `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
+| `src/server/Maps/ProvingGrounds.luau` |
 | Server movement validation (stance, hip height, hitbox pose, lean/pitch replication, speed check) | Done | `src/server/Services/MovementService.luau` |
-| Procedural pose layer (stance/lean/pitch on R15 joints) | Shared module done | `src/shared/Movement/CharacterPose.luau` |
+| Procedural pose layer (stance/lean/pitch on R15 joints) | Done (server snap + client blend) | `src/shared/Movement/CharacterPose.luau`, `src/client/Controllers/CharacterPoseController.luau` |
+| Hybrid camera: scriptable first-person (bob, strafe tilt, landing spring, lean offset/roll, slide roll, sprint/slide FOV), death cam, debug third-person (V), recoil/FOV/sensitivity API | Done | `src/client/Controllers/CameraController.luau` |
+| Movement: momentum accel/decel, sprint, crouch, slide (slope-aware, steerable), prone, jump (coyote, buffer, slide-jump carry), hard landing, mantle, vault, lean | Done | `src/client/Controllers/MovementController.luau` |
 
 ## Script inventory
 Type: S = Script, LS = LocalScript, MS = ModuleScript.
@@ -38,6 +43,9 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/server/Services/MovementService.luau` | ServerScriptService.Server.Services.MovementService | MS (Service) | Stance validation, hip height, server pose, lean/pitch attrs, speed check | MovementConfig, CharacterPose, Remotes |
 | `src/server/Characters/CharacterVisuals.luau` | ServerScriptService.Server.Characters.CharacterVisuals | MS (helper) | Builds placeholder faction bodies from parts | TeamConfig |
 | `src/server/Maps/MapKit.luau` | ServerScriptService.Server.Maps.MapKit | MS (helper) | Part/wedge/tube/spawn helpers for code-built maps | — |
+| `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
+| `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
+| `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
 | `src/server/Maps/ProvingGrounds.luau` | ServerScriptService.Server.Maps.ProvingGrounds | MS (map) | Movement test course / default map | MapKit |
 
 ## Remotes (ReplicatedStorage.Remotes, created at runtime)
@@ -48,6 +56,11 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | RequestTeam | RemoteFunction | C→S | team: string → (ok, team) | TeamService (balance, 1/s limit) |
 | MatchState | RemoteEvent | S→C | state table | — |
 | Notify | RemoteEvent | S→C | kind, payload | — |
+
+## Client APIs (for weapons/abilities/UI)
+- `CameraController`: `GetLook()`, `GetLookCFrame()`, `IsFirstPerson()`, `AddRecoil(pitchDeg, yawDeg)` (persistent), `Kick(p, y, r)` (spring), `SetFovOverride(source, fov|nil)`, `SetSensitivityMultiplier(source, m|nil)`, `SetMouseUnlocked(source, bool)`.
+- `MovementController`: `GetState()` → {Stance, IsSprinting, IsSliding, IsAirborne, IsMantling, Speed, Lean}, `SetSpeedMultiplier(source, m|nil)`, `SetSprintBlocked(source, bool)`, `StateChanged` signal.
+- Pose ownership: `CharacterPoseController` writes C0 of Root, Waist, Neck, hips, knees, shoulders every frame. Weapon arm poses should use Motor6D.Transform or extend `CharacterPose` rather than also writing C0.
 
 ## Replicated attributes (contract between systems)
 | On | Attribute | Type | Set by | Meaning |
@@ -74,4 +87,7 @@ Needed later (Risto to create/upload; never invent IDs):
 See `TASKS.md` (ordered). Current focus: Phase 1–2 (foundation thread), Phase 3 (weapons thread).
 
 ## Known issues / limitations
-- None yet.
+- Not yet play-tested in Studio (no Studio in the build environment); code passes `luau-lsp analyze` with Roblox types. First test pass should tune MovementConfig / CameraConfig and the pose angles in CharacterPose.
+- Default R15 Animate script still plays the stock walk/run; procedural pose layers on top. Real animations are an asset dependency.
+- Faction bodies are larger than the R15 hitbox (visual blob vs. hit parts). Revisit when real models exist.
+- Ladder climbing is disabled (conflicts with mantle).
