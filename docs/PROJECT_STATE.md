@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (foundation thread)
+Last updated: 2026-12-17 (foundation thread, procedural animation)
 
 ## Implemented systems
 | System | Status | Files |
@@ -12,48 +12,15 @@ Last updated: 2026-12-17 (foundation thread)
 | Character spawning, respawn, spawn protection | Done | `src/server/Services/CharacterService.luau` |
 | Placeholder faction bodies (WBC blob / spiked virus) | Done | `src/server/Characters/CharacterVisuals.luau` |
 | Map loading + spawn selection | Done | `src/server/Services/MapService.luau`, `src/server/Maps/*` |
-| Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover) | Done | `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
-| `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
-| `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
-| `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
-| `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
-| `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
-| `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
-| `src/server/Match/Zones.luau` | ServerScriptService.Server.Match.Zones | MS (helper) | Zone occupancy (players + bots), bot goal helper | BotService (optional) |
-| `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
-| `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
-| `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
-| `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
-| `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
-| `src/client/Controllers/CinematicController.luau` | StarterPlayerScripts.Client.Controllers.CinematicController | MS (Controller) | Local-only defeat cutscene | Remotes (Notify), CameraController |
-| `src/client/Controllers/ScoreboardController.luau` | StarterPlayerScripts.Client.Controllers.ScoreboardController | MS (Controller) | Builds PlayerGui.Scoreboard; reads Kills/Deaths/Assists + Match attrs | TeamConfig, Remotes, CinematicController |
-| `src/client/Controllers/HudController.luau` | StarterPlayerScripts.Client.Controllers.HudController | MS (Controller) | Builds PlayerGui.MatchHud, reads Match attributes, Notify banners, team menu | TeamConfig, Remotes, CameraController |
-| `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
-| `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |
-| `src/server/Services/ObjectiveService.luau` | ServerScriptService.Server.Services.ObjectiveService | MS (Service) | Capture zones + core health, rings/beacons, replicated objective attributes | GameConfig, TeamConfig |
-| `src/server/Maps/SkinStage.luau` | ServerScriptService.Server.Maps.SkinStage | MS (map) | Stage 1 map, spawns, objectives, lighting | MapKit |
-| `src/server/Maps/ProvingGrounds.luau` |
+| Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover) | Done | `src/server/Maps/ProvingGrounds.luau` |
 | Server movement validation (stance, hip height, hitbox pose, lean/pitch replication, speed check) | Done | `src/server/Services/MovementService.luau` |
-| Procedural pose layer (stance/lean/pitch on R15 joints) | Done (server snap + client blend) | `src/shared/Movement/CharacterPose.luau`, `src/client/Controllers/CharacterPoseController.luau` |
+| Procedural animation: stance layer (stance/lean/pitch/weapon arms, server snap + client blend) + gait layer (walk/run/sprint stride, crouch-walk, prone crawl, airborne tuck, landing squat, idle breathing) for players, bots and decoys; stock Animate script removed so the default Roblox walk never shows | Done (client) | `src/shared/Movement/CharacterPose.luau`, `src/client/Controllers/CharacterPoseController.luau` |
 | Hybrid camera: scriptable first-person (bob, strafe tilt, landing spring, lean offset/roll, slide roll, sprint/slide FOV), death cam, debug third-person (V), recoil/FOV/sensitivity API | Done | `src/client/Controllers/CameraController.luau` |
 | Match state machine: Lobby → Stage intro → Stage (timer, objectives) → transition → … → End; replicated via ReplicatedStorage.Match attributes | Done | `src/server/Services/MatchService.luau` |
 | Objectives: ordered capture zones + destructible cores, forward spawns, bonus time | Done | `src/server/Services/ObjectiveService.luau` |
 | Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core) | Done | `src/server/Maps/SkinStage.luau` |
 | Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
-| `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
-| `src/server/Match/Zones.luau` | ServerScriptService.Server.Match.Zones | MS (helper) | Zone occupancy (players + bots), bot goal helper | BotService (optional) |
-| `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
-| `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
-| `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
-| `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
-| `src/server/Maps/NoseStage.luau` |
 | Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
-| `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
-| `src/server/Match/Zones.luau` | ServerScriptService.Server.Match.Zones | MS (helper) | Zone occupancy (players + bots), bot goal helper | BotService (optional) |
-| `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
-| `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
-| `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
-| `src/server/Maps/BrainStage.luau` |
 | Weapon hold/aim arm pose layer (reads EquippedWeapon / Aiming attributes) | Done | CharacterPose, CharacterPoseController, MovementService |
 | Host-defeat cinematic (giant classic human, vitals monitor, X eyes, physics ragdoll, letterbox), plays when Pathogens win the final stage | Done | `src/client/Controllers/CinematicController.luau` (+ CameraController:SetCinematic, MatchEnd payload `Cinematic`) |
 | Scoreboard (hold Tab) + automatic match-end screen with MVP; default PlayerList disabled | Done | `src/client/Controllers/ScoreboardController.luau` |
@@ -66,17 +33,6 @@ Last updated: 2026-12-17 (foundation thread)
 | Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only) | Done | `src/client/Controllers/EnvironmentController.luau` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
-| `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
-| `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
-| `src/server/Match/Zones.luau` | ServerScriptService.Server.Match.Zones | MS (helper) | Zone occupancy (players + bots), bot goal helper | BotService (optional) |
-| `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
-| `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
-| `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
-| `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
-| `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
-| `src/client/Controllers/CinematicController.luau` | StarterPlayerScripts.Client.Controllers.CinematicController | MS (Controller) | Local-only defeat cutscene | Remotes (Notify), CameraController |
-| `src/client/Controllers/ScoreboardController.luau` | StarterPlayerScripts.Client.Controllers.ScoreboardController | MS (Controller) | Builds PlayerGui.Scoreboard; reads Kills/Deaths/Assists + Match attrs | TeamConfig, Remotes, CinematicController |
-| `src/client/Controllers/HudController.luau` |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
 | Movement: momentum accel/decel, sprint, crouch, slide (slope-aware, steerable), prone, jump (coyote, buffer, slide-jump carry), hard landing, mantle, vault, lean | Done | `src/client/Controllers/MovementController.luau` |
 
@@ -85,27 +41,9 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 
 | Path (repo) | Studio path | Type | Purpose | Depends on |
 |---|---|---|---|---|
-| `src/server/Main.server.luau` | ServerScriptService.Server.Main | S | Loads all `*Service` modules | Loader |
-| `src/client/Main.client.luau` | StarterPlayerScripts.Client.Main | LS | Loads all `*Controller` modules | Loader |
-| `src/shared/Util/Loader.luau` | ReplicatedStorage.Shared.Util.Loader | MS | Init/Start lifecycle, `Loader.get(name)` | — |
-| `src/shared/Net/Remotes.luau` | ReplicatedStorage.Shared.Net.Remotes | MS | Creates/fetches all remotes | — |
-| `src/shared/Util/Signal.luau` | ReplicatedStorage.Shared.Util.Signal | MS | In-process events between systems | — |
-| `src/shared/Util/Spring.luau` | ReplicatedStorage.Shared.Util.Spring | MS | Vector3 spring (camera kicks, sway) | — |
-| `src/shared/Config/TeamConfig.luau` | ReplicatedStorage.Shared.Config.TeamConfig | MS | Faction names/colors, balance rule | — |
-| `src/shared/Config/GameConfig.luau` | ReplicatedStorage.Shared.Config.GameConfig | MS | Respawn, spawn protection, round timings | — |
-| `src/shared/Config/MovementConfig.luau` | ReplicatedStorage.Shared.Config.MovementConfig | MS | All movement tunables | — |
-| `src/shared/Config/CameraConfig.luau` | ReplicatedStorage.Shared.Config.CameraConfig | MS | FOV, bob, tilt, landing kick | — |
-| `src/shared/Movement/CharacterPose.luau` | ReplicatedStorage.Shared.Movement.CharacterPose | MS | Computes/writes R15 joint C0 offsets for stance, lean, pitch | — |
-| `src/server/Services/TeamService.luau` | ServerScriptService.Server.Services.TeamService | MS (Service) | Teams, auto-balance, RequestTeam | TeamConfig, Remotes, Signal |
-| `src/server/Services/MapService.luau` | ServerScriptService.Server.Services.MapService | MS (Service) | Builds maps into workspace.Map, lighting, spawn choice | Maps/*, Signal |
-| `src/server/Services/CharacterService.luau` | ServerScriptService.Server.Services.CharacterService | MS (Service) | Spawn/respawn, attributes, spawn protection | TeamService, MapService, MovementService, CharacterVisuals, CharacterPose |
-| `src/server/Services/MovementService.luau` | ServerScriptService.Server.Services.MovementService | MS (Service) | Stance validation, hip height, server pose, lean/pitch attrs, speed check | MovementConfig, CharacterPose, Remotes |
-| `src/server/Characters/CharacterVisuals.luau` | ServerScriptService.Server.Characters.CharacterVisuals | MS (helper) | Builds placeholder faction bodies from parts | TeamConfig |
-| `src/server/Maps/MapKit.luau` | ServerScriptService.Server.Maps.MapKit | MS (helper) | Part/wedge/tube/spawn helpers for code-built maps | — |
-| `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
 | `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
-| `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
-| `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
+| `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Removes stock Animate + suppresses its tracks; plays/blends locomotion + action slots when filled | AnimationConfig, MovementController |
+| `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds, `Procedural` gait tunables | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
@@ -118,10 +56,28 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/CinematicController.luau` | StarterPlayerScripts.Client.Controllers.CinematicController | MS (Controller) | Local-only defeat cutscene | Remotes (Notify), CameraController |
 | `src/client/Controllers/ScoreboardController.luau` | StarterPlayerScripts.Client.Controllers.ScoreboardController | MS (Controller) | Builds PlayerGui.Scoreboard; reads Kills/Deaths/Assists + Match attrs | TeamConfig, Remotes, CinematicController |
 | `src/client/Controllers/HudController.luau` | StarterPlayerScripts.Client.Controllers.HudController | MS (Controller) | Builds PlayerGui.MatchHud, reads Match attributes, Notify banners, team menu | TeamConfig, Remotes, CameraController |
-| `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
+| `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Stance + gait layers on every player/bot/decoy body (C0) | CharacterPose, AnimationConfig, MovementController, CameraController |
 | `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |
 | `src/server/Services/ObjectiveService.luau` | ServerScriptService.Server.Services.ObjectiveService | MS (Service) | Capture zones + core health, rings/beacons, replicated objective attributes | GameConfig, TeamConfig |
 | `src/server/Maps/SkinStage.luau` | ServerScriptService.Server.Maps.SkinStage | MS (map) | Stage 1 map, spawns, objectives, lighting | MapKit |
+| `src/server/Main.server.luau` | ServerScriptService.Server.Main | S | Loads all `*Service` modules | Loader |
+| `src/client/Main.client.luau` | StarterPlayerScripts.Client.Main | LS | Loads all `*Controller` modules | Loader |
+| `src/shared/Util/Loader.luau` | ReplicatedStorage.Shared.Util.Loader | MS | Init/Start lifecycle, `Loader.get(name)` | — |
+| `src/shared/Net/Remotes.luau` | ReplicatedStorage.Shared.Net.Remotes | MS | Creates/fetches all remotes | — |
+| `src/shared/Util/Signal.luau` | ReplicatedStorage.Shared.Util.Signal | MS | In-process events between systems | — |
+| `src/shared/Util/Spring.luau` | ReplicatedStorage.Shared.Util.Spring | MS | Vector3 spring (camera kicks, sway) | — |
+| `src/shared/Config/TeamConfig.luau` | ReplicatedStorage.Shared.Config.TeamConfig | MS | Faction names/colors, balance rule | — |
+| `src/shared/Config/GameConfig.luau` | ReplicatedStorage.Shared.Config.GameConfig | MS | Respawn, spawn protection, round timings | — |
+| `src/shared/Config/MovementConfig.luau` | ReplicatedStorage.Shared.Config.MovementConfig | MS | All movement tunables | — |
+| `src/shared/Config/CameraConfig.luau` | ReplicatedStorage.Shared.Config.CameraConfig | MS | FOV, bob, tilt, landing kick | — |
+| `src/shared/Movement/CharacterPose.luau` | ReplicatedStorage.Shared.Movement.CharacterPose | MS | R15 joint C0 offsets: stance/lean/pitch/arms (`compute`) and gait (`gait`, `advancePhase`, `writeLayered`) | — |
+| `src/server/Services/TeamService.luau` | ServerScriptService.Server.Services.TeamService | MS (Service) | Teams, auto-balance, RequestTeam | TeamConfig, Remotes, Signal |
+| `src/server/Services/MapService.luau` | ServerScriptService.Server.Services.MapService | MS (Service) | Builds maps into workspace.Map, lighting, spawn choice | Maps/*, Signal |
+| `src/server/Services/CharacterService.luau` | ServerScriptService.Server.Services.CharacterService | MS (Service) | Spawn/respawn, attributes, spawn protection | TeamService, MapService, MovementService, CharacterVisuals, CharacterPose |
+| `src/server/Services/MovementService.luau` | ServerScriptService.Server.Services.MovementService | MS (Service) | Stance validation, hip height, server pose, lean/pitch attrs, speed check | MovementConfig, CharacterPose, Remotes |
+| `src/server/Characters/CharacterVisuals.luau` | ServerScriptService.Server.Characters.CharacterVisuals | MS (helper) | Builds placeholder faction bodies from parts | TeamConfig |
+| `src/server/Maps/MapKit.luau` | ServerScriptService.Server.Maps.MapKit | MS (helper) | Part/wedge/tube/spawn helpers for code-built maps | — |
+| `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
 | `src/server/Maps/ProvingGrounds.luau` | ServerScriptService.Server.Maps.ProvingGrounds | MS (map) | Movement test course / default map | MapKit |
 
 ## Remotes (ReplicatedStorage.Remotes, created at runtime)

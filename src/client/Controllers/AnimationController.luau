@@ -10,9 +10,10 @@
 	- Action layer: one-shots (mantle, vault, hard landing) over locomotion.
 
 	Slots come from Shared/Config/AnimationConfig and are all empty until real
-	animations exist. While locomotion slots are incomplete, the stock Animate
-	script keeps running and this controller only plays filled action slots.
-	When every locomotion slot is filled, the stock Animate script is disabled.
+	animations exist. The stock Animate script is always removed from the local
+	character (default Roblox walk must never show). While locomotion slots are
+	incomplete, CharacterPoseController's procedural gait layer is the
+	locomotion and this controller only plays filled action slots.
 
 	API:
 		AnimationController:PlayAction(slotName, speed?)
@@ -66,13 +67,32 @@ local function loadTracks(character: Model)
 	end
 
 	ownsLocomotion = AnimationConfig.hasFullLocomotion()
+	-- The stock Animate script never runs: either our clips own locomotion, or
+	-- the procedural gait layer (CharacterPoseController) does.
 	local animate = character:FindFirstChild("Animate")
-	if ownsLocomotion and animate and animate:IsA("LocalScript") then
+	if animate and animate:IsA("LocalScript") then
 		animate.Enabled = false
-		for _, playing in (animator :: Animator):GetPlayingAnimationTracks() do
+		animate:Destroy()
+	end
+	local ours: { [AnimationTrack]: boolean } = {}
+	for _, track in tracks do
+		ours[track] = true
+	end
+	local function suppress(playing: AnimationTrack)
+		-- Stock locomotion plays at Core/Idle/Movement priority; leave Action+ tracks alone.
+		if not ours[playing] and playing.Priority.Value < Enum.AnimationPriority.Action.Value then
 			playing:Stop(0)
 		end
 	end
+	for _, playing in (animator :: Animator):GetPlayingAnimationTracks() do
+		suppress(playing)
+	end
+	local connection = (animator :: Animator).AnimationPlayed:Connect(suppress)
+	character.AncestryChanged:Connect(function(_, parent)
+		if parent == nil then
+			connection:Disconnect()
+		end
+	end)
 end
 
 function AnimationController:PlayAction(slot: string, speed: number?)

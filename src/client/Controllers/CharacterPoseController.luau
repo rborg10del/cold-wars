@@ -2,18 +2,25 @@
 --[[
 	CharacterPoseController (ModuleScript, StarterPlayerScripts.Client.Controllers.CharacterPoseController)
 
-	Smoothly poses every player's R15 character on this client using
-	Shared/Movement/CharacterPose (stance lowering, lean tilt, look pitch on the
-	waist/neck). This is what makes third-person bodies of other players crouch,
-	slide, go prone, lean and aim up/down.
+	Code-driven animation for every R15 body this client sees: players, combat
+	bots and decoys (workspace.CombatNPCs models with IsBot / IsDecoy).
 
-	- Other players: driven by replicated character attributes Stance/Lean/LookPitch.
-	- Local player: driven directly by MovementController/CameraController (no
-	  network delay), visible in the debug third-person view and in shadows.
+	Two layers, written into Motor6D.C0 every frame (PreSimulation):
+	1. Stance layer (Shared/Movement/CharacterPose.compute): crouch/slide/prone
+	   lowering, lean, look pitch, weapon hold/aim/reload arms. Smoothly blended.
+	2. Gait layer (CharacterPose.gait): walk/run/sprint stride, crouch-walk, prone
+	   crawl, airborne tuck, landing squat, idle breathing. Driven by the body's
+	   actual velocity so feet roughly match ground speed.
 
-	The server snaps the same pose for hit detection (MovementService); this
-	controller only adds smoothing, writing Motor6D.C0 every frame.
-	Characters farther than FAR_DISTANCE update at a reduced rate.
+	While AnimationConfig locomotion slots are empty, AnimationController removes
+	the stock Animate script so the default Roblox walk never shows; the gait
+	layer is the locomotion. When real clips are added (hasFullLocomotion), the
+	gait layer turns off and only the stance layer remains.
+
+	- Other players: stance from replicated attributes Stance/Lean/LookPitch.
+	- Local player: straight from MovementController/CameraController.
+	The server snaps the stance layer only, for hitboxes (MovementService).
+	Far characters update at a reduced rate and skip the gait layer.
 ]]
 
 local Players = game:GetService("Players")
@@ -21,36 +28,53 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AnimationConfig = require(Shared.Config.AnimationConfig)
 local CharacterPose = require(Shared.Movement.CharacterPose)
 local MovementConfig = require(Shared.Config.MovementConfig)
 local Loader = require(Shared.Util.Loader)
 
 local player = Players.LocalPlayer
+local P = AnimationConfig.Procedural
 
 local CharacterPoseController = {
 	Priority = 30,
 }
-
-local FAR_DISTANCE = 220
-local FAR_INTERVAL = 0.15
 
 type Entry = {
 	motors: CharacterPose.Motors?,
 	bases: { [string]: CFrame }?,
 	current: CharacterPose.Offsets,
 	lastUpdate: number,
+	phase: number,
+	airborne: boolean,
+	lowestVy: number,
+	land: number,
+	sprint: number,
 }
 
 local entries: { [Model]: Entry } = {}
+local proceduralGait = not AnimationConfig.hasFullLocomotion()
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.RespectCanCollide = true
+local EMPTY: CharacterPose.Offsets = {}
 
-local function getEntry(character: Model): Entry?
+local function getEntry(character: Model, untagged: boolean): Entry?
 	local entry = entries[character]
 	if not entry then
-		entry = { motors = nil, bases = nil, current = {}, lastUpdate = 0 }
-		entries[character] = entry
-		character.Destroying:Connect(function()
-			entries[character] = nil
-		end)
+		local fresh: Entry = {
+			motors = nil,
+			bases = nil,
+			current = {},
+			lastUpdate = 0,
+			phase = 0,
+			airborne = false,
+			lowestVy = 0,
+			land = 0,
+			sprint = 0,
+		}
+		entry = fresh
+		entries[character] = fresh
 		character.AncestryChanged:Connect(function(_, parent)
 			if parent == nil then
 				entries[character] = nil
@@ -59,7 +83,12 @@ local function getEntry(character: Model): Entry?
 	end
 	assert(entry)
 	if not entry.motors then
-		local motors, bases = CharacterPose.getMotors(character)
+		local motors, bases
+		if untagged then
+			motors, bases = CharacterPose.getMotorsUntagged(character)
+		else
+			motors, bases = CharacterPose.getMotors(character)
+		end
 		if not motors then
 			return nil
 		end
@@ -69,48 +98,130 @@ local function getEntry(character: Model): Entry?
 	return entry
 end
 
-local function step(dt: number)
-	local camera = workspace.CurrentCamera
-	local cameraPosition = camera.CFrame.Position
-	local t = os.clock()
-	local alphaBase = 1 - math.exp(-MovementConfig.StanceBlendSpeed * dt)
+local function isGroundedRemote(character: Model, root: BasePart, humanoid: Humanoid): boolean
+	rayParams.FilterDescendantsInstances = { character }
+	local length = humanoid.HipHeight + root.Size.Y * 0.5 + P.GroundProbe
+	return workspace:Raycast(root.Position, Vector3.new(0, -length, 0), rayParams) ~= nil
+end
 
-	local movement = Loader.get("MovementController")
-	local cameraController = Loader.get("CameraController")
+local function poseOne(
+	character: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	isLocal: boolean,
+	untagged: boolean,
+	cameraPosition: Vector3,
+	t: number,
+	dt: number
+)
+	local entry = getEntry(character, untagged)
+	if not entry or not entry.motors or not entry.bases then
+		return
+	end
+	local distance = (root.Position - cameraPosition).Magnitude
+	local far = distance > P.MaxPoseDistance
+	if far and t - entry.lastUpdate < P.FarPoseInterval then
+		return
+	end
+	local elapsed = if entry.lastUpdate > 0 then math.min(t - entry.lastUpdate, 0.25) else dt
+	entry.lastUpdate = t
+
+	-- Stance layer inputs.
+	local stance: string, lean: number, pitch: number
+	local airborne: boolean
+	local sprinting = false
+	if isLocal then
+		local state = Loader.get("MovementController"):GetState()
+		local _, lookPitch = Loader.get("CameraController"):GetLook()
+		stance, lean, pitch = state.Stance, state.Lean, lookPitch
+		airborne = state.IsAirborne
+		sprinting = state.IsSprinting
+	else
+		stance = (character:GetAttribute("Stance") or "Stand") :: string
+		lean = (character:GetAttribute("Lean") or 0) :: number
+		pitch = (character:GetAttribute("LookPitch") or 0) :: number
+		airborne = if far then false else not isGroundedRemote(character, root, humanoid)
+	end
+
+	local equipped = character:GetAttribute("EquippedWeapon")
+	local holding = equipped ~= nil and equipped ~= ""
+	local aiming = character:GetAttribute("Aiming") == true
+	local target =
+		CharacterPose.compute(stance, lean, pitch, holding, aiming, character:GetAttribute("Reloading") == true)
+	local alpha = if far then 1 else 1 - math.exp(-MovementConfig.StanceBlendSpeed * elapsed)
+	CharacterPose.blend(entry.current, target, alpha)
+
+	if not proceduralGait or far or distance > P.GaitDistance then
+		CharacterPose.write(entry.motors, entry.bases, entry.current)
+		return
+	end
+
+	-- Gait layer.
+	local velocity = root.AssemblyLinearVelocity
+	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+	if not isLocal then
+		sprinting = stance == "Stand" and speed > (MovementConfig.WalkSpeed + MovementConfig.SprintSpeed) * 0.5
+	end
+	entry.sprint += ((if sprinting then 1 else 0) - entry.sprint) * (1 - math.exp(-8 * elapsed))
+
+	if airborne then
+		entry.lowestVy = math.min(entry.lowestVy, velocity.Y)
+	elseif entry.airborne then
+		local impact = -entry.lowestVy
+		if impact > P.LandMinSpeed then
+			entry.land = math.max(entry.land, math.clamp(impact / P.LandFullSpeed, 0.25, 1))
+		end
+		entry.lowestVy = 0
+	end
+	entry.airborne = airborne
+	entry.land = math.max(0, entry.land - P.LandRecover * elapsed * math.max(entry.land, 0.3))
+
+	entry.phase = CharacterPose.advancePhase(entry.phase, speed, elapsed, P)
+	if speed < 0.5 then
+		-- Settle feet back together when stopping.
+		local settle = math.sin(entry.phase)
+		if math.abs(settle) > 0.05 then
+			entry.phase = (entry.phase + (if settle > 0 then -1 else 1) * elapsed * 4) % (2 * math.pi)
+		end
+	end
+
+	local gait = if humanoid.Sit
+		then EMPTY
+		else CharacterPose.gait({
+			stance = stance,
+			speed = speed,
+			phase = entry.phase,
+			airborne = airborne,
+			verticalVelocity = velocity.Y,
+			land = entry.land,
+			sprint = entry.sprint,
+			holding = holding,
+			time = t,
+		}, P)
+	CharacterPose.writeLayered(entry.motors, entry.bases, entry.current, gait)
+end
+
+local function step(dt: number)
+	local cameraPosition = workspace.CurrentCamera.CFrame.Position
+	local t = os.clock()
 
 	for _, other in Players:GetPlayers() do
 		local character = other.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if character and humanoid and root and humanoid.Health > 0 then
-			local entry = getEntry(character)
-			if entry and entry.motors and entry.bases then
-				local far = (root.Position - cameraPosition).Magnitude > FAR_DISTANCE
-				if not far or t - entry.lastUpdate >= FAR_INTERVAL then
-					local elapsed = if entry.lastUpdate > 0 then math.min(t - entry.lastUpdate, 0.25) else dt
-					entry.lastUpdate = t
+			poseOne(character, humanoid, root, other == player, false, cameraPosition, t, dt)
+		end
+	end
 
-					local stance: string, lean: number, pitch: number
-					if other == player then
-						local state = movement:GetState()
-						local _, lookPitch = cameraController:GetLook()
-						stance, lean, pitch = state.Stance, state.Lean, lookPitch
-					else
-						stance = (character:GetAttribute("Stance") or "Stand") :: string
-						lean = (character:GetAttribute("Lean") or 0) :: number
-						pitch = (character:GetAttribute("LookPitch") or 0) :: number
-					end
-
-					local equipped = character:GetAttribute("EquippedWeapon")
-					local holding = equipped ~= nil and equipped ~= ""
-					local aiming = character:GetAttribute("Aiming") == true
-					local target = CharacterPose.compute(stance, lean, pitch, holding, aiming, character:GetAttribute("Reloading") == true)
-					local alpha = if far then 1 else 1 - math.exp(-MovementConfig.StanceBlendSpeed * elapsed)
-					if not far and elapsed == dt then
-						alpha = alphaBase
-					end
-					CharacterPose.blend(entry.current, target, alpha)
-					CharacterPose.write(entry.motors, entry.bases, entry.current)
+	local npcs = workspace:FindFirstChild("CombatNPCs")
+	if npcs then
+		for _, model in npcs:GetChildren() do
+			if model:IsA("Model") and (model:GetAttribute("IsBot") or model:GetAttribute("IsDecoy")) then
+				local humanoid = model:FindFirstChildOfClass("Humanoid")
+				local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if humanoid and root and humanoid.Health > 0 then
+					poseOne(model, humanoid, root, false, true, cameraPosition, t, dt)
 				end
 			end
 		end
@@ -118,7 +229,6 @@ local function step(dt: number)
 end
 
 function CharacterPoseController:Start()
-	-- After the Animator has evaluated (Stepped happens before physics, after animation).
 	RunService.PreSimulation:Connect(step)
 end
 

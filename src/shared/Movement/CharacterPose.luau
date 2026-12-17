@@ -162,4 +162,131 @@ function CharacterPose.blend(current: Offsets, target: Offsets, alpha: number): 
 	return current
 end
 
+export type GaitInput = {
+	stance: string,
+	speed: number, -- horizontal speed, studs/s
+	phase: number, -- step cycle phase, radians (advance with CharacterPose.advancePhase)
+	airborne: boolean,
+	verticalVelocity: number,
+	land: number, -- 0..1 landing squat amount
+	sprint: number, -- 0..1
+	holding: boolean,
+	time: number, -- clock, for breathing
+}
+
+-- Advances the step-cycle phase for a character moving at `speed`.
+function CharacterPose.advancePhase(phase: number, speed: number, dt: number, tuning: any): number
+	local rate = if speed > 0.5 then math.max(speed / tuning.StrideLength, tuning.MinStrideRate) else 0
+	return (phase + dt * rate * 2 * math.pi) % (2 * math.pi)
+end
+
+-- Procedural locomotion layer: walk/run/sprint gait, crouch-walk, prone crawl,
+-- airborne tuck, landing squat and idle breathing. Returns per-joint offsets
+-- that are multiplied onto the (blended) stance pose before writing.
+-- `tuning` is AnimationConfig.Procedural.
+function CharacterPose.gait(input: GaitInput, tuning: any): Offsets
+	local out: Offsets = {}
+	local stance = input.stance
+	if stance == "Slide" then
+		return out
+	end
+	local s = math.sin(input.phase)
+	local c = math.cos(input.phase)
+	local move = math.clamp(input.speed / 17, 0, 1.3)
+
+	if input.airborne then
+		-- Rising: knees tucked. Falling: legs reach down for the ground.
+		local rising = math.clamp(input.verticalVelocity / 40, -1, 1)
+		local tuck = 0.5 + 0.5 * rising
+		local hip = tuning.AirTuckHip * (0.35 + 0.65 * tuck)
+		local knee = tuning.AirTuckKnee * (0.3 + 0.7 * tuck)
+		out.LeftHip = A(hip * 1.1, 0, 0)
+		out.RightHip = A(hip * 0.6, 0, 0)
+		out.LeftKnee = A(knee * 1.1, 0, 0)
+		out.RightKnee = A(knee * 0.7, 0, 0)
+		if not input.holding then
+			out.LeftShoulder = A(0.25, 0, -tuning.AirArmSpread)
+			out.RightShoulder = A(0.25, 0, tuning.AirArmSpread)
+		end
+		return out
+	end
+
+	if stance == "Prone" then
+		local crawl = math.clamp(input.speed / 3.5, 0, 1) * tuning.CrawlSwing
+		out.LeftShoulder = A(s * crawl, 0, 0)
+		out.RightShoulder = A(-s * crawl, 0, 0)
+		out.LeftHip = A(0, 0, -math.max(0, -s) * crawl * 0.8) * A(-s * crawl * 0.4, 0, 0)
+		out.RightHip = A(0, 0, math.max(0, s) * crawl * 0.8) * A(s * crawl * 0.4, 0, 0)
+		out.LeftKnee = A(-math.max(0, -s) * crawl * 1.4, 0, 0)
+		out.RightKnee = A(-math.max(0, s) * crawl * 1.4, 0, 0)
+		return out
+	end
+
+	local scale = if stance == "Crouch" then tuning.CrouchStrideScale else 1
+	local hipAmp = (tuning.HipSwing + tuning.SprintStrideBoost * input.sprint) * math.min(move, 1.15) * scale
+	local kneeAmp = tuning.KneeBend * math.min(move, 1.15) * scale
+
+	-- Legs: opposite phase; a leg bends its knee while swinging forward (c > 0 for left).
+	out.LeftHip = A(s * hipAmp, 0, 0)
+	out.RightHip = A(-s * hipAmp, 0, 0)
+	out.LeftKnee = A(-math.max(0, c) * kneeAmp - 0.08 * move, 0, 0)
+	out.RightKnee = A(-math.max(0, -c) * kneeAmp - 0.08 * move, 0, 0)
+
+	-- Root: two bobs per cycle, forward lean with sprint, slight hip sway.
+	local bob = math.abs(c) * tuning.Bob * math.min(move, 1.2) * scale
+	local lean = -tuning.SprintLean * input.sprint - 0.05 * math.min(move, 1)
+	local breath = math.sin(input.time * tuning.BreathRate * 2 * math.pi) * tuning.BreathAmount * (1 - math.min(move, 1))
+	out.Root = CFrame.new(0, -bob, 0) * A(lean, s * 0.06 * move, 0)
+	out.Waist = A(breath - lean * 0.3, -s * 0.1 * move, 0)
+
+	-- Arms: counter-swing when empty-handed, small bob when holding a weapon.
+	if input.holding then
+		local armBob = tuning.HeldArmBob * math.min(move, 1.2)
+		out.LeftShoulder = A(-math.abs(c) * armBob, 0, 0)
+		out.RightShoulder = A(-math.abs(c) * armBob, 0, 0)
+	else
+		local arm = tuning.ArmSwing * math.min(move, 1.2) * (1 + 0.4 * input.sprint) * scale
+		out.LeftShoulder = A(-s * arm, 0, -0.08)
+		out.RightShoulder = A(s * arm, 0, 0.08)
+	end
+
+	-- Landing squat (decays in the controller).
+	if input.land > 0 then
+		local l = input.land
+		out.Root = CFrame.new(0, -tuning.LandSquatDepth * l, 0) * A(-0.18 * l, 0, 0) * out.Root
+		out.LeftHip = A(0.65 * l, 0, 0) * out.LeftHip
+		out.RightHip = A(0.55 * l, 0, 0) * out.RightHip
+		out.LeftKnee = A(-1.0 * l, 0, 0) * out.LeftKnee
+		out.RightKnee = A(-0.9 * l, 0, 0) * out.RightKnee
+	end
+	return out
+end
+
+-- Writes base * stance * gait into each motor's C0.
+function CharacterPose.writeLayered(motors: Motors, bases: { [string]: CFrame }, stance: Offsets, gait: Offsets)
+	for joint, motor in motors do
+		local g = gait[joint]
+		local p = stance[joint] or I
+		motor.C0 = bases[joint] * (if g then p * g else p)
+	end
+end
+
+-- Client-only fallback for rigs the server never tagged (bots, decoys): reads
+-- the current C0 as the base. Only safe before anything has posed the rig.
+function CharacterPose.getMotorsUntagged(character: Model): (Motors?, { [string]: CFrame }?)
+	local motors: Motors = {}
+	local bases: { [string]: CFrame } = {}
+	for joint, partName in CharacterPose.Joints do
+		local part = character:FindFirstChild(partName)
+		local motor = part and part:FindFirstChild(joint)
+		if not motor or not motor:IsA("Motor6D") then
+			return nil, nil
+		end
+		motors[joint] = motor
+		local base = motor:GetAttribute("BaseC0")
+		bases[joint] = if typeof(base) == "CFrame" then base else motor.C0
+	end
+	return motors, bases
+end
+
 return CharacterPose
