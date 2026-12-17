@@ -93,6 +93,13 @@ local counter = 0
 local function loadoutFor(team: string, className: string?): any
 	local classes = Loadouts.Classes[team]
 	local loadout = if className and classes then classes[className] else nil
+	if loadout and className then
+		-- bots of option classes (Tank, Recon) pick one of the class's primaries
+		local options = Loadouts.primaryOptions(team, className)
+		if #options > 1 then
+			loadout = Loadouts.withPrimary(team, className, options[math.random(#options)]) or loadout
+		end
+	end
 	return loadout or Loadouts.Default[team]
 end
 

@@ -25,3 +25,7 @@ When something gets done, strike it through (`~~…~~`) and note the commit.
 - [classes] Distinct part-built models for revolver vs machine pistol (all use the Pistol archetype today) (class thread, 2026-12-17)
 - [classes] Class preview on the class cards (3D body turntable) (class thread, 2026-12-17)
 - [classes] Optional auto-open of the class menu on first spawn once the lobby flow settles (class thread, 2026-12-17)
+- [classes] Burst-rifle and carbine models: the new medic/engineer primaries reuse the Syringe/Organic archetypes; give them their own silhouettes (class thread, 2026-12-17)
+- [classes] Medic heal feedback: a visible pulse ring and a "+HP" number for healed allies, and XP for team heals (class thread, 2026-12-17)
+- [classes] Biofilm Wall look: currently a green ForceField slab; a slimy textured mesh would read better (class thread, 2026-12-17)
+- [classes] Primary options for more classes (e.g. Flanker SMG vs shotgun) once there are more weapons; balance pass after a playtest (class thread, 2026-12-17)

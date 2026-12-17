@@ -25,104 +25,81 @@ Loadouts.Default = {
 	Pathogen = { Primary = "InfectionAR", Secondary = "ToxinPistol", Grenade = "ToxicGrenade", Ability = "Mutation" },
 } :: { [string]: Loadout }
 
--- Class presets (brief section 5). Picked in the class menu (LoadoutMenuController); WeaponService validates.
+-- Class presets: 8 per faction, one per role (Loadouts.Roles). The class names are the
+-- biology flavour and key the class bodies (Server/Characters) and unlock levels.
+-- `Primary` is the default primary; PrimaryOptions lists the alternatives a class may pick.
+local function kit(primary: string, secondary: string, grenade: string, ability: string): Loadout
+	return { Primary = primary, Secondary = secondary, Grenade = grenade, Ability = ability }
+end
+
 Loadouts.Classes = {
 	Immune = {
-		Neutrophil = {
-			Primary = "CytokineSMG",
-			Secondary = "LysozymeMachinePistol",
-			Grenade = "VitaminCGrenade",
-			Ability = "HealingCapsule",
-		},
-		Macrophage = {
-			Primary = "AntibodyShotgun",
-			Secondary = "PerforinRevolver",
-			Grenade = "VitaminCGrenade",
-			Ability = "AntibodyShield",
-		},
-		Lymphocyte = {
-			Primary = "AntibodyMG",
-			Secondary = "InterferonPistol",
-			Grenade = "VitaminCGrenade",
-			Ability = "AntibodyShield",
-		},
-		Dendritic = {
-			Primary = "ComplementDMR",
-			Secondary = "LysozymeMachinePistol",
-			Grenade = "VitaminCGrenade",
-			Ability = "ImmuneBoost",
-		},
-		TCell = {
-			Primary = "LeukocyteLance",
-			Secondary = "LysozymeMachinePistol",
-			Grenade = "VitaminCGrenade",
-			Ability = "ImmuneBoost",
-		},
-		BCell = {
-			Primary = "AntibioticLauncher",
-			Secondary = "PerforinRevolver",
-			Grenade = "VitaminCGrenade",
-			Ability = "HealingCapsule",
-		},
-		Rifleman = {
-			Primary = "VaccineAR",
-			Secondary = "InterferonPistol",
-			Grenade = "VitaminCGrenade",
-			Ability = "HealingCapsule",
-		},
-		Heavy = {
-			Primary = "ImmuneResponseCannon",
-			Secondary = "PerforinRevolver",
-			Grenade = "VitaminCGrenade",
-			Ability = "AntibodyShield",
-		},
+		Rifleman = kit("VaccineAR", "InterferonPistol", "VitaminCGrenade", "HealingCapsule"),
+		Neutrophil = kit("CytokineSMG", "LysozymeMachinePistol", "VitaminCGrenade", "HealingCapsule"),
+		Macrophage = kit("AntibodyShotgun", "PerforinRevolver", "VitaminCGrenade", "ImmuneBoost"),
+		Dendritic = kit("InterleukinBurstRifle", "InterferonPistol", "VitaminCGrenade", "HealingPulse"),
+		TCell = kit("LeukocyteLance", "LysozymeMachinePistol", "VitaminCGrenade", "ImmuneBoost"),
+		Lymphocyte = kit("OpsoninCarbine", "InterferonPistol", "VitaminCGrenade", "AntibodyShield"),
+		BCell = kit("AntibioticLauncher", "PerforinRevolver", "VitaminCGrenade", "HealingCapsule"),
+		Heavy = kit("ImmuneResponseCannon", "PerforinRevolver", "VitaminCGrenade", "AntibodyShield"),
 	},
 	Pathogen = {
-		Influenza = {
-			Primary = "InfectionAR",
-			Secondary = "ToxinPistol",
-			Grenade = "ToxicGrenade",
-			Ability = "Mutation",
-		},
-		Corona = {
-			Primary = "ViralSniper",
-			Secondary = "PilusMachinePistol",
-			Grenade = "ToxicGrenade",
-			Ability = "Decoy",
-		},
-		Bacterium = {
-			Primary = "BacterialShotgun",
-			Secondary = "PrionHandCannon",
-			Grenade = "ToxicGrenade",
-			Ability = "Mutation",
-		},
-		Toxic = {
-			Primary = "AcidLauncher",
-			Secondary = "ToxinPistol",
-			Grenade = "ToxicGrenade",
-			Ability = "InfectiousTrap",
-		},
-		Swarm = {
-			Primary = "FlagellumSMG",
-			Secondary = "PilusMachinePistol",
-			Grenade = "ToxicGrenade",
-			Ability = "Decoy",
-		},
-		Spreader = {
-			Primary = "ReplicationLauncher",
-			Secondary = "PrionHandCannon",
-			Grenade = "ToxicGrenade",
-			Ability = "InfectiousTrap",
-		},
-		Armored = { Primary = "SporeMG", Secondary = "ToxinPistol", Grenade = "ToxicGrenade", Ability = "Mutation" },
-		Mutant = {
-			Primary = "MutationCannon",
-			Secondary = "PrionHandCannon",
-			Grenade = "ToxicGrenade",
-			Ability = "Mutation",
-		},
+		Influenza = kit("InfectionAR", "ToxinPistol", "ToxicGrenade", "Mutation"),
+		Swarm = kit("FlagellumSMG", "PilusMachinePistol", "ToxicGrenade", "Decoy"),
+		Bacterium = kit("BacterialShotgun", "PrionHandCannon", "ToxicGrenade", "Mutation"),
+		Spreader = kit("PlasmidBurstRifle", "ToxinPistol", "ToxicGrenade", "SymbioticBloom"),
+		Corona = kit("ViralSniper", "PilusMachinePistol", "ToxicGrenade", "Decoy"),
+		Armored = kit("ReplicationLauncher", "ToxinPistol", "ToxicGrenade", "BiofilmWall"),
+		Toxic = kit("AcidLauncher", "PrionHandCannon", "ToxicGrenade", "InfectiousTrap"),
+		Mutant = kit("MutationCannon", "PrionHandCannon", "ToxicGrenade", "Mutation"),
 	},
 } :: { [string]: { [string]: Loadout } }
+
+-- Primary choices per class (first = default, must equal Classes[..].Primary). Tank picks
+-- shotgun or machine gun; Recon/Sniper picks the one-shot sniper or the marksman rifle.
+Loadouts.PrimaryOptions = {
+	Macrophage = { "AntibodyShotgun", "AntibodyMG" },
+	TCell = { "LeukocyteLance", "ComplementDMR" },
+	Bacterium = { "BacterialShotgun", "SporeMG" },
+	Corona = { "ViralSniper", "CapsidDMR" },
+} :: { [string]: { string } }
+
+-- Short labels for the primary choice buttons in the class menu.
+Loadouts.OptionLabels = {
+	AntibodyShotgun = "SHOTGUN",
+	AntibodyMG = "LMG",
+	LeukocyteLance = "SNIPER",
+	ComplementDMR = "MARKSMAN",
+	BacterialShotgun = "SHOTGUN",
+	SporeMG = "LMG",
+	ViralSniper = "SNIPER",
+	CapsidDMR = "MARKSMAN",
+} :: { [string]: string }
+
+-- Primaries a class may use (its options, or just its default).
+function Loadouts.primaryOptions(faction: string, className: string): { string }
+	local options = Loadouts.PrimaryOptions[className]
+	if options then
+		return options
+	end
+	local loadout = (Loadouts.Classes[faction] or {})[className]
+	return if loadout then { loadout.Primary } else {}
+end
+
+-- The class loadout with `primary` swapped in, or nil if that primary is not an option.
+function Loadouts.withPrimary(faction: string, className: string, primary: string?): Loadout?
+	local loadout = (Loadouts.Classes[faction] or {})[className]
+	if not loadout then
+		return nil
+	end
+	if primary == nil or primary == loadout.Primary then
+		return loadout
+	end
+	if not table.find(Loadouts.primaryOptions(faction, className), primary) then
+		return nil
+	end
+	return kit(primary, loadout.Secondary, loadout.Grenade, loadout.Ability)
+end
 
 -- Class -> character attribute PathogenType (read by bonusVsTag, e.g. Antibiotic Launcher vs Bacteria).
 Loadouts.ClassTags = {
@@ -131,29 +108,44 @@ Loadouts.ClassTags = {
 	Armored = "Bacteria",
 } :: { [string]: string }
 
--- Combat role shown on each class card ("Assault", "Recon", ...). The class menu groups and
--- orders cards by RoleOrder so both factions line up role for role.
+-- Roles (Risto's list, Recon and Sniper merged, plus Specialist and Demolition to make 8).
+-- The class menu shows one card per role in this order; ClassRoles maps class -> role id.
+Loadouts.Roles = {
+	{ Id = "Assault", Title = "ASSAULT / OFFENSE", Blurb = "Front-line rifle. Pushes objectives." },
+	{ Id = "Tank", Title = "TANK / HEAVY", Blurb = "Soaks damage. Shotgun or machine gun." },
+	{ Id = "Medic", Title = "SUPPORT / MEDIC", Blurb = "Burst rifle and a team heal pulse." },
+	{ Id = "Recon", Title = "RECON / SNIPER", Blurb = "Long range. Sniper or marksman rifle." },
+	{ Id = "Engineer", Title = "ENGINEER / DEFENSE", Blurb = "Deploys walls and holds a line." },
+	{ Id = "Flanker", Title = "FLANKER / INFILTRATOR", Blurb = "Fast SMG. Hits from the side." },
+	{ Id = "Specialist", Title = "SPECIALIST / AREA DENIAL", Blurb = "Launcher that leaves lingering zones." },
+	{ Id = "Demolition", Title = "DEMOLITION / SIEGE", Blurb = "Charged cannon. Breaks cores and groups." },
+}
+
 Loadouts.ClassRoles = {
 	Rifleman = "Assault",
-	Neutrophil = "Rusher",
-	Macrophage = "Breacher",
-	Lymphocyte = "Support",
-	Dendritic = "Recon",
-	TCell = "Sniper",
-	BCell = "Demolition",
-	Heavy = "Heavy",
+	Macrophage = "Tank",
+	Dendritic = "Medic",
+	TCell = "Recon",
+	Lymphocyte = "Engineer",
+	Neutrophil = "Flanker",
+	BCell = "Specialist",
+	Heavy = "Demolition",
 	Influenza = "Assault",
-	Swarm = "Rusher",
-	Bacterium = "Breacher",
-	Armored = "Support",
+	Bacterium = "Tank",
+	Spreader = "Medic",
 	Corona = "Recon",
+	Armored = "Engineer",
+	Swarm = "Flanker",
 	Toxic = "Specialist",
-	Spreader = "Demolition",
-	Mutant = "Heavy",
+	Mutant = "Demolition",
 } :: { [string]: string }
 
-Loadouts.RoleOrder =
-	{ "Assault", "Rusher", "Breacher", "Support", "Recon", "Sniper", "Specialist", "Demolition", "Heavy" }
+Loadouts.RoleOrder = {} :: { string }
+Loadouts.RoleTitles = {} :: { [string]: string }
+for _, role in Loadouts.Roles do
+	table.insert(Loadouts.RoleOrder, role.Id)
+	Loadouts.RoleTitles[role.Id] = role.Title
+end
 
 -- Classes of a faction sorted by role (then name), for menus.
 function Loadouts.classesByRole(faction: string): { string }
@@ -179,21 +171,21 @@ end
 -- Short role blurbs for the class menu.
 Loadouts.ClassBlurbs = {
 	Rifleman = "Balanced rifle soldier.",
+	Macrophage = "Engulfer: soaks fire, shotgun or machine gun.",
+	Dendritic = "Field medic: burst rifle, heals nearby allies.",
+	TCell = "Killer T-cell: Lance tags targets, or the DMR for follow-ups.",
+	Lymphocyte = "Builds Antibody Shields and holds them with a fast carbine.",
 	Neutrophil = "First responder: fast SMG flanker.",
-	Macrophage = "Engulfer: close-quarters shotgun tank.",
-	Lymphocyte = "Suppression gunner with a shield.",
-	TCell = "Killer T-cell marksman: tags targets for the team.",
-	Dendritic = "Scout marksman: semi-auto DMR, extra damage to bacteria.",
-	BCell = "Antibody factory: launcher support and healing.",
+	BCell = "Antibody factory: antibiotic haze denies ground.",
 	Heavy = "Immune Response Cannon siege unit.",
 	Influenza = "Fast-spreading rifle infector.",
-	Corona = "Crowned sharpshooter with decoys.",
-	Bacterium = "Rod-shaped brawler with a drum shotgun.",
-	Toxic = "Acid and toxin area denial.",
+	Bacterium = "Hardened brawler: drum shotgun or spore machine gun.",
+	Spreader = "Field medic: burst rifle, regrows nearby allies.",
+	Corona = "Crowned sharpshooter: sniper or capsid DMR, with decoys.",
+	Armored = "Grows biofilm walls and shells defenders with bomblets.",
 	Swarm = "Flagellum-powered SMG rusher.",
-	Spreader = "Replicating launcher for grouped targets.",
-	Armored = "Spore gunner that hardens under fire.",
-	Mutant = "Unstable Mutation Cannon heavy.",
+	Toxic = "Acid pools and spore traps deny ground.",
+	Mutant = "Unstable Mutation Cannon siege unit.",
 } :: { [string]: string }
 
 -- Number of grenades carried per life.

@@ -3,8 +3,10 @@
 	LoadoutMenuController (ModuleScript, StarterPlayerScripts.Client.Weapons.LoadoutMenuController)
 	Auto-loaded. Class selection menu (key B / gamepad D-pad up / tap the CLASS chip). Shows
 	one card per class of the local player's faction (Shared/Weapons/Loadouts.Classes),
-	ordered and headed by its combat role (Loadouts.ClassRoles: Assault, Recon, Support, ...),
-	with its primary, secondary, grenade and ability.
+	ordered and headed by its role (Loadouts.Roles: Assault, Tank, Medic, Recon/Sniper, Engineer,
+	Flanker, Specialist, Demolition), with its primary, secondary, grenade and ability. Classes
+	with Loadouts.PrimaryOptions (Tank: shotgun/LMG, Recon: sniper/marksman) show a chip per
+	primary; RequestLoadout(className, primary?) is validated by the server.
 	An always-visible CLASS chip (bottom left, above the health panel) shows the current role
 	and class and how to change it; it pulses while you are dead so you can switch before
 	respawning. Hidden during the title screen and cinematics. Picking a card calls RequestLoadout; the server
@@ -452,87 +454,129 @@ function open()
 	local screen = screenFor(
 		theme,
 		`{string.upper(faction)} CLASSES`,
-		"Pick a role. It applies now if you just spawned, otherwise on your next spawn.  [B] close"
+		"Pick a class (Tank and Recon: pick a primary too). Applies now if you just spawned, else on respawn.  [B] close"
 	)
 
 	local grid = Instance.new("Frame")
 	grid.AnchorPoint = Vector2.new(0.5, 0)
 	grid.Position = UDim2.new(0.5, 0, 0.12, 80)
-	grid.Size = UDim2.fromOffset(960, 600)
+	grid.Size = UDim2.fromOffset(960, 420)
 	grid.BackgroundTransparency = 1
 	grid.Parent = screen
 	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.fromOffset(228, 186)
+	layout.CellSize = UDim2.fromOffset(228, 196)
 	layout.CellPadding = UDim2.fromOffset(12, 12)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.Parent = grid
 
 	local current = localPlayer:GetAttribute("Class")
+	local currentPrimary = localPlayer:GetAttribute("ClassPrimary")
+
+	local function choose(className: string, primary: string?)
+		local ok, success, message = pcall(function()
+			return requestRemote:InvokeServer(className, primary)
+		end)
+		local role = Loadouts.RoleTitles[Loadouts.ClassRoles[className] or ""] or className
+		if status then
+			status.Text = if ok and success
+				then `{role} ({className}{if primary then ", " .. nameOf(primary) else ""}): {message}`
+				else `Could not select {className}: {if ok then message else "network error"}`
+		end
+		if ok and success then
+			task.delay(0.6, close)
+		end
+	end
+
 	for order, className in Loadouts.classesByRole(faction) do
 		local loadout = Loadouts.Classes[faction][className]
+		local options = Loadouts.primaryOptions(faction, className)
+		local isCurrent = current == className
+		-- the primary this card shows: the one you picked last time, else the class default
+		local shownPrimary = if isCurrent
+				and type(currentPrimary) == "string"
+				and table.find(options, currentPrimary)
+			then currentPrimary
+			else loadout.Primary
+		local unlocked = Unlocks.isUnlocked(localPlayer, faction, className)
+
 		local card = Instance.new("TextButton")
 		card.Name = className
 		card.LayoutOrder = order
 		card.Text = ""
-		card.AutoButtonColor = true
+		card.AutoButtonColor = unlocked
 		card.BackgroundColor3 = theme.panel
-		card.BackgroundTransparency = 0.1
+		card.BackgroundTransparency = if unlocked then 0.1 else 0.5
 		card.Parent = grid
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 8)
 		corner.Parent = card
 		local stroke = Instance.new("UIStroke")
 		stroke.Color = theme.accent
-		stroke.Thickness = if current == className then 3 else 1
-		stroke.Transparency = if current == className then 0 else 0.6
+		stroke.Thickness = if isCurrent then 3 else 1
+		stroke.Transparency = if isCurrent then 0 else 0.6
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		stroke.Parent = card
 
-		local role = Loadouts.ClassRoles[className] or "Class"
-		textLabel(card, string.upper(role), 18, theme.accent, 8, 22, true)
-		local nameLabel = textLabel(
-			card,
-			className .. (if current == className then "  · EQUIPPED" else ""),
-			13,
-			theme.text,
-			30,
-			16,
-			true
-		)
+		local roleId = Loadouts.ClassRoles[className] or ""
+		local title = textLabel(card, Loadouts.RoleTitles[roleId] or "CLASS", 15, theme.accent, 8, 20, true)
+		title.TextScaled = false
+		local nameLabel =
+			textLabel(card, className .. (if isCurrent then "  · EQUIPPED" else ""), 13, theme.text, 30, 16, true)
 		nameLabel.TextTransparency = 0.15
-		textLabel(card, Loadouts.ClassBlurbs[className] or "", 12, theme.text, 48, 30)
-		textLabel(card, "▸ " .. nameOf(loadout.Primary), 13, theme.text, 82, 18, true)
-		textLabel(card, "▸ " .. nameOf(loadout.Secondary), 12, theme.text, 102, 16)
-		textLabel(card, "▸ " .. nameOf(loadout.Grenade), 12, theme.text, 120, 16)
-		textLabel(card, "◆ " .. nameOf(loadout.Ability), 12, theme.accent, 140, 16, true)
-		if not Unlocks.isUnlocked(localPlayer, faction, className) then
-			card.AutoButtonColor = false
-			card.BackgroundTransparency = 0.5
+		if not unlocked then
 			local lock = textLabel(
 				card,
-				`LOCKED · LEVEL {Unlocks.requiredLevel(faction, className)}`,
-				13,
+				`LOCKED · LV {Unlocks.requiredLevel(faction, className)}`,
+				12,
 				Color3.fromRGB(255, 200, 80),
-				162,
-				18,
+				30,
+				16,
 				true
 			)
 			lock.TextXAlignment = Enum.TextXAlignment.Right
 		end
+		textLabel(card, Loadouts.ClassBlurbs[className] or "", 12, theme.text, 48, 30)
+		textLabel(card, "▸ " .. nameOf(shownPrimary), 13, theme.text, 82, 18, true)
+		textLabel(card, "▸ " .. nameOf(loadout.Secondary), 12, theme.text, 102, 16)
+		textLabel(card, "▸ " .. nameOf(loadout.Grenade), 12, theme.text, 120, 16)
+		textLabel(card, "◆ " .. nameOf(loadout.Ability), 12, theme.accent, 138, 16, true)
+
+		-- primary choice chips (Tank: shotgun / machine gun, Recon: sniper / marksman)
+		if #options > 1 then
+			local row = Instance.new("Frame")
+			row.BackgroundTransparency = 1
+			row.Position = UDim2.fromOffset(12, 162)
+			row.Size = UDim2.new(1, -24, 0, 24)
+			row.Parent = card
+			local rowLayout = Instance.new("UIListLayout")
+			rowLayout.FillDirection = Enum.FillDirection.Horizontal
+			rowLayout.Padding = UDim.new(0, 6)
+			rowLayout.Parent = row
+			for _, option in options do
+				local def = WeaponRegistry.get(option)
+				local chip = Instance.new("TextButton")
+				chip.Name = option
+				chip.Size = UDim2.new(1 / #options, -6 * (#options - 1) / #options, 1, 0)
+				chip.Text = Loadouts.OptionLabels[option] or string.upper(if def then def.category else option)
+				chip.Font = Enum.Font.GothamBold
+				chip.TextSize = 11
+				chip.TextColor3 = if option == shownPrimary then theme.panel else theme.text
+				chip.BackgroundColor3 = theme.accent
+				chip.BackgroundTransparency = if option == shownPrimary then 0 else 0.75
+				chip.AutoButtonColor = unlocked
+				chip.Parent = row
+				local chipCorner = Instance.new("UICorner")
+				chipCorner.CornerRadius = UDim.new(0, 5)
+				chipCorner.Parent = chip
+				chip.Activated:Connect(function()
+					choose(className, option)
+				end)
+			end
+		end
 
 		card.Activated:Connect(function()
-			local ok, success, message = pcall(function()
-				return requestRemote:InvokeServer(className)
-			end)
-			if status then
-				status.Text = if ok and success
-					then `{Loadouts.ClassRoles[className] or className} ({className}): {message}`
-					else `Could not select {className}: {if ok then message else "network error"}`
-			end
-			if ok and success then
-				task.delay(0.6, close)
-			end
+			choose(className, if #options > 1 then shownPrimary else nil)
 		end)
 	end
 	switchButton(screen, theme, "ARMORY ▸", openArmory, -130)
@@ -586,7 +630,8 @@ local function runChip()
 	chip.Name = "Chip"
 	chip.AnchorPoint = Vector2.new(0, 1)
 	chip.Position = UDim2.new(0, 24, 1, -108)
-	chip.Size = UDim2.fromOffset(300, 26)
+	chip.Size = UDim2.fromOffset(0, 26)
+	chip.AutomaticSize = Enum.AutomaticSize.X
 	chip.AutoButtonColor = true
 	chip.Font = Enum.Font.GothamBold
 	chip.TextSize = 13
@@ -599,6 +644,7 @@ local function runChip()
 	corner.Parent = chip
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 10)
 	padding.Parent = chip
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -625,7 +671,7 @@ local function runChip()
 			if type(className) ~= "string" then
 				className = defaultClass(faction) or "Default"
 			end
-			local role = string.upper(Loadouts.ClassRoles[className] or "Class")
+			local role = Loadouts.RoleTitles[Loadouts.ClassRoles[className] or ""] or "CLASS"
 			local key = if isTouch() then "TAP" else "[B]"
 			local dead = isDead()
 			chip.Text = if dead

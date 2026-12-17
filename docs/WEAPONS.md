@@ -71,6 +71,8 @@ TTK = time to kill a 100 HP target with body shots at close range (first shot at
 | Cytokine SMG | Primary | 20 | 900 | 35 | 5 | 0.27 s | 4 | Full move speed, falls off past 22 studs |
 | Antibody Shotgun | Primary | 15×8 | 75 | 6 | 1 (point blank) | — | — | Pump; shell-by-shell interruptible reload |
 | Leukocyte Lance (WBC Sniper) | Primary | 90 | 46 | 5 | 2 | 1.30 s | 1 | Hits **tag** the target for the whole team (5 s) |
+| Interleukin Burst Rifle | Primary | 22 ×3-burst | 200 bursts | 24 | 5 (2 bursts) | 0.30 s | 3 | Medic rifle; tap bursts |
+| Opsonin Carbine | Primary | 34 | 420 | 20 | 3 | 0.29 s | 2 | Engineer semi-auto carbine |
 | Complement DMR | Primary | 42 | 240 | 12 | 3 | 0.50 s | 2 | Semi-auto marksman, no one-shots; **×1.25 vs Bacteria** (Dendritic class) |
 | Antibody Machine Gun | Primary | 22 | 720 | 100 | 5 | 0.33 s | 4 | Suppression; 5 s reload, 0.8× move |
 | Antibiotic Launcher | Primary | 20 direct + 85→20 splash (r12) | 60 | 1 | — | — | — | Leaves 4 s haze; **×1.4 vs Bacteria** |
@@ -87,6 +89,8 @@ TTK = time to kill a 100 HP target with body shots at close range (first shot at
 | Flagellum SMG | Primary | 20 | 950 | 40 | 5 | 0.25 s | 4 | Fastest killer up close, shortest range, bouncy |
 | Bacterial Shotgun | Primary | 12×7 | 160 | 8 | 2 | 0.38 s | — | Semi-auto drum: wins follow-ups, rarely one-shots |
 | Viral Sniper Rifle | Primary | 78 | 56 | 6 | 2 | 1.07 s | 1 | Injects **Viral Load** (6 dps, 3 s): body + DoT ≈ 96 |
+| Plasmid Burst Rifle | Primary | 22 ×3-burst | 200 bursts | 24 | 5 (2 bursts) | 0.30 s | 3 | Medic rifle; tap bursts |
+| Capsid Marksman Rifle | Primary | 42 | 240 | 12 | 3 | 0.50 s | 2 | Recon option; mirror of the Complement DMR |
 | Spore Machine Gun | Primary | 18 | 840 | 120 | 6 | 0.36 s | 4 | Hits **slow** the target 15% (0.8 s) |
 | Replication Launcher | Primary | 15 direct + 40 burst → 4 bomblets × 32 | 60 | 2 | — | — | — | Punishes grouped defenders |
 | Acid Launcher | Primary | 15 direct + 30 splash | 90 | 3 | — | — | — | 6 s acid pool: 16 dps + 20% slow |
@@ -115,13 +119,28 @@ TTK = time to kill a 100 HP target with body shots at close range (first shot at
 | Immune | Healing Capsule | Heal 50 over 3 s, cleanse negative statuses | 20 s | Burst them before it lands |
 | Immune | Antibody Shield | 9×7 wall, 350 HP, 12 s, blocks bullets/projectiles | 25 s | Shoot it, flank, wait |
 | Immune | Immune Boost | −20% damage taken, 6 s | 28 s | Disengage |
+| Immune | Healing Pulse (Medic) | You + allies within 16 studs heal 40 over 3 s, cleansed | 22 s | Split the medic off, burst first |
 | Pathogen | Mutation | −30% damage taken, −10% speed, 6 s | 25 s | Explosives, reposition |
 | Pathogen | Infectious Trap | Proximity pod (max 2): toxic burst + reveals victim | 18 s | Pods glow; shoot them (30 HP) |
 | Pathogen | Replication Decoy | Running copy of you, 6 s, 40 HP | 18 s | Decoys never shoot |
+| Pathogen | Symbiotic Bloom (Medic) | You + allies within 16 studs heal 40 over 3 s, cleansed | 22 s | Split the medic off, burst first |
+| Pathogen | Biofilm Wall (Engineer) | 9×7 wall, 350 HP, 12 s, blocks bullets/projectiles | 25 s | Shoot it, flank, wait |
 
-Classes unlock by player level (`Shared/Weapons/Unlocks.luau`; all unlocked in Studio). Class presets (Neutrophil, Macrophage, Lymphocyte, T-cell, B-cell / Influenza, Corona, Bacterium,
-Toxic, Swarm, Spreader, Armored, Mutant) live in `Shared/Weapons/Loadouts.luau`; apply one with
-`WeaponService:SetLoadout(player, Loadouts.Classes.Immune.Macrophage)` (takes effect next spawn).
+### Classes: 8 per faction, one per role
+| Role | Immune class | Immune primary | Pathogen class | Pathogen primary |
+|---|---|---|---|---|
+| Assault / Offense | Rifleman | Vaccine AR | Influenza | Infection AR |
+| Tank / Heavy | Macrophage | Antibody Shotgun **or** Antibody MG | Bacterium | Bacterial Shotgun **or** Spore MG |
+| Support / Medic | Dendritic | Interleukin Burst Rifle + Healing Pulse | Spreader | Plasmid Burst Rifle + Symbiotic Bloom |
+| Recon / Sniper | T-cell | Leukocyte Lance **or** Complement DMR | Corona | Viral Sniper **or** Capsid DMR |
+| Engineer / Defense | Lymphocyte | Opsonin Carbine + Antibody Shield | Armored | Replication Launcher + Biofilm Wall |
+| Flanker / Infiltrator | Neutrophil | Cytokine SMG | Swarm | Flagellum SMG |
+| Specialist / Area denial | B-cell | Antibiotic Launcher | Toxic | Acid Launcher + Infectious Trap |
+| Demolition / Siege | Heavy | Immune Response Cannon | Mutant | Mutation Cannon |
+
+Data: `Loadouts.Classes`, `Loadouts.Roles`/`ClassRoles`, `Loadouts.PrimaryOptions`. Classes unlock by
+player level (`Unlocks.luau`; all unlocked in Studio). The menu sends `RequestLoadout(className, primary?)`;
+the server only accepts a primary listed for that class. Bots of option classes roll one primary per spawn.
 
 ## 4b. Ultimates (key X)
 A meter above the ammo panel fills from damage dealt (0.12 per point), kills (+18), assists (+8) and 0.35 per second alive. It is kept through death and resets on team change or match end. At 100, press X (D-pad down, or ULT on touch).

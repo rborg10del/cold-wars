@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (15v15 thread: bot fill, free side choice, ambience beds, docs/SOUNDS.md, docs/FUTURE_IMPROVEMENTS.md)
+Last updated: 2026-12-17 (class thread: 8 roles per faction, Tank/Recon primary options, 4 new primaries, medic + biofilm abilities)
 
 > **Overhaul in progress** (after Risto's first playtest). Plan and order: `docs/OVERHAUL_PLAN.md`; checklist: TASKS.md Phase 10.
 
@@ -224,7 +224,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 ### Systems
 | System | Status | Files |
 |---|---|---|
-| Weapon data + registry (24 weapons, both factions; 3 sidearms per faction so every class has its own primary + secondary pair) | Done | `src/shared/Weapons/Definitions/**`, `WeaponRegistry`, `WeaponTypes` |
+| Weapon data + registry (28 weapons, both factions; 10 primaries + 3 sidearms + grenade per faction; see docs/WEAPONS.md class table) | Done | `src/shared/Weapons/Definitions/**`, `WeaponRegistry`, `WeaponTypes` |
 | Shared ballistics (seeded spread, projectile step, hit zones) | Done | `src/shared/Weapons/Ballistics.luau` |
 | Placeholder weapon models from parts | Done | `src/shared/Weapons/ModelBuilder.luau` |
 | Server weapon authority (ammo, reload, equip, fire rate, spread floor) | Done | `src/server/Combat/WeaponService.luau` |
@@ -239,7 +239,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Combat VFX (tracers, flashes, impacts, explosions, zones, projectile copies, reveal outlines) | Done | `CombatFx.luau`, `CombatFxController.luau` |
 | Per-weapon VFX styles + team elimination effects (Pathogen capsid burst, Immune cell lysis) | Done | `VfxProfiles.luau`, `CombatFx.shot/explosionFor/elimination` |
 | Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses, unlock toasts, death recap) | Done | `CombatHudController.luau` |
-| Class/loadout menu (key B, or tap the always-visible CLASS chip; cards headed by role: Assault, Recon, Support, ...; chip pulses while dead) + Armory tab (weapon finishes) | Done | `LoadoutMenuController.luau`, `WeaponService` RequestLoadout, `ArmoryService` RequestWeaponSkin |
+| Class/loadout menu (key B, or tap the always-visible CLASS chip; one card per role: Assault, Tank, Medic, Recon/Sniper, Engineer, Flanker, Specialist, Demolition; Tank and Recon pick a primary; chip pulses while dead) + Armory tab (weapon finishes) | Done | `LoadoutMenuController.luau`, `WeaponService` RequestLoadout, `ArmoryService` RequestWeaponSkin |
 | Weapon finishes (skins) + per-weapon kill/headshot stats, saved in the profile | Done | `Shared/Weapons/WeaponSkins.luau`, `src/server/Combat/ArmoryService.luau` |
 | Ammo resupply stations (tag/attribute "AmmoResupply") + ammo drops on every soldier death | Done | `ResupplyService.luau` |
 | Combat bots (pathfinding, LOS targeting, every class's real primary incl. launchers/cannons with ballistic aim, grenade throws; 3 enemy bots in Studio) | Done | `BotService.luau` |
@@ -279,7 +279,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/shared/Weapons/Ballistics.luau` | MS | Seeded pellet spread, projectile integration, hit zones | CombatConfig |
 | `src/shared/Weapons/ModelBuilder.luau` | MS | Builds weapon models + FP arms from parts (Handle + Muzzle/Aim/LeftGrip attachments) | WeaponTypes |
 | `src/shared/Weapons/StatusEffects.luau` | MS (data) | Status effect definitions | — |
-| `src/shared/Weapons/Loadouts.luau` | MS (data) | Default + per-class loadouts, `ClassRoles`, `RoleOrder`, `classesByRole(faction)` | — |
+| `src/shared/Weapons/Loadouts.luau` | MS (data) | Default + per-class loadouts, `Roles`, `ClassRoles`, `RoleTitles`, `classesByRole(faction)`, `PrimaryOptions`, `primaryOptions()`, `withPrimary()`, `OptionLabels` | — |
 | `src/shared/Weapons/Abilities.luau` | MS (data) | Ability definitions | — |
 | `src/shared/Weapons/Unlocks.luau` | MS (data) | Class unlock levels (reads player attribute Level from ProfileService); all unlocked in Studio | — |
 | `src/shared/Weapons/SoundLibrary.luau` | MS | Logical sound names → SoundIds (all empty until real assets exist) | — |
@@ -325,7 +325,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | KillFeed | RemoteEvent | S→all | entry | — |
 | ShotFx | UnreliableRemoteEvent | S→all (shooter ignores its own) | shooter, weaponId, origin, endpoints | — |
 | ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
-| RequestLoadout | RemoteFunction | C→S | className → (ok, message) | WeaponService (1/s, faction class list, SetLoadout validation) |
+| RequestLoadout | RemoteFunction | C→S | className, primary? → (ok, message) | WeaponService (1/s, faction class list, primary must be in Loadouts.primaryOptions, SetLoadout validation) |
 | RequestWeaponSkin | RemoteFunction | C→S | (weaponId, skinId) → (ok, message) | ArmoryService (faction match, level/kill unlock, profile loaded) |
 | MeleeAttack | RemoteEvent | C→S / S→all | C→S: (aim unit Vector3) · S→all: (attackerModel, meleeId, hitPosition?) | MeleeService (rate limit, cooldown, alive, cone, range, LOS) |
 | HitReaction | UnreliableRemoteEvent | S→all | (victim: Model, strength, direction: Vector3, zone?, staggered) — ≤ 10 Hz per victim | DamageService |
@@ -350,6 +350,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | NPC model | IsBot | BotService | Combat bot (Kills count on scoreboard; never fires DamageService.Killed) |
 | NPC model | IsDecoy | AbilityService | Replication Decoy; its death never counts as a kill or fires Killed |
 | Player | Class | WeaponService | Selected class name (cleared on team change) |
+| Player | ClassPrimary | WeaponService | Primary picked for that class (Tank/Recon options; cleared on team change) |
 | Character | PathogenType | WeaponService | From Loadouts.ClassTags (Bacterium/Toxic/Armored = "Bacteria"); Antibiotic bonus |
 | Any part | Hitzone | (optional, rigs) | Override "Head"/"Body"/"Limb" |
 | Any part | ObjectiveCore | ObjectiveService | Weapon hits/explosions call ObjectiveService:DamageCore |

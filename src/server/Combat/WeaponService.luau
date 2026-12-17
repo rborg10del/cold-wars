@@ -792,7 +792,7 @@ end
 
 -- Class selection: applies on next spawn, or immediately while still spawn-protected.
 local allowLoadout = CombatUtil.rateLimiter(1, 3)
-local function onRequestLoadout(player: Player, className: any): (boolean, string)
+local function onRequestLoadout(player: Player, className: any, primary: any): (boolean, string)
 	if not allowLoadout(player) then
 		return false, "Too fast"
 	end
@@ -804,11 +804,19 @@ local function onRequestLoadout(player: Player, className: any): (boolean, strin
 	if not Unlocks.isUnlocked(player, fac, className) then
 		return false, `Unlocks at level {Unlocks.requiredLevel(fac, className)}`
 	end
-	local ok, err = WeaponService:SetLoadout(player, classes[className])
+	if primary ~= nil and type(primary) ~= "string" then
+		return false, "Bad primary"
+	end
+	local loadout = Loadouts.withPrimary(fac, className, primary)
+	if not loadout then
+		return false, "That primary is not an option for this class"
+	end
+	local ok, err = WeaponService:SetLoadout(player, loadout)
 	if not ok then
 		return false, err or "Invalid loadout"
 	end
 	player:SetAttribute("Class", className)
+	player:SetAttribute("ClassPrimary", loadout.Primary)
 	local character = player.Character
 	if character and character:GetAttribute("SpawnProtected") and CombatUtil.isAlive(character) then
 		setupPlayer(player, character)
@@ -851,6 +859,7 @@ function WeaponService:Start()
 		player:GetAttributeChangedSignal("Team"):Connect(function()
 			chosenLoadouts[player] = nil -- faction changed: old loadout is invalid
 			player:SetAttribute("Class", nil)
+			player:SetAttribute("ClassPrimary", nil)
 		end)
 	end
 	Players.PlayerAdded:Connect(onPlayer)

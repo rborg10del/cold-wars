@@ -127,6 +127,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Living backdrop system (client-only, breathing + heartbeat) and the Nose chamber
 - [x] [F] Animation rewrite: LocomotionState + CharacterAnimator (directional procedural gait, momentum, hip/torso split, clip blend tree ready for ids)
 - [x] [W] Class roles (Assault, Recon, Support, ...) in the class menu + always-visible CLASS chip; unique sidearm per role group (4 new pistols)
+- [x] [W] Risto's roles: 8 per faction (Recon+Sniper merged, Specialist + Demolition added), Tank shotgun/LMG and Recon sniper/DMR options, medic rifles + team heal, Biofilm Wall
 - [x] [F] Camera presentation pass: bob rides the gait phase (dips on footfalls), momentum pitch/roll, idle breathing (CameraConfig.FollowGait…)
 - [x] [F] Lungs stage on Terrain + backdrop
 - [x] [F] Brain/Skin rebuilt on Terrain for arena modes (Skin fully sculpted; Brain cortex + gyri sculpted, props rounded)

@@ -9,7 +9,7 @@
 	always the server's.
 
 	Kinds:
-		SelfHeal    heal over time + cleanse negative statuses
+		SelfHeal    heal over time + cleanse negative statuses (and allies within allyRadius)
 		SelfStatus  apply a status (Mutated, Boosted) to yourself
 		Barrier     destructible wall in workspace.CombatObjects (Health, Team attributes)
 		Trap        proximity pod; bursts into a zone + status when an enemy gets close
@@ -118,15 +118,39 @@ end
 
 local Effects: { [string]: (Actor, Model, any) -> boolean } = {}
 
-Effects.SelfHeal = function(_actor, character, def)
+Effects.SelfHeal = function(actor, character, def)
 	local DamageService = Loader.get("DamageService")
-	Loader.get("StatusService"):Cleanse(character, true)
+	local StatusService = Loader.get("StatusService")
+	-- the caster, plus living allies within allyRadius (team medics)
+	local patients: { Model } = { character }
+	local radius: number? = def.allyRadius
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if radius and root then
+		for _, other in CombatUtil.targets() do
+			local otherRoot = other:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if
+				other ~= character
+				and otherRoot
+				and CombatUtil.teamOf(other) == actor.team
+				and (otherRoot.Position - root.Position).Magnitude <= radius
+			then
+				table.insert(patients, other)
+			end
+		end
+	end
+	for _, patient in patients do
+		StatusService:Cleanse(patient, true)
+	end
 	local duration = def.duration or 3
 	local perTick = (def.heal or 50) / (duration / 0.25)
 	task.spawn(function()
 		local elapsed = 0
-		while elapsed < duration and CombatUtil.isAlive(character) do
-			DamageService:Heal(character, perTick)
+		while elapsed < duration do
+			for _, patient in patients do
+				if CombatUtil.isAlive(patient) then
+					DamageService:Heal(patient, perTick)
+				end
+			end
 			task.wait(0.25)
 			elapsed += 0.25
 		end
@@ -146,7 +170,7 @@ Effects.Barrier = function(actor, character, def)
 	end
 	local size: Vector3 = def.size or Vector3.new(9, 7, 1)
 	local model = Instance.new("Model")
-	model.Name = "AntibodyShield"
+	model.Name = def.id
 	model:SetAttribute("Health", def.health or 350)
 	model:SetAttribute("MaxHealth", def.health or 350)
 	model:SetAttribute("Team", actor.team)
@@ -161,8 +185,8 @@ Effects.Barrier = function(actor, character, def)
 		CanCollide = true,
 	})
 	wall.Parent = model
-	-- antibody "Y" emblems so it reads as biological, not a generic shield
-	for i = -1, 1 do
+	-- antibody "Y" emblems so it reads as biological (skipped when def.emblems == false)
+	for i = -1, if def.emblems == false then -2 else 1 do
 		local stem = combatPart({
 			Size = Vector3.new(0.3, size.Y * 0.35, 0.2),
 			CFrame = wall.CFrame * CFrame.new(i * size.X * 0.3, -size.Y * 0.1, -size.Z / 2 - 0.1),
