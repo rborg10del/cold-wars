@@ -761,6 +761,11 @@ function WeaponController:Start()
 		end
 	end)
 	Remotes.event(Remotes.Names.CombatFeedback).OnClientEvent:Connect(function(kind, data)
+		if kind == "damaged" and type(data) == "table" and camera and type(data.amount) == "number" then
+			-- aim punch / flinch, smaller while aiming so snipers can still contest
+			local punch = math.clamp(data.amount / 25, 0.2, 2) * (1 - adsAlpha * 0.5)
+			camera:Kick(punch * (0.6 + math.random() * 0.6), (math.random() - 0.5) * punch, (math.random() - 0.5) * punch * 1.5)
+		end
 		if kind == "ability" and type(data) == "table" and type(data.readyIn) == "number" then
 			abilityReadyAt = os.clock() + data.readyIn
 			if data.used then

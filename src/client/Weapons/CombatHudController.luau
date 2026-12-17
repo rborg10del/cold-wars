@@ -428,6 +428,8 @@ local function onFeedback(kind: string, data: any)
 		SoundLibrary.play("KillConfirm", nil)
 	elseif kind == "assist" then
 		notify(`ASSIST  {data.victim}`, theme.accent)
+	elseif kind == "resupply" then
+		notify("AMMO RESUPPLIED", Color3.fromRGB(120, 255, 170))
 	elseif kind == "damaged" then
 		damageIndicator(data.from)
 		SoundLibrary.play("DamageTaken", nil)

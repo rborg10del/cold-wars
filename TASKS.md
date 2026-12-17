@@ -31,8 +31,8 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Extra weapons: Cytokine SMG, Flagellum SMG, Interferon Pistol, Toxin Burst Pistol; status effects; Studio training dummies
 - [x] [W] AbilityService + 6 abilities (Healing Capsule, Antibody Shield, Immune Boost / Mutation, Infectious Trap, Replication Decoy)
 - [x] [W] Loadout/class selection menu (uses Loadouts.Classes + WeaponService:SetLoadout)
-- [ ] [W] Third-person weapon polish: aim pose layer hook, muzzle flash on world model, reload gesture
-- [ ] [W] Weapon pickups / resupply stations (WeaponService:RefillAmmo)
+- [x] [W] Third-person weapon polish: aim pose layer hook, muzzle flash on world model, reload gesture (Reloading attribute), hit flash, faction death burst, aim punch
+- [x] [W] Weapon pickups / resupply stations (WeaponService:RefillAmmo)
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
 
 ## Phase 4 — First battlefield and objectives

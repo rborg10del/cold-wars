@@ -205,9 +205,12 @@ local function attachWorldModel(player: Player, def: WeaponDef)
 	character:SetAttribute("EquippedWeapon", def.id)
 end
 
-local function cancelReload(w: WeaponState)
+local function cancelReload(w: WeaponState, character: Model?)
 	w.reloading = false
 	w.reloadToken += 1
+	if character then
+		character:SetAttribute("Reloading", false)
+	end
 end
 
 local function startReload(player: Player, state: PlayerState, w: WeaponState)
@@ -219,6 +222,9 @@ local function startReload(player: Player, state: PlayerState, w: WeaponState)
 	w.reloadToken += 1
 	local token = w.reloadToken
 	local ammo = w.def.ammo
+	if state.character then
+		state.character:SetAttribute("Reloading", true) -- third-person reload gesture
+	end
 	sync(player)
 
 	task.spawn(function()
@@ -246,6 +252,9 @@ local function startReload(player: Player, state: PlayerState, w: WeaponState)
 		end
 		if w.reloadToken == token then
 			w.reloading = false
+			if state.character then
+				state.character:SetAttribute("Reloading", false)
+			end
 			sync(player)
 		end
 	end)
@@ -360,7 +369,7 @@ local function onAction(player: Player, action: any, arg: any)
 			return
 		end
 		if w then
-			cancelReload(w)
+			cancelReload(w, player.Character)
 			w.chargeStart = nil
 		end
 		state.equipped = arg
@@ -393,7 +402,7 @@ local function onAction(player: Player, action: any, arg: any)
 			w.chargeStart = nil
 			character:SetAttribute("Charging", false)
 			if w.reloading and w.def.ammo.shellReload then
-				cancelReload(w)
+				cancelReload(w, player.Character)
 				sync(player)
 			end
 		end
@@ -436,7 +445,7 @@ local function consumeRound(player: Player, state: PlayerState, payload: any): W
 	end
 	if w.reloading then
 		if def.ammo.shellReload then
-			cancelReload(w) -- firing interrupts a shell-by-shell reload
+			cancelReload(w, player.Character) -- firing interrupts a shell-by-shell reload
 		else
 			reject(player, "reloading")
 			return nil

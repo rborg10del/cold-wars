@@ -257,7 +257,77 @@ local function updateGlow(character: Model)
 	end
 end
 
+-- Hit reaction (brief red flash) and team-specific death burst, visible to everyone.
+local function flash(character: Model)
+	local h = Instance.new("Highlight")
+	h.FillColor = Color3.fromRGB(255, 60, 60)
+	h.FillTransparency = 0.55
+	h.OutlineTransparency = 1
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Adornee = character
+	h.Parent = CombatFx.folder
+	task.delay(0.08, function()
+		h:Destroy()
+	end)
+end
+
+local function deathBurst(character: Model)
+	local root = character:FindFirstChild("UpperTorso") or character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	local team = character:GetAttribute("Team")
+	-- Immune cells lyse into white/blue fragments; viruses burst their capsid into green/magenta spikes.
+	local color = if team == "Pathogen" then Color3.fromRGB(170, 255, 80) else Color3.fromRGB(200, 230, 255)
+	local accent = if team == "Pathogen" then Color3.fromRGB(230, 70, 200) else Color3.fromRGB(80, 150, 255)
+	CombatFx.explosion(root.Position, 4, color, accent)
+end
+
+local function watchHealth(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
+	if not humanoid or not humanoid:IsA("Humanoid") then
+		return
+	end
+	local last = humanoid.Health
+	humanoid.HealthChanged:Connect(function(health)
+		if health < last - 0.5 and health > 0 and character ~= localPlayer.Character then
+			flash(character)
+		end
+		last = health
+	end)
+	humanoid.Died:Once(function()
+		deathBurst(character)
+	end)
+end
+
+-- Cannon charge glow on the third-person weapon.
+local function watchCharging(character: Model)
+	character:GetAttributeChangedSignal("Charging"):Connect(function()
+		local model = character:FindFirstChild("WeaponWorldModel")
+		local handle = model and model:FindFirstChild("Handle")
+		if not handle then
+			return
+		end
+		local light = handle:FindFirstChild("ChargeLight") :: PointLight?
+		if character:GetAttribute("Charging") then
+			if not light then
+				local def = WeaponRegistry.get(character:GetAttribute("EquippedWeapon"))
+				local l = Instance.new("PointLight")
+				l.Name = "ChargeLight"
+				l.Color = if def then def.visual.glow else Color3.new(1, 1, 1)
+				l.Range = 12
+				l.Brightness = 4
+				l.Parent = handle
+			end
+		elseif light then
+			light:Destroy()
+		end
+	end)
+end
+
 local function watchCharacter(character: Model)
+	task.spawn(watchHealth, character)
+	watchCharging(character)
 	for _, attr in GLOW_STATUSES do
 		character:GetAttributeChangedSignal(attr):Connect(function()
 			updateGlow(character)

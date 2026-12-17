@@ -157,7 +157,9 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses) | Done | `src/client/Weapons/LoadoutMenuController.luau` | MS (Controller) | Class selection ScreenGui "LoadoutMenu" (B / D-pad up) | Loadouts, CameraController |
 | `src/client/Weapons/CombatHudController.luau` |
 | Class/loadout menu (key B) | Done | `src/client/Weapons/LoadoutMenuController.luau`, `WeaponService` RequestLoadout |
+| Ammo resupply stations (tag/attribute "AmmoResupply") | Done | `src/server/Combat/ResupplyService.luau` |
 | Training dummies (Studio only) | Done | `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/status/barrier/trap/decoy effects | WeaponService, StatusService, DamageService, ZoneService, CharacterVisuals (optional) |
+| `src/server/Combat/ResupplyService.luau` | MS (Service) | Refills reserve ammo + grenades near tagged stations (15 s cooldown) | WeaponService |
 | `src/server/Combat/TrainingDummyService.luau` |
 | Abilities (Healing Capsule, Antibody Shield, Immune Boost / Mutation, Infectious Trap, Replication Decoy) | Done | `src/server/Combat/AbilityService.luau`, `Shared/Weapons/Abilities.luau` |
 
@@ -219,6 +221,8 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Character | PathogenType | WeaponService | From Loadouts.ClassTags (Bacterium/Toxic/Armored = "Bacteria"); Antibiotic bonus |
 | Any part | Hitzone | (optional, rigs) | Override "Head"/"Body"/"Limb" |
 | Any part | ObjectiveCore | ObjectiveService | Weapon hits/explosions call ObjectiveService:DamageCore |
+| Any BasePart | AmmoResupply (attr or CollectionService tag), optional Team | Maps | Ammo station for ResupplyService |
+| Character | Reloading | WeaponService | True while reloading (third-person reload gesture) |
 | CombatObjects child | Health / Team | AbilityService | Destructible barrier/trap; bullets + explosions damage it |
 
 Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `CombatObjects` (barriers, traps),

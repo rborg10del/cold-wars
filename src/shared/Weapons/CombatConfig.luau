@@ -94,6 +94,12 @@ local CombatConfig = {
 	},
 	SprintToFireDelay = 0.18, -- seconds after sprint ends before you can fire
 
+	-- Ammo stations (ResupplyService): parts tagged/attributed "AmmoResupply".
+	Resupply = {
+		Radius = 8,
+		Cooldown = 15,
+	},
+
 	-- Test targets (TrainingDummyService). "Studio" = only when play-testing in Studio.
 	TrainingDummies = {
 		Enabled = "Studio" :: any,
