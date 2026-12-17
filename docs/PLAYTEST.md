@@ -54,7 +54,7 @@ Four training dummies stand in front of the Immune spawn and three enemy bots wa
 | B → ARMORY | Weapon finishes; picking one recolours your gun at once | `Shared/Weapons/WeaponSkins.luau` |
 | Walk into a glowing capsule station | Ammo and grenades refill | `CombatConfig.Resupply` |
 
-Watch Output for `[WeaponService] ... rejected shots`: that means the anti-cheat is too strict for your connection; raise `CombatConfig.Validation` tolerances. Full weapon tables: `docs/WEAPONS.md`.
+In Studio an orange line under the top bar shows any shot the server rejected and why (`CombatConfig.Feedback.ShowRejectsInStudio`). Lots of them, or Output's `[WeaponService] ... rejected shots`, mean the anti-cheat is too strict for your connection; raise `CombatConfig.Validation` tolerances. Full weapon tables: `docs/WEAPONS.md`.
 
 ## 4. The match
 

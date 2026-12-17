@@ -509,6 +509,38 @@ local function addFeedEntry(entry: any)
 	end)
 end
 
+-- ===== rejected-shot readout (Studio tuning aid) =====
+
+local rejectTimes: { number } = {}
+local function showReject(reason: any)
+	if not (CombatConfig.Feedback.ShowRejectsInStudio and RunService:IsStudio()) or not gui then
+		return
+	end
+	local now = os.clock()
+	table.insert(rejectTimes, now)
+	while rejectTimes[1] and now - rejectTimes[1] > 10 do
+		table.remove(rejectTimes, 1)
+	end
+	if not ui.rejects then
+		ui.rejects = label({
+			Name = "RejectReadout",
+			Position = UDim2.fromOffset(12, 60),
+			Size = UDim2.fromOffset(420, 16),
+			TextSize = 12,
+			TextColor3 = Color3.fromRGB(255, 170, 60),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = gui,
+		})
+	end
+	ui.rejects.Text = `[studio] server rejected shot: {tostring(reason)}  ({#rejectTimes} in 10 s)`
+	ui.rejects.Visible = true
+	task.delay(4, function()
+		if ui.rejects and os.clock() - now >= 3.9 then
+			ui.rejects.Visible = false
+		end
+	end)
+end
+
 -- ===== death recap =====
 
 local function clearRecap()
@@ -624,6 +656,8 @@ local function onFeedback(kind: string, data: any)
 		SoundLibrary.play("KillConfirm", nil)
 	elseif kind == "assist" then
 		notify(`ASSIST  {data.victim}`, theme.accent)
+	elseif kind == "reject" then
+		showReject(data.reason)
 	elseif kind == "death" then
 		showRecap(data)
 	elseif kind == "unlock" then
