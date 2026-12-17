@@ -8,6 +8,8 @@
 		Kills, Assists, ObjectivesCaptured, Wins, Matches, StagesWon,
 		KillsImmune, KillsPathogen (kills while playing that faction),
 		SurvivalWaves (waves cleared in Survival)
+		Headshots, DamageDealt, UltimatesUsed, Kills_<Sniper|Shotgun|SMG|Explosive|...>
+		  (weapons thread, Combat/AchievementService)
 	Completing one awards its XP once. XP only, nothing that affects combat.
 ]]
 
@@ -34,6 +36,11 @@ ChallengeConfig.Pool = {
 	{ Id = "stage2", Key = "StagesWon", Goal = 2, Xp = 500, Text = "Breach 2 stages as an attacker" },
 	{ Id = "immune10", Key = "KillsImmune", Goal = 10, Xp = 450, Text = "Eliminate 10 pathogens as the Immune System" },
 	{ Id = "pathogen10", Key = "KillsPathogen", Goal = 10, Xp = 450, Text = "Eliminate 10 white blood cells as a Pathogen" },
+	{ Id = "heads5", Key = "Headshots", Goal = 5, Xp = 450, Text = "Get 5 headshot eliminations" },
+	{ Id = "damage5k", Key = "DamageDealt", Goal = 5000, Xp = 450, Text = "Deal 5,000 damage" },
+	{ Id = "ult2", Key = "UltimatesUsed", Goal = 2, Xp = 400, Text = "Use 2 ultimates" },
+	{ Id = "sniper5", Key = "Kills_Sniper", Goal = 5, Xp = 400, Text = "Get 5 sniper eliminations" },
+	{ Id = "shotgun8", Key = "Kills_Shotgun", Goal = 8, Xp = 400, Text = "Get 8 shotgun eliminations" },
 	{ Id = "waves5", Key = "SurvivalWaves", Goal = 5, Xp = 500, Text = "Clear 5 Survival waves" },
 } :: { Challenge }
 

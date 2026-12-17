@@ -195,9 +195,12 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Ammo resupply stations (tag/attribute "AmmoResupply") + ammo drops on every soldier death | Done | `ResupplyService.luau` |
 | Combat bots (pathfinding, LOS targeting, every class's real primary incl. launchers/cannons with ballistic aim, grenade throws; 3 enemy bots in Studio) | Done | `BotService.luau` |
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
-| Spectate-the-killer death cam (over the killer's shoulder until respawn; Stage phase only) | Done | `src/client/Weapons/DeathCamController.luau` |
+| Spectate-the-killer death cam (over the killer's shoulder until respawn; Stage phase only) | Done | `src/shared/Weapons/Achievements.luau` | MS (data) | Achievement list, kill-category counters, which counters are profile stats | — |
+| `src/server/Combat/AchievementService.luau` | MS (Service) | Bump(player, counter, n) combat counters (mirrored to daily challenges), unlocks achievements, GetCareer | ProfileService, DamageService, MatchService |
+| `src/client/Weapons/DeathCamController.luau` |
 | Faction ultimates with a killstreak-style charge meter (Cytokine Storm / Outbreak), key X | Done | `Shared/Weapons/Ultimates.luau`, `UltimateService.luau`, HUD meter |
 | Infection mode (patient zero, the fallen turn Pathogen, survivors win on time; solo uses Pathogen bots) | Done | `src/server/Modes/InfectionService.luau`, `MatchService.runInfection` |
+| Achievements (17 lifetime goals, XP rewards, saved in profile `Achievements`/`Counters`) + CAREER view (lifetime stats, top weapons, achievement progress) in the class menu | Done | `Shared/Weapons/Achievements.luau`, `Combat/AchievementService.luau`, `LoadoutMenuController` |
 | Per-class faction bodies (16 silhouettes: 8 immune cells, 8 pathogens) with animated flagella/pseudopods | Done | `src/server/Characters/{CharacterVisuals,BodyKit,ImmuneBodies,PathogenBodies}.luau`, `src/client/Characters/BodyMotionController.luau` |
 
 ### Script inventory (weapons)
@@ -258,6 +261,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
 | RequestLoadout | RemoteFunction | C→S | className → (ok, message) | WeaponService (1/s, faction class list, SetLoadout validation) |
 | RequestWeaponSkin | RemoteFunction | C→S | (weaponId, skinId) → (ok, message) | ArmoryService (faction match, level/kill unlock, profile loaded) |
+| GetCareer | RemoteFunction | C→S | () -> { stats, counters, achievements, weapons } or nil | AchievementService (rate limited) |
 | UltimateUse | RemoteEvent | C→S / S→all | C→S: () · S→all: (ultId, position, userCharacter) | UltimateService (rate limit, alive, charge = 100) |
 | AbilityUse | RemoteEvent | C→S | abilityId | AbilityService (rate limit, loadout match, faction, cooldown) |
 
@@ -292,6 +296,7 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 
 ### Cross-area edits (weapons thread)
 - `Shared/Config/TouchConfig.luau`: added slot `Ultimate` (0.54, 0.72) for the ULT touch button.
+- `ProfileService`: profile fields `Counters` and `Achievements` (defaults + type). `ChallengeConfig`: 5 combat dailies (Headshots, DamageDealt, UltimatesUsed, Kills_Sniper, Kills_Shotgun); AchievementService feeds them through `ProfileService:Progress` (damage batched every 2 s).
 - Infection mode wiring: `MatchService.runInfection` + branch in `runMatch`, `GameConfig.Infection` + "Infection" appended to `ModeRotation`, and a generic `Notify "Banner"` handler in `HudController` ({ Title, Subtitle?, Color?, Duration? }).
 - **Ownership change (agreed with foundation, 2026-12-17):** `src/server/Characters/*` (CharacterVisuals, BodyKit, ImmuneBodies, PathogenBodies) and `src/client/Characters/*` now belong to the weapons thread. CharacterService still calls `CharacterVisuals.apply` at spawn; WeaponService re-applies after a mid-life class change.
 - `src/server/Services/ProfileService.luau`: added profile fields `WeaponSkins` and `WeaponStats` (defaults `{}`), owned by ArmoryService. Nothing else in ProfileService changed.

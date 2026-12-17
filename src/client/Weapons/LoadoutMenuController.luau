@@ -23,6 +23,7 @@ local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local Abilities = require(Shared.Weapons.Abilities)
 local Unlocks = require(Shared.Weapons.Unlocks)
 local WeaponSkins = require(Shared.Weapons.WeaponSkins)
+local Achievements = require(Shared.Weapons.Achievements)
 
 local localPlayer = Players.LocalPlayer
 
@@ -32,6 +33,7 @@ local gui: ScreenGui? = nil
 local status: TextLabel? = nil
 local requestRemote: RemoteFunction
 local skinRemote: RemoteFunction
+local careerRemote: RemoteFunction
 local open: () -> ()
 
 local THEME = {
@@ -126,10 +128,10 @@ local function screenFor(theme: any, titleText: string, hintText: string): Scree
 	return screen
 end
 
-local function switchButton(screen: ScreenGui, theme: any, text: string, onClick: () -> ())
+local function switchButton(screen: ScreenGui, theme: any, text: string, onClick: () -> (), xOffset: number?)
 	local button = Instance.new("TextButton")
 	button.AnchorPoint = Vector2.new(0.5, 1)
-	button.Position = UDim2.new(0.5, 0, 0.95, 0)
+	button.Position = UDim2.new(0.5, xOffset or 0, 0.95, 0)
 	button.Size = UDim2.fromOffset(240, 36)
 	button.BackgroundColor3 = theme.panel
 	button.TextColor3 = theme.accent
@@ -264,6 +266,178 @@ local function openArmory()
 	setMouse(true)
 end
 
+local function formatNumber(n: number): string
+	local s = tostring(math.floor(n))
+	local formatted = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (formatted:gsub("^,", ""))
+end
+
+local function progressBar(parent: Instance, theme: any, fraction: number, y: number)
+	local track = Instance.new("Frame")
+	track.Position = UDim2.new(0, 12, 0, y)
+	track.Size = UDim2.new(1, -24, 0, 6)
+	track.BackgroundColor3 = Color3.new(0, 0, 0)
+	track.BackgroundTransparency = 0.5
+	track.BorderSizePixel = 0
+	track.Parent = parent
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
+	fill.BackgroundColor3 = theme.accent
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+end
+
+local function openCareer()
+	close()
+	local faction = localPlayer:GetAttribute("Team")
+	local theme = THEME[if type(faction) == "string" then faction else "Immune"] or THEME.Immune
+	local screen = screenFor(
+		theme,
+		"CAREER · STATS & ACHIEVEMENTS",
+		"Lifetime record. Daily challenges are on the scoreboard (Tab).  [B] close"
+	)
+	switchButton(screen, theme, "◂ CLASSES", function()
+		open()
+	end)
+	setMouse(true)
+
+	local ok, data = pcall(function()
+		return careerRemote:InvokeServer()
+	end)
+	if gui ~= screen then
+		return -- closed while waiting
+	end
+	if not ok or type(data) ~= "table" then
+		if status then
+			status.Text = "Career data unavailable (profile still loading?)"
+		end
+		return
+	end
+	local stats = data.stats or {}
+	local counters = data.counters or {}
+	local unlocked = data.achievements or {}
+
+	-- Left column: lifetime stats + top weapons.
+	local left = Instance.new("ScrollingFrame")
+	left.AnchorPoint = Vector2.new(0.5, 0)
+	left.Position = UDim2.new(0.5, -250, 0.12, 80)
+	left.Size = UDim2.new(0, 440, 0.7, -80)
+	left.BackgroundColor3 = theme.panel
+	left.BackgroundTransparency = 0.1
+	left.BorderSizePixel = 0
+	left.ScrollBarThickness = 6
+	left.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	left.CanvasSize = UDim2.new()
+	left.Parent = screen
+	local kills = stats.Kills or 0
+	local deaths = stats.Deaths or 0
+	local wins = stats.Wins or 0
+	local matches = stats.Matches or 0
+	local rows = {
+		{ "Level", formatNumber(stats.Level or 1) },
+		{ "Eliminations", formatNumber(kills) },
+		{ "Deaths", formatNumber(deaths) },
+		{ "K/D", string.format("%.2f", kills / math.max(1, deaths)) },
+		{ "Assists", formatNumber(stats.Assists or 0) },
+		{ "Headshot eliminations", formatNumber(counters.Headshots or 0) },
+		{ "Damage dealt", formatNumber(counters.DamageDealt or 0) },
+		{ "Ultimates used", formatNumber(counters.UltimatesUsed or 0) },
+		{ "Matches", formatNumber(matches) },
+		{ "Wins", `{formatNumber(wins)} ({math.floor(wins / math.max(1, matches) * 100 + 0.5)}%)` },
+		{ "Objectives", formatNumber(stats.ObjectivesCaptured or 0) },
+	}
+	local y = 8
+	textLabel(left, "LIFETIME", 16, theme.accent, y, 20, true)
+	y += 26
+	for _, row in rows do
+		textLabel(left, row[1], 14, theme.text, y, 18)
+		local value = textLabel(left, row[2], 14, theme.text, y, 18, true)
+		value.TextXAlignment = Enum.TextXAlignment.Right
+		y += 22
+	end
+	y += 10
+	textLabel(left, "TOP WEAPONS", 16, theme.accent, y, 20, true)
+	y += 26
+	local weapons = {}
+	for id, s in data.weapons or {} do
+		if type(s) == "table" and type(s.K) == "number" and s.K > 0 then
+			table.insert(weapons, { id = id, k = s.K, h = if type(s.H) == "number" then s.H else 0 })
+		end
+	end
+	table.sort(weapons, function(a, b)
+		return a.k > b.k
+	end)
+	if #weapons == 0 then
+		textLabel(left, "No eliminations yet.", 14, theme.text, y, 18)
+		y += 22
+	end
+	for i = 1, math.min(8, #weapons) do
+		local w = weapons[i]
+		local def = WeaponRegistry.get(w.id)
+		textLabel(left, if def then def.displayName else w.id, 14, theme.text, y, 18)
+		local value = textLabel(
+			left,
+			`{formatNumber(w.k)} K · {math.floor(w.h / math.max(1, w.k) * 100 + 0.5)}% HS`,
+			14,
+			theme.text,
+			y,
+			18,
+			true
+		)
+		value.TextXAlignment = Enum.TextXAlignment.Right
+		y += 22
+	end
+
+	-- Right column: achievements.
+	local right = Instance.new("ScrollingFrame")
+	right.AnchorPoint = Vector2.new(0.5, 0)
+	right.Position = UDim2.new(0.5, 230, 0.12, 80)
+	right.Size = UDim2.new(0, 500, 0.7, -80)
+	right.BackgroundTransparency = 1
+	right.BorderSizePixel = 0
+	right.ScrollBarThickness = 6
+	right.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	right.CanvasSize = UDim2.new()
+	right.Parent = screen
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = right
+	local done = 0
+	for index, a in Achievements.List do
+		local value = counters[a.Counter] or 0
+		local isDone = unlocked[a.Id] ~= nil
+		if isDone then
+			done += 1
+		end
+		local card = Instance.new("Frame")
+		card.LayoutOrder = if isDone then index + 1000 else index
+		card.Size = UDim2.new(1, -12, 0, 58)
+		card.BackgroundColor3 = theme.panel
+		card.BackgroundTransparency = if isDone then 0.35 else 0.1
+		card.Parent = right
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 8)
+		corner.Parent = card
+		textLabel(card, `{if isDone then "✓ " else ""}{string.upper(a.Name)}`, 14, theme.accent, 6, 18, true)
+		local xp = textLabel(card, `+{a.Xp} XP`, 12, theme.text, 6, 18, true)
+		xp.TextXAlignment = Enum.TextXAlignment.Right
+		textLabel(
+			card,
+			`{a.Description} · {formatNumber(math.min(value, a.Target))}/{formatNumber(a.Target)}`,
+			12,
+			theme.text,
+			24,
+			16
+		)
+		progressBar(card, theme, if isDone then 1 else value / a.Target, 44)
+	end
+	if status then
+		status.Text =
+			`{done}/{#Achievements.List} achievements · Daily challenges are on the scoreboard (Tab).  [B] close`
+	end
+end
+
 function open()
 	close()
 	local faction = localPlayer:GetAttribute("Team")
@@ -344,13 +518,15 @@ function open()
 			end
 		end)
 	end
-	switchButton(screen, theme, "ARMORY ▸", openArmory)
+	switchButton(screen, theme, "ARMORY ▸", openArmory, -130)
+	switchButton(screen, theme, "CAREER ▸", openCareer, 130)
 	setMouse(true)
 end
 
 function LoadoutMenuController:Start()
 	requestRemote = Remotes.func(Remotes.Names.RequestLoadout)
 	skinRemote = Remotes.func(Remotes.Names.RequestWeaponSkin)
+	careerRemote = Remotes.func(Remotes.Names.GetCareer)
 	ContextActionService:BindAction("CW_LoadoutMenu", function(_, state)
 		if state == Enum.UserInputState.Begin then
 			if gui then

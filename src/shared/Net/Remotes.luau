@@ -47,6 +47,7 @@ Remotes.Names = {
 	AbilityUse = "AbilityUse", -- C->S: (abilityId)
 	RequestLoadout = "RequestLoadout", -- RemoteFunction C->S: (className) -> (ok, message)
 	RequestWeaponSkin = "RequestWeaponSkin", -- RemoteFunction C->S: (weaponId, skinId) -> (ok, message)
+	GetCareer = "GetCareer", -- RemoteFunction C->S: () -> career snapshot (own stats, counters, achievements, weapon stats)
 	UltimateUse = "UltimateUse", -- C->S: () request to fire the faction ultimate; S->all: (ultId, position, user)
 }
 
@@ -58,6 +59,7 @@ Remotes.Kinds = {
 	RequestStrain = "RemoteFunction",
 	RequestLoadout = "RemoteFunction",
 	RequestWeaponSkin = "RemoteFunction",
+	GetCareer = "RemoteFunction",
 } :: { [string]: string }
 
 local function getFolder(): Folder

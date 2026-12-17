@@ -55,6 +55,8 @@ type Profile = {
 	StrainPathogen: string,
 	WeaponSkins: { [string]: string }, -- weapons thread (ArmoryService): weaponId -> skin id
 	WeaponStats: { [string]: any }, -- weapons thread (ArmoryService): weaponId -> { K, H }
+	Counters: { [string]: number }, -- weapons thread (AchievementService): combat counters
+	Achievements: { [string]: boolean }, -- weapons thread (AchievementService): unlocked ids
 	Settings: { [string]: any }, -- SettingsConfig id -> value (sanitized)
 	Challenges: { Day: number, Progress: { [string]: number }, Done: { [string]: boolean } }, -- daily (ChallengeConfig)
 }
@@ -80,6 +82,8 @@ local function defaultProfile(): Profile
 		StrainPathogen = "Default",
 		WeaponSkins = {},
 		WeaponStats = {},
+		Counters = {},
+		Achievements = {},
 		Settings = {},
 		Challenges = { Day = 0, Progress = {}, Done = {} },
 	}

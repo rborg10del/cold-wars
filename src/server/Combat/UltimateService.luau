@@ -127,6 +127,10 @@ local function onUse(player: Player)
 	end
 	player:SetAttribute("UltCharge", 0)
 	remote:FireAllClients(ult.id, root.Position, character)
+	local okAch, AchievementService = pcall(Loader.get, "AchievementService")
+	if okAch and AchievementService then
+		AchievementService:Bump(player, "UltimatesUsed")
+	end
 	if ult.id == "CytokineStorm" then
 		cytokineStorm(player, character, ult)
 	else
