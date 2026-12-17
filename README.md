@@ -1,5 +1,7 @@
 # COLD WARS
 
+> **New to Roblox development? Read [docs/START_HERE.md](docs/START_HERE.md) first.** It walks you from installing Studio to pressing Play, step by step.
+
 A Roblox multiplayer shooter set inside the human body: the **Immune System** (white blood cells) versus the **Pathogens** (viruses and bacteria), fought across a multi-stage invasion (Skin → Nose → Final Organ).
 
 All game code lives in this repository as Luau files and is synced into Roblox Studio with **Rojo**. You do not copy-paste scripts into Studio by hand.
@@ -38,7 +40,8 @@ Delete the default `Baseplate` part and `SpawnLocation` if they exist; the game 
 | WASD | Move (momentum based) |
 | Shift (hold) | Sprint |
 | C / Ctrl | Crouch (tap) · Slide (while sprinting) |
-| Z | Prone (toggle) |
+| Z | Prone (toggle) · Dive (while sprinting) |
+| Walk into a vine | Climb (Space jumps off, C lets go) |
 | Space | Jump · Mantle/vault when facing a ledge |
 | Q / E | Lean left / right (hold) |
 | V | Toggle first/third person (debug) |
@@ -51,7 +54,7 @@ On phones/tablets, on-screen buttons appear on the right: **RUN** (sprint toggle
 
 ## How a match flows
 
-1. **Lobby** on the Proving Grounds (movement test course). With 1+ players a 15 s countdown starts (`GameConfig.MinPlayersToStart` / `LobbyTime`). Press **M** to switch sides.
+1. **Lobby** in The Artery (the movement training course inside a giant blood vessel). With 1+ players a 15 s countdown starts (`GameConfig.MinPlayersToStart` / `LobbyTime`). Press **M** to switch sides.
 2. **Stage 1 — The Skin**. Pathogens attack, Immune defends. Capture **A (Hair Follicle)**, then destroy **B (Basement Membrane Node)** by standing in its zone or shooting it.
 3. **Stage 2 — The Nose** and **Stage 3 — The Brain** run the same way. If the timer runs out, the Immune System wins. Other matches rotate through Domination, Elimination and Survival.
 

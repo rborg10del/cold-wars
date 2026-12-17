@@ -7,13 +7,13 @@ Everything in COLD WARS was written without access to Roblox Studio, so the firs
 1. Follow the README setup (Rokit → `rokit install` → `rojo plugin install`).
 2. In Studio: Home → Game Settings → Avatar → set **Avatar Type to R15** (required). The Rojo project also sets `StarterPlayer.GameSettingsAvatar = R15`, so a place made with `rojo build` already has it; check it anyway when syncing into a Baseplate.
 3. `rojo serve` in the project folder, open a **Baseplate** in Studio, Plugins → Rojo → **Connect**.
-4. Press **Play**. Open View → **Output**. You should see `[ColdWars] server started`, `[ColdWars] client started` and `loaded map Proving Grounds`. Any red error names the file and line; paste it to Claude.
+4. Press **Play**. Open View → **Output**. You should see `[ColdWars] server started`, `[ColdWars] client started` and `loaded map The Artery`. Any red error names the file and line; paste it to Claude.
 
 **F4** opens a debug panel in Studio: skip the current phase, choose the next mode, spawn enemy/ally bots, +1000 XP, respawn, progress challenges.
 
 `GameConfig.StudioQuickTest` is on, so in Studio the lobby is 5 s, captures take 8 s and cores have 800 HP. Turn it off to test real pacing.
 
-## 2. Movement (Proving Grounds)
+## 2. Movement (The Artery lobby course)
 
 | Try | Expected | If it feels wrong, tune (in `src/shared/Config/MovementConfig.luau`) |
 |---|---|---|
@@ -28,6 +28,9 @@ Everything in COLD WARS was written without access to Roblox Studio, so the firs
 | Q / E behind cover | Camera peeks sideways and tilts | `LeanOffset`, `LeanAngle` |
 | Jump off the ramp deck | Camera dips on landing; big falls slow you briefly | `CameraConfig.LandKick*`, `LandingHardFall` |
 | Mouse look | Same sensitivity as normal Roblox | `MOUSE_BASE` in `CameraController.luau` |
+| Sprint then Z | Dive forward ~10 studs, land prone, short recovery | `DiveSpeed`, `DiveUpSpeed`, `DiveRecoverTime`, `DiveCooldown` |
+| Walk into the vine on the climb tower | Climb up/down/sideways, mantle over the top, Space jumps off, C lets go | `ClimbSpeed`, `ClimbDownSpeed`, `ClimbStandOff`, `ClimbJumpBack/Up` |
+| Win a stage (F4 → skip) | Tissue-tunnel breach, white flash, then a flyover into the next stage (skip with any key) | `CinematicConfig` |
 | V | Over-the-shoulder view to inspect your own body/poses | `CameraConfig.ThirdPerson*` |
 
 **Known risks to check first**

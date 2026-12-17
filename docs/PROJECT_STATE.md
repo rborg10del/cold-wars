@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (foundation thread, artery lobby, dive/climb, stage cinematics)
+Last updated: 2026-12-17 (foundation thread, climb replication, START_HERE guide)
 
 ## Implemented systems
 | System | Status | Files |
