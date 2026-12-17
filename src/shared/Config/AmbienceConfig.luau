@@ -1,0 +1,144 @@
+--!strict
+--[[
+	AmbienceConfig (ModuleScript, ReplicatedStorage.Shared.Config.AmbienceConfig)
+
+	Per-map atmosphere layered on top of each map's own Lighting/Atmosphere/
+	Bloom/ColorCorrection (set by the map module through MapService):
+	- Motes: floating particles in a box that follows the camera (client).
+	- Heartbeat: the host's pulse. A lub-dub envelope drives a light brightness /
+	  tint pulse (client) and every part tagged Pulse with PulseSync = true.
+	  In Survival the BPM climbs as HostVitality drops.
+	- Veins: glowing blood vessels laid on walkable surfaces when the map loads
+	  (server, MapService → MapKit.surfaceVeins). Decorative only: CanCollide,
+	  CanQuery and CanTouch are false.
+	Keys are map module names (MapService:Load name).
+]]
+
+export type MapAmbience = {
+	MoteColor: Color3,
+	MoteRate: number, -- particles/s inside the camera box
+	MoteSize: number,
+	MoteSpeed: number,
+	MoteLightEmission: number,
+	MoteTransparency: number,
+	Bpm: number,
+	PulseBrightness: number, -- ColorCorrection brightness added at the peak of a beat
+	PulseTint: Color3, -- tint at the peak of a beat (lerped from white)
+	PulseTintAmount: number,
+	VeinColor: Color3,
+	VeinCount: number, -- vessels laid on the map (each is several segments)
+	VeinRayTop: number?, -- Y the downward vein rays start from (below any roof); default: above the map
+}
+
+local AmbienceConfig = {}
+
+AmbienceConfig.Default = {
+	MoteColor = Color3.fromRGB(255, 235, 230),
+	MoteRate = 6,
+	MoteSize = 0.25,
+	MoteSpeed = 0.6,
+	MoteLightEmission = 0.2,
+	MoteTransparency = 0.55,
+	Bpm = 64,
+	PulseBrightness = 0.015,
+	PulseTint = Color3.fromRGB(255, 225, 225),
+	PulseTintAmount = 0.2,
+	VeinColor = Color3.fromRGB(170, 40, 50),
+	VeinCount = 0,
+} :: MapAmbience
+
+AmbienceConfig.Maps = {
+	ProvingGrounds = {
+		MoteColor = Color3.fromRGB(230, 240, 255),
+		MoteRate = 4,
+		MoteSize = 0.2,
+		MoteSpeed = 0.5,
+		MoteLightEmission = 0.1,
+		MoteTransparency = 0.6,
+		Bpm = 60,
+		PulseBrightness = 0,
+		PulseTint = Color3.new(1, 1, 1),
+		PulseTintAmount = 0,
+		VeinColor = Color3.fromRGB(170, 40, 50),
+		VeinCount = 0,
+	},
+	SkinStage = {
+		-- Warm, sunlit dermis: drifting dead-skin flakes, slow heartbeat, red capillaries.
+		MoteColor = Color3.fromRGB(255, 225, 205),
+		MoteRate = 14,
+		MoteSize = 0.35,
+		MoteSpeed = 0.8,
+		MoteLightEmission = 0.25,
+		MoteTransparency = 0.45,
+		Bpm = 66,
+		PulseBrightness = 0.02,
+		PulseTint = Color3.fromRGB(255, 210, 205),
+		PulseTintAmount = 0.25,
+		VeinColor = Color3.fromRGB(200, 45, 60),
+		VeinCount = 70,
+	},
+	NoseStage = {
+		-- Humid mucosa: dense pale-green spores and droplets, faster pulse.
+		MoteColor = Color3.fromRGB(215, 240, 200),
+		MoteRate = 26,
+		MoteSize = 0.3,
+		MoteSpeed = 1.6,
+		MoteLightEmission = 0.35,
+		MoteTransparency = 0.4,
+		Bpm = 72,
+		PulseBrightness = 0.025,
+		PulseTint = Color3.fromRGB(255, 200, 200),
+		PulseTintAmount = 0.3,
+		VeinColor = Color3.fromRGB(190, 35, 70),
+		VeinCount = 60,
+		VeinRayTop = 140, -- cavern roof is at 160
+	},
+	BrainStage = {
+		-- Neural tissue: glowing violet/cyan sparks, strong heartbeat glow.
+		MoteColor = Color3.fromRGB(190, 170, 255),
+		MoteRate = 20,
+		MoteSize = 0.22,
+		MoteSpeed = 1.1,
+		MoteLightEmission = 0.9,
+		MoteTransparency = 0.3,
+		Bpm = 78,
+		PulseBrightness = 0.035,
+		PulseTint = Color3.fromRGB(230, 200, 255),
+		PulseTintAmount = 0.35,
+		VeinColor = Color3.fromRGB(150, 60, 220),
+		VeinCount = 60,
+	},
+} :: { [string]: MapAmbience }
+
+-- Camera mote box (studs) and how high above the camera it is centered.
+AmbienceConfig.MoteBox = Vector3.new(70, 36, 70)
+AmbienceConfig.MoteLifetime = NumberRange.new(5, 9)
+
+-- Survival: heart rate rises as HostVitality falls (linear from Bpm at full to this at 0).
+AmbienceConfig.CriticalBpm = 150
+AmbienceConfig.CriticalTint = Color3.fromRGB(255, 120, 120)
+
+-- Veins: segment length range, segments per vessel, thickness, max slope (normal.Y).
+AmbienceConfig.Vein = {
+	SegmentLength = NumberRange.new(4, 9),
+	Segments = 6,
+	Thickness = 0.45,
+	Width = 0.9,
+	MinNormalY = 0.75,
+	MaxStep = 1.5, -- a segment ends if the surface height jumps more than this
+	PulseScale = 0.18,
+}
+
+function AmbienceConfig.get(mapName: string?): MapAmbience
+	return (mapName and AmbienceConfig.Maps[mapName]) or AmbienceConfig.Default
+end
+
+-- Lub-dub envelope for a beat phase in [0, 1): sharp "lub" then softer "dub".
+function AmbienceConfig.beat(x: number): number
+	local lub = if x < 0.04 then x / 0.04 elseif x < 0.18 then 1 - (x - 0.04) / 0.14 else 0
+	local d = math.abs(x - 0.34)
+	local dub = if d < 0.1 then (1 - d / 0.1) * 0.6 else 0
+	return math.max(lub, dub)
+end
+
+return AmbienceConfig

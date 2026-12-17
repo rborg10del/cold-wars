@@ -70,6 +70,6 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 ## Phase 8 — First-run hardening and polish
 - [x] [F] Integration audit: require paths vs Rojo tree, remotes created at server start, Init yields, deprecated APIs, CharacterAdded races
 - [x] [F] Procedural locomotion: stance + gait layers on all bodies (players, bots, decoys); stock Animate removed so the default walk never shows
-- [ ] [F] Map visual polish: per-stage Lighting/Atmosphere/Bloom/ColorCorrection, more pulsating tissue, floating particles
+- [x] [F] Map visual polish: per-map ambience (camera motes, heartbeat light pulse, heartbeat veins); stage Lighting/Atmosphere/Bloom/ColorCorrection already per map
 - [ ] [F] Performance pass: part counts, CanQuery/CanTouch/CastShadow on decoration, client loop budgets
 - [x] [W] First-person viewmodel blending for sprint, slide, landing (weapons thread owns the viewmodel)

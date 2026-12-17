@@ -21,9 +21,11 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AmbienceConfig = require(ReplicatedStorage.Shared.Config.AmbienceConfig)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 
 local Maps = script.Parent.Parent:WaitForChild("Maps")
+local MapKit = require(Maps.MapKit)
 
 local MapService = {
 	Priority = 5,
@@ -66,6 +68,31 @@ local function applyLighting(overrides: { [string]: any }?)
 	end
 end
 
+-- Glowing heartbeat veins on walkable surfaces (AmbienceConfig), decorative only.
+local function addVeins(mapName: string)
+	local ambience = AmbienceConfig.get(mapName)
+	if ambience.VeinCount <= 0 then
+		return
+	end
+	local veins = Instance.new("Folder")
+	veins.Name = "Veins"
+	veins.Parent = mapFolder
+	-- Bounds of the walkable geometry (colliding parts).
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, d in mapFolder:GetDescendants() do
+		if d:IsA("BasePart") and d.CanCollide then
+			lo = lo:Min(d.Position)
+			hi = hi:Max(d.Position)
+		end
+	end
+	if lo.X > hi.X then
+		return
+	end
+	local center = (lo + hi) / 2
+	local half = (hi - lo) * Vector3.new(0.45, 0.5, 0.45)
+	MapKit.surfaceVeins(veins, mapFolder, center, half, ambience.VeinCount, ambience.VeinColor, AmbienceConfig.Vein, #mapName * 97, ambience.VeinRayTop)
+end
+
 function MapService:Load(mapName: string)
 	local module = Maps:FindFirstChild(mapName)
 	assert(module and module:IsA("ModuleScript"), `[MapService] unknown map '{mapName}'`)
@@ -74,6 +101,8 @@ function MapService:Load(mapName: string)
 	mapFolder:ClearAllChildren()
 	local data = map.build(mapFolder)
 	applyLighting(data.Lighting)
+	addVeins(mapName)
+	mapFolder:SetAttribute("MapName", mapName)
 
 	currentName = mapName
 	currentData = data

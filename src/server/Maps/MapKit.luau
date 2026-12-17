@@ -156,4 +156,82 @@ function MapKit.light(part: BasePart, color: Color3, range: number, brightness: 
 	return light
 end
 
+-- Lays `count` glowing vessels across walkable surfaces inside the box
+-- (center, half extents) by raycasting down onto the map. Decorative only:
+-- no collision, query or touch. Each segment is tagged Pulse with PulseSync so
+-- it throbs with the host's heartbeat (client EnvironmentController).
+-- `tuning` is AmbienceConfig.Vein. `rayTop` keeps rays under a roof.
+function MapKit.surfaceVeins(
+	parent: Instance,
+	mapRoot: Instance,
+	center: Vector3,
+	half: Vector3,
+	count: number,
+	color: Color3,
+	tuning: any,
+	seed: number,
+	rayTop: number?
+)
+	local CollectionService = game:GetService("CollectionService")
+	local rng = Random.new(seed)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { mapRoot }
+	local top = rayTop or (center.Y + half.Y + 60)
+	local depth = top - (center.Y - half.Y) + 20
+
+	local function probe(x: number, z: number): RaycastResult?
+		local hit = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, -depth, 0), params)
+		if hit and hit.Normal.Y >= tuning.MinNormalY and hit.Instance.CanCollide then
+			return hit
+		end
+		return nil
+	end
+
+	local placed = 0
+	local attempts = 0
+	while placed < count and attempts < count * 6 do
+		attempts += 1
+		local x = center.X + rng:NextNumber(-half.X, half.X)
+		local z = center.Z + rng:NextNumber(-half.Z, half.Z)
+		local hit = probe(x, z)
+		if hit then
+			placed += 1
+			local point = hit.Position
+			local heading = rng:NextNumber(0, math.pi * 2)
+			local width = tuning.Width * rng:NextNumber(0.6, 1.2)
+			for _ = 1, tuning.Segments do
+				heading += rng:NextNumber(-0.7, 0.7)
+				local length = rng:NextNumber(tuning.SegmentLength.Min, tuning.SegmentLength.Max)
+				local nx = point.X + math.cos(heading) * length
+				local nz = point.Z + math.sin(heading) * length
+				local nextHit = probe(nx, nz)
+				if not nextHit or math.abs(nextHit.Position.Y - point.Y) > tuning.MaxStep then
+					break
+				end
+				local a = point + Vector3.new(0, tuning.Thickness * 0.3, 0)
+				local b = nextHit.Position + Vector3.new(0, tuning.Thickness * 0.3, 0)
+				local segment = MapKit.part(parent, {
+					Name = "Vein",
+					Size = Vector3.new(width, tuning.Thickness, (b - a).Magnitude + width * 0.5),
+					CFrame = CFrame.lookAt((a + b) / 2, b),
+					Color = color,
+					Material = Enum.Material.Neon,
+					Transparency = 0.15,
+					CanCollide = false,
+					CanQuery = false,
+					CanTouch = false,
+					CastShadow = false,
+				})
+				segment:SetAttribute("PulseScale", tuning.PulseScale)
+				segment:SetAttribute("PulseSync", true)
+				CollectionService:AddTag(segment, "Pulse")
+				width *= 0.85
+				point = nextHit.Position
+			end
+		end
+	end
+	return placed
+end
+
 return MapKit

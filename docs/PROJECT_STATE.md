@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (foundation thread, procedural animation)
+Last updated: 2026-12-17 (foundation thread, ambience)
 
 ## Implemented systems
 | System | Status | Files |
@@ -30,7 +30,10 @@ Last updated: 2026-12-17 (foundation thread, procedural animation)
 | Cosmetic strains (level-unlocked detail colors per faction, saved in profile, picker in M menu) | Done | `src/shared/Config/CosmeticsConfig.luau`, ProfileService, CharacterVisuals, HudController |
 | Survival mode: all players Immune vs waves of Pathogen bots marching on the map's core; host vitality drains; cinematic on loss | Done | `src/server/Services/SurvivalService.luau`, MatchService, TeamService.ForcedTeam, HUD |
 | Zones helper: players + combat bots counted in objective/control/survival zones; bots get goals from objectives | Done | `src/server/Match/Zones.luau` |
-| Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only) | Done | `src/client/Controllers/EnvironmentController.luau` |
+| Per-map ambience: camera-following floating motes, host heartbeat (lub-dub light pulse, PulseSync tissue throbs with it, BPM rises as Survival vitality falls), glowing heartbeat veins laid on walkable surfaces at map load | Done | `src/shared/Config/AmbienceConfig.luau`, `src/client/Controllers/AmbienceController.luau`, `MapKit.surfaceVeins`, MapService |
+| Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only, attributes cached) | Done | `src/client/Controllers/AmbienceController.luau` | StarterPlayerScripts.Client.Controllers.AmbienceController | MS (Controller) | Camera motes, heartbeat light pulse, `GetHeartbeat()` | AmbienceConfig |
+| `src/shared/Config/AmbienceConfig.luau` | ReplicatedStorage.Shared.Config.AmbienceConfig | MS | Per-map motes/heartbeat/vein tunables, `beat()` envelope | — |
+| `src/client/Controllers/EnvironmentController.luau` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
@@ -93,6 +96,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 ## Client APIs (for weapons/abilities/UI)
 - `CameraController`: `GetLook()`, `GetLookCFrame()`, `IsFirstPerson()`, `AddRecoil(pitchDeg, yawDeg)` (persistent), `Kick(p, y, r)` (spring), `SetFovOverride(source, fov|nil)`, `SetSensitivityMultiplier(source, m|nil)`, `SetMouseUnlocked(source, bool)`.
 - `MovementController`: `GetState()` → {Stance, IsSprinting, IsSliding, IsAirborne, IsMantling, Speed, Lean}, `SetSpeedMultiplier(source, m|nil)`, `SetSprintBlocked(source, bool)`, `StateChanged` signal.
+- `AmbienceController`: `GetHeartbeat()` → 0..1 lub-dub envelope of the host heartbeat (sync any pulsing VFX/UI to it)
 - Pose ownership: `CharacterPoseController` writes C0 of Root, Waist, Neck, hips, knees, shoulders every frame. Weapon arm poses should use Motor6D.Transform or extend `CharacterPose` rather than also writing C0.
 
 ## Replicated attributes (contract between systems)
@@ -110,7 +114,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
 
 Match state: attributes on `ReplicatedStorage.Match` (Phase, PhaseEndsAt [server time], Mode, ScoreImmune, ScorePathogen, ScoreTarget, Wave, WaveCount, HostVitality, HostVitalityMax, BotsRemaining, StageIndex, StageCount, StageId, StageTitle, StageSubtitle, Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers) and per objective on `ReplicatedStorage.Match.Objectives.<n>` (Id, Name, Kind, Order, Position, Radius, Progress, Contested, Captured, Active, Attackers, Defenders, Health, MaxHealth; Domination points: Kind="Control", Owner, Progress -1..1).
-Map tags/attributes: CollectionService tags `Sway` (SwayAngle, SwaySpeed), `Pulse` (PulseScale, PulseSpeed), `Flow` (FlowDistance, FlowSpeed); floor attribute `SpeedMultiplier`. Never tag colliding parts with Sway/Flow.
+Map tags/attributes: `workspace.Map` attribute `MapName` (current map module, set by MapService:Load). CollectionService tags `Sway` (SwayAngle, SwaySpeed), `Pulse` (PulseScale, PulseSpeed, PulseSync = follow the heartbeat), `Flow` (FlowDistance, FlowSpeed); floor attribute `SpeedMultiplier`. Never tag colliding parts with Sway/Flow.
 Objective cores: the core's visual part has attribute `ObjectiveCore = true`; weapons should call `ObjectiveService:DamageCore(player, amount)` when hitting it.
 
 Character visuals: all parts under `Character.FactionBody` are CanQuery=false; raycast hits land on the real R15 parts (Head = headshot).

@@ -11,7 +11,8 @@
 	           SwaySpeed (Hz, default 0.6). Base = bottom of the part along its Y axis.
 	           (cilia, nasal hairs, dendrites)
 	- "Pulse": parts grow/shrink. Attributes: PulseScale (fraction, default 0.06),
-	           PulseSpeed (Hz, default 0.8). (tissue, glands, cores)
+	           PulseSpeed (Hz, default 0.8), PulseSync (bool: throb with the host
+	           heartbeat from AmbienceController instead of a sine). (tissue, glands, cores, veins)
 	- "Flow":  a part slides back and forth along its LookVector and loops.
 	           Attributes: FlowDistance (studs, default 40), FlowSpeed (studs/s, default 20).
 	           (red blood cells, electrical impulses)
@@ -20,7 +21,10 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Loader = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("Loader"))
 
 local EnvironmentController = {
 	Priority = 60,
@@ -28,7 +32,16 @@ local EnvironmentController = {
 
 local ACTIVE_RADIUS = 450
 
-type Entry = { part: BasePart, base: CFrame, size: Vector3, phase: number }
+type Entry = {
+	part: BasePart,
+	base: CFrame,
+	size: Vector3,
+	phase: number,
+	-- Cached attributes (read once when tagged; maps don't change them at runtime).
+	a: number, -- SwayAngle (rad) / PulseScale / FlowDistance
+	b: number, -- SwaySpeed / PulseSpeed / FlowSpeed
+	sync: boolean, -- Pulse only: follow the host heartbeat (PulseSync)
+}
 
 local entries: { [string]: { [BasePart]: Entry } } = {
 	Sway = {},
@@ -36,15 +49,31 @@ local entries: { [string]: { [BasePart]: Entry } } = {
 	Flow = {},
 }
 
+local function attr(part: BasePart, name: string, default: number): number
+	local value = part:GetAttribute(name)
+	return if type(value) == "number" then value else default
+end
+
 local function track(tag: string, instance: Instance)
 	if not instance:IsA("BasePart") then
 		return
+	end
+	local a, b
+	if tag == "Sway" then
+		a, b = math.rad(attr(instance, "SwayAngle", 8)), attr(instance, "SwaySpeed", 0.6)
+	elseif tag == "Pulse" then
+		a, b = attr(instance, "PulseScale", 0.06), attr(instance, "PulseSpeed", 0.8)
+	else
+		a, b = attr(instance, "FlowDistance", 40), attr(instance, "FlowSpeed", 20)
 	end
 	entries[tag][instance] = {
 		part = instance,
 		base = instance.CFrame,
 		size = instance.Size,
 		phase = math.random() * math.pi * 2,
+		a = a,
+		b = b,
+		sync = instance:GetAttribute("PulseSync") == true,
 	}
 end
 
@@ -52,11 +81,6 @@ local function untrack(tag: string, instance: Instance)
 	if instance:IsA("BasePart") then
 		entries[tag][instance] = nil
 	end
-end
-
-local function attr(part: BasePart, name: string, default: number): number
-	local value = part:GetAttribute(name)
-	return if type(value) == "number" then value else default
 end
 
 local UPDATE_RATE = 30 -- Hz; environmental motion doesn't need every frame
@@ -76,9 +100,11 @@ local function step()
 		return d:Dot(d) < radiusSq
 	end
 
+	local heartbeat = Loader.get("AmbienceController"):GetHeartbeat()
+
 	for part, entry in entries.Sway do
 		if near(entry) then
-			local angle = math.rad(attr(part, "SwayAngle", 8)) * math.sin(t * attr(part, "SwaySpeed", 0.6) * math.pi * 2 + entry.phase)
+			local angle = entry.a * math.sin(t * entry.b * math.pi * 2 + entry.phase)
 			local halfHeight = entry.size.Y / 2
 			-- Rotate around the bottom of the part.
 			local pivot = entry.base * CFrame.new(0, -halfHeight, 0)
@@ -88,7 +114,8 @@ local function step()
 
 	for part, entry in entries.Pulse do
 		if near(entry) then
-			local s = 1 + attr(part, "PulseScale", 0.06) * math.sin(t * attr(part, "PulseSpeed", 0.8) * math.pi * 2 + entry.phase)
+			local wave = if entry.sync then heartbeat * 2 - 0.4 else math.sin(t * entry.b * math.pi * 2 + entry.phase)
+			local s = 1 + entry.a * wave
 			part.Size = entry.size * s
 			part.CFrame = entry.base
 		end
@@ -96,8 +123,8 @@ local function step()
 
 	for part, entry in entries.Flow do
 		if near(entry) then
-			local distance = attr(part, "FlowDistance", 40)
-			local speed = attr(part, "FlowSpeed", 20)
+			local distance = entry.a
+			local speed = entry.b
 			local offset = ((t * speed + entry.phase * distance) % distance) - distance / 2
 			part.CFrame = entry.base * CFrame.new(0, 0, -offset)
 		end
