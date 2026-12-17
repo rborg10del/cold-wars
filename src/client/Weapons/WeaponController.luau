@@ -88,6 +88,8 @@ local burstRemaining = 0
 local adsHeld = false
 local adsAlpha = 0
 local sprintAlpha = 0
+local airFallSpeed = 0 -- deepest fall speed this airtime (viewmodel landing dip)
+local wasAirborne = false
 local bloom = 0
 local equipStart = 0
 local inspectStart: number? = nil
@@ -729,7 +731,18 @@ local function step(dt: number)
 		inspect = inspect,
 		charge = charge,
 		stanceDrop = if state.Stance == "Prone" then 1 elseif state.Stance == "Crouch" then 0.5 else 0,
+		slide = state.IsSliding,
+		verticalSpeed = if root then root.AssemblyLinearVelocity.Y else 0,
 	})
+	-- landing: the deepest fall speed seen while airborne drives the viewmodel dip
+	local verticalSpeed = if root then root.AssemblyLinearVelocity.Y else 0
+	if state.IsAirborne then
+		airFallSpeed = math.max(airFallSpeed, -verticalSpeed)
+	elseif wasAirborne then
+		current.vm:Land(airFallSpeed, adsAlpha)
+		airFallSpeed = 0
+	end
+	wasAirborne = state.IsAirborne
 	mouseDelta = Vector2.zero
 end
 

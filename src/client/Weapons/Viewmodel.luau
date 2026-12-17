@@ -6,7 +6,10 @@
 	frame with layered offsets (no animation assets needed):
 
 		hip/ADS blend      Aim attachment is pulled onto the camera's center line
-		sprint pose        weapon swings down/inward while sprinting or sliding
+		sprint pose        weapon swings down/inward while sprinting, with a heavier run bob
+		slide pose         weapon cants sideways and drops toward the hip while sliding
+		airborne           weapon lifts with upward speed and sinks as you fall
+		landing            spring dip + pitch scaled by fall speed (Viewmodel:Land)
 		bob                speed-scaled figure-eight, reduced while aiming
 		sway               springs that lag behind mouse movement and strafing
 		recoil kick        spring pushing the weapon back and up per shot
@@ -42,11 +45,16 @@ export type Params = {
 	inspect: number?, -- 0..1 progress
 	charge: number, -- 0..1
 	stanceDrop: number, -- crouch/prone lowers the weapon a touch
+	slide: boolean?, -- sliding
+	verticalSpeed: number?, -- root Y velocity (studs/s) while airborne
 }
 
 local HIP_OFFSET = CFrame.new(0.62, -0.62, -1.15)
 local SPRINT_OFFSET = CFrame.new(-0.15, -0.25, 0.15) * CFrame.Angles(math.rad(-22), math.rad(38), math.rad(18))
+local SLIDE_OFFSET = CFrame.new(-0.1, -0.18, 0.1) * CFrame.Angles(math.rad(-6), math.rad(8), math.rad(-32))
 local ADS_DISTANCE = 1.05
+-- How quickly the slide / airborne layers blend in and out (per second, exponential).
+local BLEND_RATE = 10
 
 local function setupParts(model: Model)
 	for _, d in model:GetDescendants() do
@@ -100,6 +108,9 @@ function Viewmodel.new(def: WeaponDef, faction: string, skinId: string?)
 		adsOffset = CFrame.new(Vector3.new(0, 0, -ADS_DISTANCE) - aimLocal),
 		kick = Spring.new(220, 22), -- X: pitch, Y: yaw, Z: push back
 		sway = Spring.new(120, 16),
+		land = Spring.new(160, 14), -- X: pitch, Y: drop
+		slideAlpha = 0,
+		airAlpha = 0,
 		bobTime = 0,
 		visible = true,
 		lastCFrame = CFrame.identity,
@@ -113,6 +124,14 @@ export type Viewmodel = typeof(Viewmodel.new(...))
 function Viewmodel.Kick(self: Viewmodel, amount: number, ads: number)
 	local scale = 1 - ads * 0.5
 	self.kick:Impulse(Vector3.new(amount * 40 * scale, (math.random() - 0.5) * amount * 14, amount * 30 * scale))
+end
+
+-- Landing impact. fallSpeed in studs/s (positive); small hops do nothing.
+function Viewmodel.Land(self: Viewmodel, fallSpeed: number, ads: number)
+	local strength = math.clamp((fallSpeed - 18) / 60, 0, 1) * (1 - ads * 0.6)
+	if strength > 0 then
+		self.land:Impulse(Vector3.new(-strength * 30, -strength * 9, 0))
+	end
 end
 
 function Viewmodel.SetVisible(self: Viewmodel, visible: boolean)
@@ -148,23 +167,41 @@ function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params
 	) * (1 - p.ads * 0.8)
 	local sway = self.sway:Update(dt)
 	local kick = self.kick:Update(dt)
+	local land = self.land:Update(dt)
+	local blend = 1 - math.exp(-BLEND_RATE * dt)
+	self.slideAlpha += ((if p.slide then 1 else 0) - self.slideAlpha) * blend
+	local airTarget = if p.grounded then 0 else math.clamp((p.verticalSpeed or 0) / 40, -1, 1)
+	self.airAlpha += (airTarget - self.airAlpha) * blend
 
 	-- bob
 	local bobAmount = if p.grounded then p.speed else 0
 	self.bobTime += dt * (6 + p.speed * 6)
-	local bobScale = bobAmount * (1 - p.ads * 0.85) * (1 + p.sprint * 0.8)
+	local bobScale = bobAmount * (1 - p.ads * 0.85) * (1 + p.sprint * 0.8) * (1 - self.slideAlpha)
+	local run = p.sprint * (1 - p.ads)
 	local bob = CFrame.new(
 		math.sin(self.bobTime) * 0.04 * bobScale,
 		-math.abs(math.cos(self.bobTime)) * 0.035 * bobScale,
 		0
-	) * CFrame.Angles(0, 0, math.sin(self.bobTime) * 0.03 * bobScale)
+	) * CFrame.Angles(
+		math.cos(self.bobTime * 2) * 0.02 * run * bobScale, -- sprint: weapon nods with each step
+		math.sin(self.bobTime) * 0.04 * run * bobScale,
+		math.sin(self.bobTime) * 0.03 * bobScale
+	)
 
 	local base = HIP_OFFSET:Lerp(self.adsOffset, p.ads)
 	local cf = base
 	if p.sprint > 0 then
-		cf = cf * CFrame.new():Lerp(SPRINT_OFFSET, p.sprint * (1 - p.ads))
+		cf = cf * CFrame.new():Lerp(SPRINT_OFFSET, p.sprint * (1 - p.ads) * (1 - self.slideAlpha))
 	end
 	cf = CFrame.new(0, -p.stanceDrop * 0.06 * (1 - p.ads), 0) * cf
+	if self.slideAlpha > 0.001 then
+		cf = cf * CFrame.new():Lerp(SLIDE_OFFSET, self.slideAlpha * (1 - p.ads * 0.7))
+	end
+	-- airborne: rising lifts the weapon and tips the muzzle down; falling lets it float up
+	local air = self.airAlpha * (1 - p.ads * 0.7)
+	cf = CFrame.new(0, air * 0.06, 0) * CFrame.Angles(math.rad(-air * 6), 0, 0) * cf
+	-- landing dip
+	cf = CFrame.new(0, land.Y * 0.01, 0) * CFrame.Angles(math.rad(land.X * 0.2), 0, 0) * cf
 
 	-- reload: dip down, roll the weapon to expose the magazine, come back
 	if p.reload then

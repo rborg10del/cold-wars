@@ -72,4 +72,4 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Procedural locomotion: stance + gait layers on all bodies (players, bots, decoys); stock Animate removed so the default walk never shows
 - [ ] [F] Map visual polish: per-stage Lighting/Atmosphere/Bloom/ColorCorrection, more pulsating tissue, floating particles
 - [ ] [F] Performance pass: part counts, CanQuery/CanTouch/CastShadow on decoration, client loop budgets
-- [ ] [W] First-person viewmodel blending for sprint, slide, landing (weapons thread owns the viewmodel)
+- [x] [W] First-person viewmodel blending for sprint, slide, landing (weapons thread owns the viewmodel)
