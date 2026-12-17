@@ -33,6 +33,20 @@ Everything in COLD WARS was written without access to Roblox Studio, so the firs
 - **Crouch/prone/slide poses look broken** (legs through the floor, body twisted): angles are in `STANCE_POSES` in `src/shared/Movement/CharacterPose.luau`.
 - **Stuck after mantling**: report what wall height; `updateMantle` in `MovementController.luau`.
 
+## 2b. Animation, atmosphere, settings
+
+| Try | Expected | If wrong, tune |
+|---|---|---|
+| Walk/run/sprint in third person (V) | Legs stride with ground speed, arms swing (or bob when holding a weapon), torso leans forward at sprint. **No default Roblox walk ever plays.** | `AnimationConfig.Procedural` (`HipSwing`, `KneeBend`, `StrideLength`, `SprintLean`) |
+| Legs swing backwards / knees bend forward | Joint sign is flipped | Negate the hip or knee angle in `CharacterPose.gait` |
+| Jump and fall off the ramp deck | Legs tuck while rising, reach down when falling, squat on landing | `AirTuck*`, `LandSquatDepth`, `LandFullSpeed` |
+| Crouch-walk, prone crawl | Shorter stride; crawl alternates arms and legs | `CrouchStrideScale`, `CrawlSwing` |
+| Bots (Studio adds some) | Same gait as players | — |
+| Look around a stage | Floating particles near you, light pulses gently with a heartbeat, glowing veins on the ground throb with it | `AmbienceConfig.Maps.<Map>` |
+| P key | Settings panel: sensitivity, ADS sensitivity, FOV, camera bob, particles, heartbeat pulse. Values persist after rejoining (needs Studio API access on) | `SettingsConfig` |
+| Studio → Test → Device emulator (phone) | RUN, DUCK, PRONE and ◀ ▶ buttons on the right, plus the weapon buttons | `TouchConfig.Slots` |
+| Title screen | Off in Studio. Set `GameConfig.TitleScreen.InStudio = true` to see it | `GameConfig.TitleScreen` |
+
 ## 3. Teams and bodies
 
 Test tab → Clients and Servers → **2 players**. One should be a white blood cell (translucent white blob, purple nucleus, blue visor), the other a green spiked virus. Press **M** in the lobby to switch sides. Other players should visibly crouch, lean and look up/down.
