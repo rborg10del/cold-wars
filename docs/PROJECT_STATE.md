@@ -19,6 +19,7 @@ Last updated: 2026-12-17 (foundation thread)
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
@@ -38,11 +39,13 @@ Last updated: 2026-12-17 (foundation thread)
 | Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core) | Done | `src/server/Maps/SkinStage.luau` |
 | Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` |
 | Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` |
 | Weapon hold/aim arm pose layer (reads EquippedWeapon / Aiming attributes) | Done | CharacterPose, CharacterPoseController, MovementService |
@@ -51,11 +54,13 @@ Last updated: 2026-12-17 (foundation thread)
 | Player profiles (DataStore): XP, level, lifetime stats; XP for kills/assists/objectives/stage/match; XP toast | Done | `src/server/Services/ProfileService.luau`, `src/shared/Config/ProgressionConfig.luau`, HudController |
 | Ammo resupply stations in every map (weapons ResupplyService hook) | Done | `MapKit.resupply` |
 | Game modes rotating per match: Invasion (3 stages), Domination (3 control points, score race), Elimination (kill race) on a random stage map | Done | MatchService, `src/server/Services/DominationService.luau`, map `ArenaSpawns` / `ControlPoints`, HUD |
+| Cosmetic strains (level-unlocked detail colors per faction, saved in profile, picker in M menu) | Done | `src/shared/Config/CosmeticsConfig.luau`, ProfileService, CharacterVisuals, HudController |
 | Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only) | Done | `src/client/Controllers/EnvironmentController.luau` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
@@ -94,6 +99,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
@@ -111,6 +117,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 |---|---|---|---|---|
 | StanceChanged | RemoteEvent | C→S, S→C | stance: string (S→C = correction) | MovementService (rate limit, slide speed) |
 | LookUpdate | UnreliableRemoteEvent | C→S | pitch: number, lean: number | MovementService (clamp, quantize, throttle) |
+| RequestStrain | RemoteFunction | C→S | team, strainId → (ok, message) | ProfileService (level check) |
 | RequestTeam | RemoteFunction | C→S | team: string → (ok, team) | TeamService (balance, 1/s limit) |
 | MatchState | RemoteEvent | S→C | state table | — |
 | Notify | RemoteEvent | S→C | kind, payload: StageStart {Index,Count,Title,Subtitle}, ObjectiveCaptured {Index,Name,Kind}, StageWon {Index,Title}, MatchEnd {Winner,Reason,Cinematic}, XP {Amount,Reason,Level,LeveledUp} (to one player) | — |
@@ -130,6 +137,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Character | LookPitch | number | MovementService | radians, + up |
 | Character | SpawnProtected | bool | CharacterService | Combat must ignore damage while true |
 | Player | Level, XP, XPToNext | number | ProfileService | Progression (UI) |
+| Player | StrainImmune, StrainPathogen | string | ProfileService | Selected cosmetic strain per faction |
 | Humanoid | BaseHipHeight | number | CharacterService | HipHeight before stance offsets |
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
 

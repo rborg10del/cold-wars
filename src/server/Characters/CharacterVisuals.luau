@@ -18,6 +18,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TeamConfig = require(ReplicatedStorage.Shared.Config.TeamConfig)
+local CosmeticsConfig = require(ReplicatedStorage.Shared.Config.CosmeticsConfig)
 
 local CharacterVisuals = {}
 
@@ -229,10 +230,17 @@ local function buildPathogen(model: Model, torso: BasePart, def: TeamConfig.Team
 	)
 end
 
-function CharacterVisuals.apply(character: Model, team: string)
-	local def = TeamConfig.Teams[team]
-	if not def then
+function CharacterVisuals.apply(character: Model, team: string, strainId: string?)
+	local baseDef = TeamConfig.Teams[team]
+	if not baseDef then
 		return
+	end
+	-- Cosmetic strain overrides only the detail colors.
+	local def = table.clone(baseDef)
+	local strain = CosmeticsConfig.find(team, strainId or "Default")
+	if strain then
+		def.Secondary = strain.Secondary
+		def.Accent = strain.Accent
 	end
 	local torso = character:FindFirstChild("UpperTorso") :: BasePart?
 	if not torso then

@@ -28,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local ProgressionConfig = require(Shared.Config.ProgressionConfig)
+local CosmeticsConfig = require(Shared.Config.CosmeticsConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local Remotes = require(Shared.Net.Remotes)
 local Loader = require(Shared.Util.Loader)
@@ -47,6 +48,8 @@ type Profile = {
 	Losses: number,
 	Matches: number,
 	ObjectivesCaptured: number,
+	StrainImmune: string,
+	StrainPathogen: string,
 }
 
 local profiles: { [Player]: Profile } = {}
@@ -66,6 +69,8 @@ local function defaultProfile(): Profile
 		Losses = 0,
 		Matches = 0,
 		ObjectivesCaptured = 0,
+		StrainImmune = "Default",
+		StrainPathogen = "Default",
 	}
 end
 
@@ -79,6 +84,8 @@ local function publish(player: Player)
 		player:SetAttribute("Level", profile.Level)
 		player:SetAttribute("XP", profile.XP)
 		player:SetAttribute("XPToNext", ProgressionConfig.xpToNext(profile.Level))
+		player:SetAttribute("StrainImmune", profile.StrainImmune)
+		player:SetAttribute("StrainPathogen", profile.StrainPathogen)
 	end
 end
 
@@ -159,7 +166,26 @@ function ProfileService:AddXp(player: Player, amount: number, reason: string)
 	})
 end
 
+-- Select a cosmetic strain (validated against level). Applies on next spawn.
+local function onRequestStrain(player: Player, team: any, id: any): (boolean, string)
+	local profile = profiles[player]
+	if not profile or (team ~= "Immune" and team ~= "Pathogen") or type(id) ~= "string" then
+		return false, "Invalid request"
+	end
+	local strain = CosmeticsConfig.find(team, id)
+	if not strain then
+		return false, "Unknown strain"
+	end
+	if profile.Level < strain.Level then
+		return false, `Unlocks at level {strain.Level}`
+	end
+	(profile :: any)[`Strain{team}`] = id
+	publish(player)
+	return true, `{strain.Name} equipped — applies on next spawn`
+end
+
 function ProfileService:Init()
+	Remotes.func(Remotes.Names.RequestStrain).OnServerInvoke = onRequestStrain
 	local ok, result = pcall(function()
 		return DataStoreService:GetDataStore(ProgressionConfig.DataStoreName)
 	end)

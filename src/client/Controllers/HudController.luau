@@ -23,6 +23,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local TeamConfig = require(Shared.Config.TeamConfig)
+local CosmeticsConfig = require(Shared.Config.CosmeticsConfig)
 local Remotes = require(Shared.Net.Remotes)
 local Loader = require(Shared.Util.Loader)
 
@@ -193,7 +194,7 @@ local function build()
 	teamMenu.Name = "TeamMenu"
 	teamMenu.AnchorPoint = Vector2.new(0.5, 0.5)
 	teamMenu.Position = UDim2.fromScale(0.5, 0.55)
-	teamMenu.Size = UDim2.fromOffset(440, 150)
+	teamMenu.Size = UDim2.fromOffset(440, 200)
 	teamMenu.BackgroundColor3 = Color3.fromRGB(12, 14, 20)
 	teamMenu.BackgroundTransparency = 0.2
 	teamMenu.Visible = false
@@ -227,6 +228,54 @@ local function build()
 			local _ = team
 		end)
 	end
+
+	-- Cosmetic strain picker (cycles through your faction's strains; locked ones show their level).
+	local strainButton = Instance.new("TextButton")
+	strainButton.Name = "Strain"
+	strainButton.Position = UDim2.new(0.04, 0, 0, 142)
+	strainButton.Size = UDim2.new(0.92, 0, 0, 44)
+	strainButton.BackgroundColor3 = Color3.fromRGB(36, 40, 52)
+	strainButton.TextColor3 = Color3.new(1, 1, 1)
+	strainButton.Font = Enum.Font.GothamBold
+	strainButton.TextSize = 16
+	strainButton.Parent = teamMenu
+	Instance.new("UICorner").Parent = strainButton
+	local function strainText()
+		local team = (player:GetAttribute("Team") or "Immune") :: string
+		local current = (player:GetAttribute(`Strain{team}`) or "Default") :: string
+		local strain = CosmeticsConfig.find(team, current)
+		return `STRAIN: {if strain then string.upper(strain.Name) else current}  (click to change)`
+	end
+	strainButton.Text = strainText()
+	player:GetAttributeChangedSignal("Team"):Connect(function()
+		strainButton.Text = strainText()
+	end)
+	strainButton.Activated:Connect(function()
+		local team = (player:GetAttribute("Team") or "Immune") :: string
+		local list = CosmeticsConfig.Strains[team]
+		local current = (player:GetAttribute(`Strain{team}`) or "Default") :: string
+		local index = 1
+		for i, strain in list do
+			if strain.Id == current then
+				index = i
+			end
+		end
+		local level = (player:GetAttribute("Level") or 1) :: number
+		-- Next unlocked strain; if none, show the next locked one's requirement.
+		for step = 1, #list do
+			local candidate = list[(index - 1 + step) % #list + 1]
+			if candidate.Level <= level then
+				local ok, message = Remotes.func(Remotes.Names.RequestStrain):InvokeServer(team, candidate.Id)
+				strainButton.Text = if ok then strainText() else tostring(message)
+				return
+			end
+		end
+		local nextLocked = list[index % #list + 1]
+		strainButton.Text = `{string.upper(nextLocked.Name)} UNLOCKS AT LEVEL {nextLocked.Level}`
+		task.delay(1.5, function()
+			strainButton.Text = strainText()
+		end)
+	end)
 end
 
 local function showBanner(title: string, subtitle: string?, color: Color3?, duration: number?)

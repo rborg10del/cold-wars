@@ -29,6 +29,7 @@ Remotes.Names = {
 	LookUpdate = "LookUpdate", -- unreliable client -> server: (pitch: number radians, lean: number -1..1)
 	-- Teams / match
 	RequestTeam = "RequestTeam", -- RemoteFunction client -> server: (team: string?) -> (ok, team)
+	RequestStrain = "RequestStrain", -- RemoteFunction C->S: (team, strainId) -> (ok, message); cosmetic, level-gated
 	MatchState = "MatchState", -- server -> client: (state table)
 	Notify = "Notify", -- server -> client: (kind, payload)
 	-- Weapons / combat (owned by weapons thread; see docs/WEAPONS.md)
@@ -50,6 +51,7 @@ Remotes.Kinds = {
 	LeanUpdate = "UnreliableRemoteEvent",
 	ShotFx = "UnreliableRemoteEvent",
 	RequestTeam = "RemoteFunction",
+	RequestStrain = "RemoteFunction",
 	RequestLoadout = "RemoteFunction",
 } :: { [string]: string }
 

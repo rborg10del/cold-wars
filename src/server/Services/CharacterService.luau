@@ -113,7 +113,8 @@ local function setupCharacter(player: Player, character: Model, team: string)
 	character:SetAttribute("LookPitch", 0)
 
 	CharacterPose.tagBase(character)
-	CharacterVisuals.apply(character, team)
+	local strain = player:GetAttribute(`Strain{team}`)
+	CharacterVisuals.apply(character, team, if type(strain) == "string" then strain else nil)
 
 	humanoid.Died:Once(function()
 		task.wait(GameConfig.RespawnTime)
