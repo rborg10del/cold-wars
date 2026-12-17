@@ -33,6 +33,8 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterPlayer = game:GetService("StarterPlayer")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MovementConfig = require(Shared.Config.MovementConfig)
@@ -70,7 +72,9 @@ local character: Model? = nil
 local humanoid: Humanoid? = nil
 local root: BasePart? = nil
 local baseHipHeight = 2
-local controls: any = nil
+local controls: any = nil -- legacy PlayerModule controls (PlayerScripts.PlayerModule), if present
+local moveAction: InputAction? = nil -- new PlayerModule (StarterPlayer.PlayerModule, UseInputActionSystem)
+local gamepadMove = Vector2.zero -- fallback thumbstick state
 
 -- Simulation state
 local stance: Stance = "Stand"
@@ -484,13 +488,80 @@ local function stopClimb(exitVelocity: Vector3?)
 	velocity = flat(exitVelocity or Vector3.zero)
 end
 
+-- Move input in the legacy ControlModule convention (X = right, Z = back, magnitude <= 1).
+-- Works with the legacy PlayerModule, the new InputAction PlayerModule, or neither
+-- (keyboard WASD / arrows + left thumbstick fallback), so movement never hangs on it.
+local function getMoveVector(): Vector3
+	if controls then
+		return controls:GetMoveVector()
+	end
+	if moveAction then
+		local ok, state = pcall(function()
+			return (moveAction :: any):GetState()
+		end)
+		if ok and typeof(state) == "Vector2" then
+			return Vector3.new(state.X, 0, -state.Y)
+		end
+	end
+	if UserInputService:GetFocusedTextBox() then
+		return Vector3.zero
+	end
+	local x, z = 0, 0
+	if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) then
+		z -= 1
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down) then
+		z += 1
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
+		x -= 1
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
+		x += 1
+	end
+	local keys = Vector3.new(x, 0, z)
+	if keys.Magnitude > 0 then
+		return keys.Unit
+	end
+	if gamepadMove.Magnitude > 0.2 then
+		return Vector3.new(gamepadMove.X, 0, -gamepadMove.Y)
+	end
+	return Vector3.zero
+end
+
+-- Finds whichever default PlayerModule this place has (without blocking Start).
+local function resolveControls()
+	local playerScripts = player:WaitForChild("PlayerScripts")
+	local deadline = os.clock() + 10
+	while os.clock() < deadline do
+		local legacy = playerScripts:FindFirstChild("PlayerModule")
+		if legacy and legacy:IsA("ModuleScript") then
+			local ok, module = pcall(require, legacy)
+			if ok and type(module) == "table" and module.GetControls then
+				controls = module:GetControls()
+				return
+			end
+		end
+		local newModule = StarterPlayer:FindFirstChild("PlayerModule")
+		if newModule then
+			local action = newModule:FindFirstChild("MoveAction", true)
+			if action and action:IsA("InputAction") then
+				moveAction = action
+				return
+			end
+		end
+		task.wait(0.25)
+	end
+	warn("[MovementController] no default PlayerModule found; using built-in keyboard/gamepad input")
+end
+
 -- Returns true while climbing (the frame is fully handled).
 local function updateClimb(dt: number, jumpPressed: boolean): boolean
 	local c = climb
 	if not c or not root or not humanoid then
 		return false
 	end
-	local moveVector: Vector3 = if controls then controls:GetMoveVector() else Vector3.zero
+	local moveVector: Vector3 = getMoveVector()
 	local into = -c.normal
 	if jumpPressed then
 		stopClimb(c.normal * C.ClimbJumpBack + Vector3.new(0, C.ClimbJumpUp, 0))
@@ -708,7 +779,7 @@ local function step(dt: number)
 
 	-- Input direction in world space (yaw only).
 	local yawCF = yawCFrame()
-	local moveVector: Vector3 = if controls then controls:GetMoveVector() else Vector3.zero
+	local moveVector: Vector3 = getMoveVector()
 	if moveVector.Magnitude > 1 then
 		moveVector = moveVector.Unit
 	end
@@ -1046,8 +1117,19 @@ function MovementController:Start()
 		end
 	end)
 
-	local playerModule = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")
-	controls = (require(playerModule :: ModuleScript) :: any):GetControls()
+	-- Never block on the default PlayerModule: newer places keep it in StarterPlayer
+	-- (InputAction system) and some have none at all; getMoveVector falls back.
+	task.spawn(resolveControls)
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+			gamepadMove = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+			gamepadMove = Vector2.zero
+		end
+	end)
 
 	if player.Character then
 		task.spawn(onCharacter, player.Character)

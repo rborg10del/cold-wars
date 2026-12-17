@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (Studio MCP workflow: docs/STUDIO_MCP.md, D30)
+Last updated: 2026-12-17 (Studio playtest fixes: match loop crash on Lighting.Technology, movement hang on missing PlayerScripts.PlayerModule, D31)
 
 > **Overhaul in progress** (after Risto's first playtest). Plan and order: `docs/OVERHAUL_PLAN.md`; checklist: TASKS.md Phase 10.
 
@@ -210,6 +210,7 @@ See `TASKS.md` (ordered). As of the first overnight session every [F] item throu
 - 2026-12-17 foundation: `src/client/Weapons/WeaponController.luau` blocks firing while climbing or diving and ADS while climbing (reads MovementController `IsClimbing` / `IsDiving`). Two-line change; weapons thread may restyle it.
 
 ## Known issues / limitations
+- Fixed 2026-12-17 (first Rojo playtest, D31): every match crashed back to the lobby countdown (`LookConfig.Base` wrote `Lighting.Technology`, which scripts may not set; looks now set properties under pcall), and MovementController hung waiting for `PlayerScripts.PlayerModule` (the place uses the InputAction player scripts, PlayerModule lives in `StarterPlayer`), so the stock humanoid walked with AutoRotate and the camera turn-roll shook. Move input: legacy controls → `MoveAction` InputAction → built-in WASD/arrows/left stick. Touch move uses the PlayerModule thumbstick when one is found.
 - 15 v 15 needs the place's Max Players set to 30 (Studio: Game Settings > Places). 28 fill bots have not been load-tested on a live server; tune `TeamConfig.MaxFillBots` / `CombatConfig.Bots.TickRate` if server frame time suffers. Ideas backlog: docs/FUTURE_IMPROVEMENTS.md (all threads append).
 - Not yet play-tested in Studio (no Studio in the build environment); code passes `luau-lsp analyze` with Roblox types. First test pass should tune MovementConfig / CameraConfig and the pose angles in CharacterPose.
 - Rigs: the pose layer drives Motor6D rigs (C0) and Avatar Joint Upgrade rigs (AnimationConstraint.Transform), see D24; client_boot tests both (`RIG=aju`). Weapons-area `HitReactionController` still looks for Motor6D Waist/Neck only, so hit flinches are off on AJU rigs until it uses `CharacterPose.findJoint`.

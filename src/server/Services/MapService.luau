@@ -92,11 +92,21 @@ local function applyLook(lookId: string?)
 	if not look then
 		return
 	end
+	-- One property a script may not write (e.g. Lighting.Technology) must never abort the
+	-- match loop: set each property protected and warn once.
+	local function setProp(target: Instance, key: string, value: any)
+		local ok, err = pcall(function()
+			(target :: any)[key] = value
+		end)
+		if not ok then
+			warn(`[MapService] look: cannot set {target.ClassName}.{key}: {err}`)
+		end
+	end
 	for key, value in LookConfig.Base do
-		(Lighting :: any)[key] = value
+		setProp(Lighting, key, value)
 	end
 	for key, value in look.Lighting do
-		(Lighting :: any)[key] = value
+		setProp(Lighting, key, value)
 	end
 	local function effect(className: string, props: { [string]: any }?)
 		if not props then
@@ -104,7 +114,7 @@ local function applyLook(lookId: string?)
 		end
 		local instance = Instance.new(className)
 		for key, value in props do
-			(instance :: any)[key] = value
+			setProp(instance, key, value)
 		end
 		instance:SetAttribute("MapEffect", true)
 		instance.Name = "Look" .. className

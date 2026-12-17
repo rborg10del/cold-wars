@@ -38,7 +38,7 @@ local LookConfig = {}
 
 -- Properties every look starts from (so a look only lists what it changes).
 LookConfig.Base = {
-	Technology = Enum.Technology.Future,
+	-- Lighting.Technology is not script-writable; it is set to Future in default.project.json.
 	Brightness = 2.5,
 	ExposureCompensation = 0,
 	ShadowSoftness = 0.25,
