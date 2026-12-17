@@ -509,6 +509,101 @@ local function addFeedEntry(entry: any)
 	end)
 end
 
+-- ===== death recap =====
+
+local function clearRecap()
+	if ui.recap then
+		ui.recap:Destroy()
+		ui.recap = nil
+	end
+end
+
+local function weaponName(id: any): string
+	local def = if type(id) == "string" then WeaponRegistry.get(id) else nil
+	if def then
+		return def.displayName
+	end
+	local ability = if type(id) == "string" then Abilities[id] else nil
+	return if ability then ability.displayName elseif type(id) == "string" then id else "?"
+end
+
+local function showRecap(data: any)
+	clearRecap()
+	if not gui then
+		return
+	end
+	local entries = if type(data.entries) == "table" then data.entries else {}
+	local lines = math.min(#entries, 4)
+	local panel = make("Frame", {
+		Name = "DeathRecap",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0.86, 0),
+		Size = UDim2.fromOffset(420, 62 + lines * 22),
+		BackgroundColor3 = theme.panel,
+		BackgroundTransparency = 0.15,
+		Parent = gui,
+	}, { corner(8), make("UIStroke", { Color = ENEMY_COLOR, Transparency = 0.4 }) })
+	ui.recap = panel
+
+	local headline = if data.self
+		then "YOU ELIMINATED YOURSELF"
+		elseif type(data.killer) == "string" then `ELIMINATED BY {string.upper(data.killer)}`
+		else "ELIMINATED"
+	label({
+		Text = headline,
+		TextColor3 = ENEMY_COLOR,
+		TextSize = 18,
+		Position = UDim2.fromOffset(12, 8),
+		Size = UDim2.new(1, -24, 0, 22),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = panel,
+	})
+	local detail = weaponName(data.weaponId)
+	if data.headshot then
+		detail ..= "  ·  HEADSHOT"
+	end
+	if type(data.killerHealth) == "number" then
+		detail ..= `  ·  they had {data.killerHealth} HP left`
+	end
+	label({
+		Text = detail,
+		TextSize = 13,
+		Position = UDim2.fromOffset(12, 32),
+		Size = UDim2.new(1, -24, 0, 18),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTransparency = 0.15,
+		Parent = panel,
+	})
+	for i = 1, lines do
+		local e = entries[i]
+		local color = TEAM_COLORS[e.team] or theme.primary
+		local heads = if (e.headshots or 0) > 0 then `, {e.headshots} head` else ""
+		label({
+			Text = `{e.name}  ·  {weaponName(e.weaponId)}  ·  {e.hits} hits{heads}`,
+			TextColor3 = color,
+			TextSize = 12,
+			Position = UDim2.fromOffset(12, 36 + i * 22),
+			Size = UDim2.new(1, -90, 0, 18),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = panel,
+		})
+		label({
+			Text = `-{e.amount}`,
+			TextColor3 = ENEMY_COLOR,
+			TextSize = 14,
+			Position = UDim2.new(1, -78, 0, 36 + i * 22),
+			Size = UDim2.fromOffset(66, 18),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = panel,
+		})
+	end
+	task.delay(CombatConfig.Feedback.DeathRecapTime, function()
+		if ui.recap == panel then
+			clearRecap()
+		end
+	end)
+end
+
 local function onFeedback(kind: string, data: any)
 	if type(data) ~= "table" then
 		return
@@ -529,6 +624,8 @@ local function onFeedback(kind: string, data: any)
 		SoundLibrary.play("KillConfirm", nil)
 	elseif kind == "assist" then
 		notify(`ASSIST  {data.victim}`, theme.accent)
+	elseif kind == "death" then
+		showRecap(data)
 	elseif kind == "unlock" then
 		notify(`UNLOCKED  {data.text}`, Color3.fromRGB(255, 210, 80))
 		SoundLibrary.play("KillConfirm", nil)
@@ -689,6 +786,7 @@ function CombatHudController:Start()
 		end
 	end)
 	RunService.RenderStepped:Connect(update)
+	localPlayer.CharacterAdded:Connect(clearRecap)
 end
 
 return CombatHudController

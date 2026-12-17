@@ -50,6 +50,9 @@ type DamageRecord = { [Player]: { amount: number, time: number } }
 
 local records: { [Model]: DamageRecord } = setmetatable({}, { __mode = "k" }) :: any
 local deadHandled: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- Death recap: everything that hurt a player's current life, keyed by attacker name.
+type RecapEntry = { name: string, team: string?, weaponId: string?, amount: number, hits: number, headshots: number }
+local recaps: { [Model]: { [string]: RecapEntry } } = setmetatable({}, { __mode = "k" }) :: any
 
 local feedbackRemote: RemoteEvent
 local killFeedRemote: RemoteEvent
@@ -92,6 +95,37 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 		end
 	end
 	records[victim] = nil
+
+	-- death recap for player victims: killer + who dealt what this life
+	if victimPlayer then
+		local entries = {}
+		for _, e in (recaps[victim] or {}) :: { [string]: RecapEntry } do
+			table.insert(entries, {
+				name = e.name,
+				team = e.team,
+				weaponId = e.weaponId,
+				amount = math.floor(e.amount + 0.5),
+				hits = e.hits,
+				headshots = e.headshots,
+			})
+		end
+		table.sort(entries, function(a, b)
+			return a.amount > b.amount
+		end)
+		local killerChar = if killer then killer.Character else killerModel
+		local killerHumanoid = killerChar and killerChar:FindFirstChildOfClass("Humanoid")
+		feedbackRemote:FireClient(victimPlayer, "death", {
+			killer = if killer then killer.DisplayName elseif killerModel then displayName(killerModel) else nil,
+			self = killer == victimPlayer,
+			weaponId = weaponId,
+			headshot = zone == "Head",
+			killerHealth = if killerHumanoid and killerHumanoid.Health > 0
+				then math.ceil(killerHumanoid.Health)
+				else nil,
+			entries = entries,
+		})
+	end
+	recaps[victim] = nil
 
 	-- decoys and training dummies show in the kill feed but never count as kills
 	local countsAsKill = not victim:GetAttribute("IsDecoy") and victim:GetAttribute("Team") ~= "Dummy"
@@ -178,6 +212,27 @@ function DamageService:ApplyDamage(info: any): (number, boolean)
 	humanoid.Health -= amount
 	local killed = humanoid.Health <= 0
 
+	local source = if attacker then attacker.Character else attackerModel
+	if source and not isSelf and Players:GetPlayerFromCharacter(victim) then
+		local name = if attacker then attacker.DisplayName else displayName(source)
+		local log = recaps[victim]
+		if not log then
+			log = {}
+			recaps[victim] = log
+		end
+		local e = log[name]
+		if not e then
+			e = { name = name, team = CombatUtil.teamOf(source), weaponId = nil, amount = 0, hits = 0, headshots = 0 }
+			log[name] = e
+		end
+		e.amount += amount
+		e.hits += 1
+		e.weaponId = info.weaponId or e.weaponId
+		if info.zone == "Head" then
+			e.headshots += 1
+		end
+	end
+
 	if attacker and not isSelf then
 		local rec = records[victim]
 		if not rec then
@@ -206,7 +261,6 @@ function DamageService:ApplyDamage(info: any): (number, boolean)
 	local victimPlayer = Players:GetPlayerFromCharacter(victim)
 	if victimPlayer then
 		local fromPos: Vector3? = nil
-		local source = if attacker then attacker.Character else attackerModel
 		if source then
 			local root = source:FindFirstChild("HumanoidRootPart") :: BasePart?
 			fromPos = if root then root.Position else nil

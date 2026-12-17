@@ -41,6 +41,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Bot difficulty tiers (Survival waves scale reaction/aim; elite bots on late waves)
 - [x] [W] Combat perf pass: O(1) client FX budget, per-frame shared target list, cheaper resupply scan
 - [x] [W] 20th weapon: Complement DMR + Immune Dendritic class
+- [x] [W] Death recap (killer, weapon, their HP left, who dealt what this life)
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
 
 ## Phase 4 — First battlefield and objectives

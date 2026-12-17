@@ -92,6 +92,7 @@ local CombatConfig = {
 		KillFeedSize = 5,
 		KillFeedLife = 6,
 		DamageIndicatorLife = 1.6,
+		DeathRecapTime = 8, -- seconds the "eliminated by" panel stays (cleared on respawn)
 		CrosshairBase = 10, -- pixels of gap at zero spread
 		CrosshairPerDegree = 9,
 		FovDefault = 80,

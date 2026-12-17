@@ -159,6 +159,9 @@ Each weapon has a style entry in `Shared/Weapons/VfxProfiles.luau` (muzzle: Spar
 ### Weapon finishes (Armory)
 Open the class menu (B) and press ARMORY. Every faction weapon has a row with your kill count and one chip per finish. Faction finishes unlock by level (6, 14, 24, 40). Veteran and Apex unlock per weapon at 50 and 200 kills with it. Finishes only recolour the part-built model (first and third person); stats and effect colours never change. Everything is unlocked in Studio (`Unlocks.UnlockAllInStudio`).
 
+### Death recap
+When you die, a panel shows who eliminated you, with which weapon, whether it was a headshot and how much health they had left. Below that, up to four lines list everyone who damaged you that life (hits, headshots, total damage). It clears on respawn or after `CombatConfig.Feedback.DeathRecapTime`.
+
 ## 7. Performance notes
 - `CombatUtil.targets()` is built once per server frame and shared by bots, explosions, zones and position history (read-only list).
 - The client FX budget (`CombatFx.overBudget`, 350 live effects) is a counter, not a folder scan.

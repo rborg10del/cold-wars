@@ -160,7 +160,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | First-person viewmodel from parts (sway, bob, kick, reload/equip/inspect curves, sprint/slide/airborne/landing blending) | Done | `src/client/Weapons/Viewmodel.luau` |
 | Combat VFX (tracers, flashes, impacts, explosions, zones, projectile copies, reveal outlines) | Done | `CombatFx.luau`, `CombatFxController.luau` |
 | Per-weapon VFX styles + team elimination effects (Pathogen capsid burst, Immune cell lysis) | Done | `VfxProfiles.luau`, `CombatFx.shot/explosionFor/elimination` |
-| Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses, unlock toasts) | Done | `CombatHudController.luau` |
+| Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses, unlock toasts, death recap) | Done | `CombatHudController.luau` |
 | Class/loadout menu (key B) + Armory tab (weapon finishes) | Done | `LoadoutMenuController.luau`, `WeaponService` RequestLoadout, `ArmoryService` RequestWeaponSkin |
 | Weapon finishes (skins) + per-weapon kill/headshot stats, saved in the profile | Done | `Shared/Weapons/WeaponSkins.luau`, `src/server/Combat/ArmoryService.luau` |
 | Ammo resupply stations (tag/attribute "AmmoResupply") | Done | `ResupplyService.luau` |
