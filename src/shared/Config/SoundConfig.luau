@@ -33,6 +33,7 @@ SoundConfig.Sounds = {
 	Mantle = { id = "", volume = 0.4, jitter = 0.08, maxDistance = 60 },
 	-- Match / HUD (2D, local)
 	StageStart = { id = "", volume = 0.7 },
+	StageTransition = { id = "", volume = 0.8 }, -- breach tunnel whoosh (TransitionController)
 	ObjectiveCaptured = { id = "", volume = 0.7 },
 	ObjectiveLost = { id = "", volume = 0.7 },
 	WaveCleared = { id = "", volume = 0.6 },

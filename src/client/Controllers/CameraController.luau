@@ -111,8 +111,9 @@ function CameraController:GetLook(): (number, number)
 	return yaw, pitch
 end
 
+-- False during cutscenes too, so first-person-only visuals (the weapon viewmodel) hide.
 function CameraController:IsFirstPerson(): boolean
-	return not thirdPerson
+	return not thirdPerson and not cinematic
 end
 
 function CameraController:AddRecoil(pitchDeg: number, yawDeg: number)

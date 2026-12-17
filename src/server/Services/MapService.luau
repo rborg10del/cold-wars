@@ -120,6 +120,9 @@ function MapService:Load(mapName: string)
 	applyLighting(data.Lighting)
 	addVeins(mapName)
 	mapFolder:SetAttribute("MapName", mapName)
+	-- Where the stage intro flyover looks (TransitionController): first objective, else first control point.
+	local first = (data.Objectives and data.Objectives[1]) or (data.ControlPoints and data.ControlPoints[1])
+	mapFolder:SetAttribute("Focus", if first then first.Position else nil)
 
 	currentName = mapName
 	currentData = data

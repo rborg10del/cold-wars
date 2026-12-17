@@ -308,7 +308,14 @@ local function runInvasion(): (string, string, boolean)
 			reason = "The host has fallen"
 			cinematic = true
 		else
-			notifyAll("StageWon", { Index = index, Title = stage.Title })
+			local nextStage = stages[index + 1]
+			notifyAll("StageWon", {
+				Index = index,
+				Title = stage.Title,
+				NextTitle = nextStage.Title,
+				NextSubtitle = nextStage.Subtitle,
+				NextMap = nextStage.Map,
+			})
 			setPhase("StageTransition", GameConfig.StageTransitionTime)
 			waitUntilPhaseEnds()
 		end
