@@ -25,9 +25,8 @@ local Remotes = {}
 
 Remotes.Names = {
 	-- Movement
-	StanceChanged = "StanceChanged", -- client -> server: (stance: string)
-	LeanUpdate = "LeanUpdate", -- unreliable client -> server: (lean: number -1..1)
-	LookUpdate = "LookUpdate", -- unreliable client -> server: (pitch: number)
+	StanceChanged = "StanceChanged", -- client -> server: (stance: string); server -> client: corrected stance
+	LookUpdate = "LookUpdate", -- unreliable client -> server: (pitch: number radians, lean: number -1..1)
 	-- Teams / match
 	RequestTeam = "RequestTeam", -- RemoteFunction client -> server: (team: string?) -> (ok, team)
 	MatchState = "MatchState", -- server -> client: (state table)

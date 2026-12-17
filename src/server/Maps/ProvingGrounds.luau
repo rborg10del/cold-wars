@@ -1,0 +1,116 @@
+--!strict
+--[[
+	ProvingGrounds (ModuleScript, ServerScriptService.Server.Maps.ProvingGrounds)
+	Not auto-loaded. Movement test course / lobby map built from code.
+
+	Contents (walk from the Immune spawn toward the Pathogen spawn):
+	- Mantle wall row: ledges 2–8 studs high, labelled with their height.
+	- Vault rail row: thin 2.5 / 3.5 / 4 stud obstacles.
+	- Slide ramp: a long downhill slope to test slope-boosted slides.
+	- Crawl tunnel: 2.6 studs high (prone only), 4 studs high (crouch).
+	- Cover walls at varied heights for lean testing.
+]]
+
+local MapKit = require(script.Parent.MapKit)
+
+local ProvingGrounds = {}
+
+ProvingGrounds.Name = "Proving Grounds"
+
+local FLOOR = Color3.fromRGB(46, 52, 64)
+local TRIM = Color3.fromRGB(90, 110, 140)
+local IMMUNE = Color3.fromRGB(70, 180, 255)
+local PATHOGEN = Color3.fromRGB(120, 220, 60)
+
+local function label(part: BasePart, text: string)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back -- +Z face, toward the Immune spawn
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	local textLabel = Instance.new("TextLabel")
+	textLabel.Size = UDim2.fromScale(1, 1)
+	textLabel.BackgroundTransparency = 1
+	textLabel.TextScaled = true
+	textLabel.Font = Enum.Font.GothamBold
+	textLabel.TextColor3 = Color3.new(1, 1, 1)
+	textLabel.Text = text
+	textLabel.Parent = gui
+	gui.Parent = part
+end
+
+function ProvingGrounds.build(parent: Instance)
+	local spawns: { [string]: { CFrame } } = { Immune = {}, Pathogen = {} }
+
+	MapKit.block(parent, "Floor", Vector3.new(400, 4, 400), CFrame.new(0, -2, 0), FLOOR, Enum.Material.Concrete)
+
+	-- Perimeter walls
+	for _, cf in { CFrame.new(0, 20, 200), CFrame.new(0, 20, -200) } do
+		MapKit.block(parent, "Wall", Vector3.new(400, 40, 2), cf, TRIM)
+	end
+	for _, cf in { CFrame.new(200, 20, 0), CFrame.new(-200, 20, 0) } do
+		MapKit.block(parent, "Wall", Vector3.new(2, 40, 400), cf, TRIM)
+	end
+
+	-- Spawn pads: Immune at +Z facing -Z, Pathogen at -Z facing +Z.
+	MapKit.block(parent, "ImmunePad", Vector3.new(60, 0.4, 20), CFrame.new(0, 0.2, 170), IMMUNE, Enum.Material.Neon)
+	MapKit.block(parent, "PathogenPad", Vector3.new(60, 0.4, 20), CFrame.new(0, 0.2, -170), PATHOGEN, Enum.Material.Neon)
+	for i = -2, 2 do
+		table.insert(spawns.Immune, CFrame.lookAt(Vector3.new(i * 10, 1, 170), Vector3.new(i * 10, 1, 0)))
+		table.insert(spawns.Pathogen, CFrame.lookAt(Vector3.new(i * 10, 1, -170), Vector3.new(i * 10, 1, 0)))
+	end
+
+	-- Mantle walls: heights 2..8, west side.
+	for i, height in { 2, 3, 4, 5, 6, 7, 8 } do
+		local x = -150 + (i - 1) * 12
+		local wall = MapKit.block(
+			parent,
+			`Mantle{height}`,
+			Vector3.new(8, height, 10),
+			CFrame.new(x, height / 2, 100),
+			TRIM:Lerp(IMMUNE, i / 10)
+		)
+		label(wall, `{height}`)
+	end
+
+	-- Vault rails: thin obstacles.
+	for i, height in { 2.5, 3.5, 4 } do
+		MapKit.block(parent, `Vault{height}`, Vector3.new(10, height, 1.5), CFrame.new(-150 + (i - 1) * 16, height / 2, 60), TRIM)
+	end
+
+	-- Slide ramp: elevated deck with a long downhill slope toward -Z.
+	MapKit.block(parent, "RampDeck", Vector3.new(24, 16, 24), CFrame.new(100, 8, 110), TRIM)
+	MapKit.wedge(
+		parent,
+		"SlideRamp",
+		Vector3.new(24, 16, 80),
+		CFrame.new(100, 8, 58) * CFrame.Angles(0, math.pi, 0),
+		TRIM:Lerp(FLOOR, 0.5)
+	)
+	-- Stairs up to the deck.
+	for step = 1, 8 do
+		MapKit.block(parent, "Stair", Vector3.new(6, step * 2, 3), CFrame.new(115, step, 123 - step * 3 + 3), TRIM)
+	end
+
+	-- Crawl tunnels.
+	MapKit.block(parent, "ProneTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(60, 2.6 + 1, 0), TRIM)
+	for _, x in { 52.5, 67.5 } do
+		MapKit.block(parent, "ProneTunnelWall", Vector3.new(1, 4.6, 30), CFrame.new(x, 2.3, 0), TRIM)
+	end
+	MapKit.block(parent, "CrouchTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(95, 4 + 1, 0), TRIM)
+	for _, x in { 87.5, 102.5 } do
+		MapKit.block(parent, "CrouchTunnelWall", Vector3.new(1, 6, 30), CFrame.new(x, 3, 0), TRIM)
+	end
+
+	-- Lean / cover walls in the middle lane.
+	for i = -3, 3 do
+		local height = if i % 2 == 0 then 4.5 else 10
+		MapKit.block(parent, "Cover", Vector3.new(8, height, 2), CFrame.new(i * 22, height / 2, -40 + (i % 3) * 18), TRIM)
+	end
+
+	return {
+		Spawns = spawns,
+		Objectives = {},
+	}
+end
+
+return ProvingGrounds

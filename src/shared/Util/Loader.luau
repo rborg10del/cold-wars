@@ -73,7 +73,7 @@ function Loader.load(folders: { Instance }, suffixes: { string })
 	for _, entry in modules do
 		local init = entry.system.Init
 		if init then
-			local ok, err = pcall(init, entry.system)
+			local ok, err = pcall(init :: any, entry.system)
 			if not ok then
 				warn(`[Loader] {entry.name}:Init failed: {err}`)
 			end
@@ -84,7 +84,7 @@ function Loader.load(folders: { Instance }, suffixes: { string })
 		local start = entry.system.Start
 		if start then
 			task.spawn(function()
-				local ok, err = pcall(start, entry.system)
+				local ok, err = pcall(start :: any, entry.system)
 				if not ok then
 					warn(`[Loader] {entry.name}:Start failed: {err}`)
 				end

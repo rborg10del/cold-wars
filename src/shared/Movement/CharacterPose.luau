@@ -1,0 +1,139 @@
+--!strict
+--[[
+	CharacterPose (ModuleScript, ReplicatedStorage.Shared.Movement.CharacterPose)
+
+	Procedural R15 pose layer driven by replicated character attributes:
+		Stance  ("Stand" | "Crouch" | "Prone" | "Slide")
+		Lean    (-1..1, left..right)
+		LookPitch (radians, + = looking up)
+
+	It edits Motor6D.C0 (not Transform), so it layers on top of whatever the
+	Animator plays. The original C0 of each joint is stored by the server as the
+	attribute "BaseC0" on the Motor6D when the character spawns.
+
+	- Server: CharacterPose.apply(character, targets, 1) snaps the pose so the
+	  server-side hitbox matches the stance (weapons raycast against these parts).
+	- Client: CharacterPoseController blends toward targets every frame for
+	  every visible character, so poses look smooth.
+]]
+
+local CharacterPose = {}
+
+export type Offsets = { [string]: CFrame }
+
+-- Motor name -> name of the part that contains it.
+CharacterPose.Joints = ({
+	Root = "LowerTorso",
+	Waist = "UpperTorso",
+	Neck = "Head",
+	LeftHip = "LeftUpperLeg",
+	RightHip = "RightUpperLeg",
+	LeftKnee = "LeftLowerLeg",
+	RightKnee = "RightLowerLeg",
+	LeftShoulder = "LeftUpperArm",
+	RightShoulder = "RightUpperArm",
+} :: { [string]: string })
+
+local A = CFrame.Angles
+local I = CFrame.identity
+
+local STANCE_POSES: { [string]: Offsets } = {
+	Stand = {},
+	Crouch = {
+		Root = A(-0.3, 0, 0),
+		Waist = A(0.12, 0, 0),
+		LeftHip = A(1.05, 0, 0),
+		LeftKnee = A(-1.55, 0, 0),
+		RightHip = A(0.75, 0, 0),
+		RightKnee = A(-1.3, 0, 0),
+	},
+	Slide = {
+		Root = A(0.55, 0, 0),
+		Waist = A(-0.35, 0, 0),
+		LeftHip = A(1.35, 0, 0),
+		LeftKnee = A(-0.15, 0, 0),
+		RightHip = A(0.85, 0, 0.2),
+		RightKnee = A(-1.65, 0, 0),
+	},
+	Prone = {
+		Root = CFrame.new(0, -0.55, 0) * A(-1.5, 0, 0),
+		Neck = A(1.05, 0, 0),
+		LeftShoulder = A(2.5, 0, 0.15),
+		RightShoulder = A(2.5, 0, -0.15),
+	},
+}
+
+local LEAN_RADIANS = math.rad(14)
+
+-- Returns the target offset per joint for the given state.
+function CharacterPose.compute(stance: string, lean: number, pitch: number): Offsets
+	local base = STANCE_POSES[stance] or STANCE_POSES.Stand
+	local out: Offsets = {}
+	for joint in CharacterPose.Joints do
+		out[joint] = base[joint] or I
+	end
+
+	pitch = math.clamp(pitch, -1.3, 1.3)
+	if stance == "Prone" then
+		out.Neck = out.Neck * A(pitch * 0.5, 0, 0)
+	else
+		out.Waist = out.Waist * A(pitch * 0.45, 0, 0)
+		out.Neck = out.Neck * A(pitch * 0.4, 0, 0)
+		if lean ~= 0 then
+			out.Root = out.Root * CFrame.new(lean * 0.35, 0, 0) * A(0, 0, -lean * LEAN_RADIANS)
+		end
+	end
+	return out
+end
+
+export type Motors = { [string]: Motor6D }
+
+-- Finds the R15 motors and their base C0. Returns nil if the rig is incomplete or
+-- the server hasn't tagged BaseC0 yet.
+function CharacterPose.getMotors(character: Model): (Motors?, { [string]: CFrame }?)
+	local motors: Motors = {}
+	local bases: { [string]: CFrame } = {}
+	for joint, partName in CharacterPose.Joints do
+		local part = character:FindFirstChild(partName)
+		local motor = part and part:FindFirstChild(joint)
+		if not motor or not motor:IsA("Motor6D") then
+			return nil, nil
+		end
+		local base = motor:GetAttribute("BaseC0")
+		if typeof(base) ~= "CFrame" then
+			return nil, nil
+		end
+		motors[joint] = motor
+		bases[joint] = base
+	end
+	return motors, bases
+end
+
+-- Server: record the original C0s. Call once right after the character spawns.
+function CharacterPose.tagBase(character: Model)
+	for joint, partName in CharacterPose.Joints do
+		local part = character:FindFirstChild(partName)
+		local motor = part and part:FindFirstChild(joint)
+		if motor and motor:IsA("Motor6D") and motor:GetAttribute("BaseC0") == nil then
+			motor:SetAttribute("BaseC0", motor.C0)
+		end
+	end
+end
+
+-- Writes base * offset into each motor's C0.
+function CharacterPose.write(motors: Motors, bases: { [string]: CFrame }, offsets: Offsets)
+	for joint, motor in motors do
+		motor.C0 = bases[joint] * (offsets[joint] or I)
+	end
+end
+
+-- Blends `current` toward `target` by alpha (0..1) in place and returns it.
+function CharacterPose.blend(current: Offsets, target: Offsets, alpha: number): Offsets
+	for joint, goal in target do
+		local from = current[joint] or I
+		current[joint] = from:Lerp(goal, alpha)
+	end
+	return current
+end
+
+return CharacterPose

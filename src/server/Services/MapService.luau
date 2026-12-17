@@ -1,0 +1,145 @@
+--!strict
+--[[
+	MapService (ModuleScript, ServerScriptService.Server.Services.MapService)
+
+	Loads maps built from code into workspace.Map and answers spawn queries.
+	A map module (src/server/Maps/*) exports:
+		Name: string
+		build(parent: Folder) -> { Spawns = { Immune = {CFrame}, Pathogen = {CFrame} },
+		                            Objectives = { ... map-specific objective data ... },
+		                            Lighting = { ... optional Lighting overrides ... } }
+
+	API:
+		MapService:Load(mapName)            -- destroys the current map, builds the new one
+		MapService:GetCurrent(): (string, data)
+		MapService:GetSpawnCFrame(team)     -- safest team spawn (farthest from enemies)
+		MapService.MapLoaded: Signal(mapName, data)
+]]
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+
+local Maps = script.Parent.Parent:WaitForChild("Maps")
+
+local MapService = {
+	Priority = 5,
+	MapLoaded = Signal.new(),
+}
+
+local currentName: string? = nil
+local currentData: any = nil
+local mapFolder: Folder
+
+local DEFAULT_LIGHTING = {
+	Ambient = Color3.fromRGB(70, 70, 80),
+	OutdoorAmbient = Color3.fromRGB(110, 110, 120),
+	ClockTime = 14,
+	FogEnd = 100000,
+	FogColor = Color3.fromRGB(190, 200, 210),
+}
+
+local function applyLighting(overrides: { [string]: any }?)
+	for key, value in DEFAULT_LIGHTING do
+		(Lighting :: any)[key] = value
+	end
+	-- Remove effects from the previous map.
+	for _, child in Lighting:GetChildren() do
+		if child:GetAttribute("MapEffect") then
+			child:Destroy()
+		end
+	end
+	if overrides then
+		for key, value in overrides do
+			if key == "Effects" then
+				for _, effect in value do
+					effect:SetAttribute("MapEffect", true)
+					effect.Parent = Lighting
+				end
+			else
+				(Lighting :: any)[key] = value
+			end
+		end
+	end
+end
+
+function MapService:Load(mapName: string)
+	local module = Maps:FindFirstChild(mapName)
+	assert(module and module:IsA("ModuleScript"), `[MapService] unknown map '{mapName}'`)
+	local map = require(module) :: any
+
+	mapFolder:ClearAllChildren()
+	local data = map.build(mapFolder)
+	applyLighting(data.Lighting)
+
+	currentName = mapName
+	currentData = data
+	self.MapLoaded:Fire(mapName, data)
+	print(`[ColdWars] loaded map {map.Name or mapName}`)
+	return data
+end
+
+function MapService:GetCurrent(): (string?, any)
+	return currentName, currentData
+end
+
+function MapService:GetMapFolder(): Folder
+	return mapFolder
+end
+
+function MapService:GetSpawnCFrame(team: string): CFrame
+	local spawns = currentData and currentData.Spawns and currentData.Spawns[team]
+	if not spawns or #spawns == 0 then
+		return CFrame.new(0, 10, 0)
+	end
+
+	-- Score each spawn by distance to the nearest living enemy; pick the best,
+	-- with a little randomness so players don't stack on one point.
+	local enemies: { Vector3 } = {}
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("Team") ~= team then
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				table.insert(enemies, root.Position)
+			end
+		end
+	end
+
+	local best, bestScore = spawns[1], -math.huge
+	for _, cf in spawns do
+		local nearest = math.huge
+		for _, position in enemies do
+			nearest = math.min(nearest, (position - cf.Position).Magnitude)
+		end
+		local score = math.min(nearest, 200) + math.random() * 25
+		if score > bestScore then
+			best, bestScore = cf, score
+		end
+	end
+	return best
+end
+
+function MapService:Init()
+	mapFolder = Instance.new("Folder")
+	mapFolder.Name = "Map"
+	mapFolder.Parent = workspace
+
+	-- Remove template parts from a default Baseplate place so nothing interferes.
+	for _, name in { "Baseplate", "SpawnLocation" } do
+		local existing = workspace:FindFirstChild(name)
+		if existing then
+			existing:Destroy()
+		end
+	end
+end
+
+function MapService:Start()
+	if not currentName then
+		self:Load("ProvingGrounds")
+	end
+end
+
+return MapService
