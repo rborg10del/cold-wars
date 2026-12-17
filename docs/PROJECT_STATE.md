@@ -189,7 +189,7 @@ Objective cores: the core's visual part has attribute `ObjectiveCore = true`; we
 Character visuals: all parts under `Character.FactionBody` are CanQuery=false; raycast hits land on the real R15 parts (Head = headshot).
 
 ## Tooling: Claude in Studio
-Studio's built-in MCP server lets the Claude desktop app playtest and inspect the place. Setup and the Rojo rule (never edit synced scripts in Studio): docs/STUDIO_MCP.md, D30.
+Studio's built-in MCP server lets Claude (desktop app, and project threads linked to Risto's PC) playtest and inspect the place. Connected and verified 2026-12-17. Setup and the Rojo rule (never edit synced scripts in Studio): docs/STUDIO_MCP.md, D30.
 
 ## Asset dependencies
 No external assets yet. Everything visual is built from primitives in code.
