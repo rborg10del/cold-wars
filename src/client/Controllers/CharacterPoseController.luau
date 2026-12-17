@@ -66,6 +66,8 @@ type Entry = {
 }
 
 local entries: { [Model]: Entry } = {}
+-- The local body's gait state, for the camera (head motion follows the body).
+local localGait = { phase = 0, accel = Vector3.zero, turn = 0, sprint = 0, grounded = true }
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 rayParams.RespectCanCollide = true
@@ -231,6 +233,12 @@ local function poseOne(
 		entry.yaw = yaw
 	end
 	entry.localVelocity = localVelocity
+	if isLocal then
+		localGait.accel = entry.accel
+		localGait.turn = entry.turn
+		localGait.sprint = entry.sprint
+		localGait.grounded = not airborne
+	end
 	entry.sprint += ((if sprinting then 1 else 0) - entry.sprint) * (1 - math.exp(-8 * elapsed))
 
 	local sounds = Loader.get("SoundController")
@@ -261,6 +269,9 @@ local function poseOne(
 
 	local previousPhase = entry.phase
 	entry.phase = CharacterPose.advancePhase(entry.phase, speed, elapsed, P, entry.turn)
+	if isLocal then
+		localGait.phase = entry.phase
+	end
 	-- A foot lands each time the stride crosses 0 or pi.
 	if
 		audible
@@ -336,6 +347,12 @@ local function step(dt: number)
 			end
 		end
 	end
+end
+
+-- Gait phase (radians; a foot lands at 0 and pi), smoothed body-space acceleration,
+-- turn rate and sprint blend of the local character. Read by CameraController.
+function CharacterPoseController:GetLocalGait()
+	return localGait
 end
 
 function CharacterPoseController:Start()

@@ -36,6 +36,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CameraConfig = require(Shared.Config.CameraConfig)
 local MovementConfig = require(Shared.Config.MovementConfig)
 local Spring = require(Shared.Util.Spring)
+local Loader = require(Shared.Util.Loader)
 
 local player = Players.LocalPlayer
 
@@ -78,6 +79,7 @@ local motion: MotionState = {
 -- Smoothed effect state
 local bobPhase = 0
 local bobAmount = 0
+local idleClock = 0
 local tilt = 0
 local fovCurrent = CameraConfig.BaseFov
 local stanceEye = 0 -- smoothed stance eye offset (includes hip height blend)
@@ -284,10 +286,33 @@ local function step(dt: number)
 	local speedFactor = math.clamp(motion.HorizontalSpeed / MovementConfig.SprintSpeed, 0, 1.2)
 	local bobTarget = if motion.Grounded and motion.Stance ~= "Slide" then speedFactor * bobScale else 0
 	bobAmount += (bobTarget - bobAmount) * expAlpha(10, dt)
-	bobPhase += dt * motion.HorizontalSpeed * CameraConfig.BobFrequency * 0.5
+	-- Head motion follows the body: the bob rides the gait phase of the procedural legs
+	-- (CharacterPoseController), so the camera dips exactly on each footfall.
+	local gait = if CameraConfig.FollowGait then Loader.get("CharacterPoseController"):GetLocalGait() else nil
+	if gait then
+		bobPhase = gait.phase
+	else
+		bobPhase += dt * motion.HorizontalSpeed * CameraConfig.BobFrequency * 0.5
+	end
 	local bobY = math.abs(math.sin(bobPhase)) * CameraConfig.BobVertical * bobAmount
 	local bobX = math.sin(bobPhase) * CameraConfig.BobHorizontal * bobAmount
 	local bobRoll = math.sin(bobPhase) * CameraConfig.BobRoll * bobAmount
+
+	-- Momentum: pitch into acceleration, roll into turns and side acceleration; idle breathing.
+	local momentumPitch, momentumRoll = 0, 0
+	if gait then
+		local mt = CameraConfig.MaxMomentumTilt
+		momentumPitch = math.clamp(gait.accel.Z * CameraConfig.AccelPitch, -mt, mt)
+		momentumRoll = math.clamp(-gait.accel.X * CameraConfig.AccelRoll - gait.turn * CameraConfig.TurnRoll, -mt, mt)
+		momentumPitch *= bobScale
+		momentumRoll *= bobScale
+	end
+	idleClock += dt
+	local still = 1 - math.clamp(motion.HorizontalSpeed / 4, 0, 1)
+	local breathY = math.sin(idleClock * CameraConfig.IdleBreathRate * 2 * math.pi)
+		* CameraConfig.IdleBreath
+		* still
+		* bobScale
 
 	-- Strafe tilt
 	local strafe = math.clamp(motion.LocalVelocity.X / MovementConfig.WalkSpeed, -1, 1)
@@ -307,8 +332,12 @@ local function step(dt: number)
 	local leanTarget = eye + yawOnly.RightVector * (motion.Lean * MovementConfig.LeanOffset)
 	eye = clampedOffset(eye, leanTarget, character)
 
-	local effects = CFrame.new(bobX, bobY + land.Y, 0)
-		* CFrame.Angles(math.rad(land.X + kick.X), math.rad(kick.Y), math.rad(tilt + bobRoll + leanRoll + slideRoll + kick.Z))
+	local effects = CFrame.new(bobX, bobY + land.Y + breathY, 0)
+		* CFrame.Angles(
+			math.rad(land.X + kick.X + momentumPitch),
+			math.rad(kick.Y),
+			math.rad(tilt + bobRoll + leanRoll + slideRoll + kick.Z + momentumRoll)
+		)
 
 	if thirdPerson then
 		local shoulder = rotation * CameraConfig.ThirdPersonShoulder

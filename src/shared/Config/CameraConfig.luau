@@ -15,6 +15,13 @@ local CameraConfig = {
 	BobVertical = 0.11,
 	BobHorizontal = 0.07,
 	BobRoll = 0.45,
+	FollowGait = true, -- bob rides the procedural legs' phase (camera dips on each footfall)
+	AccelPitch = 0.012, -- degrees of pitch per stud/s² of body-space Z accel (forward accel is −Z: nose dips when speeding up)
+	AccelRoll = 0.01, -- degrees of roll per stud/s² of sideways acceleration
+	TurnRoll = 0.35, -- degrees of roll per rad/s of turning
+	MaxMomentumTilt = 1.6, -- degrees
+	IdleBreath = 0.03, -- studs of vertical breathing sway when standing still
+	IdleBreathRate = 0.22, -- breaths per second
 
 	-- Strafe tilt
 	StrafeTilt = 2.2, -- degrees of roll at full strafe speed
