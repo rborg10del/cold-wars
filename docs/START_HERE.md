@@ -20,51 +20,75 @@ So you never paste scripts into Studio; you open Studio, connect Rojo, and press
    - Mac: press Cmd + Space, type `Terminal`, press Enter.
 
 3. **Install Rokit** (it installs Rojo and the other tools at the right versions).
-   Copy the line for your computer into the terminal and press Enter:
-   - Windows:
+
+   **Windows** (either way works):
+   - *Easiest:* paste this into PowerShell and press Enter:
      `Invoke-RestMethod https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.ps1 | Invoke-Expression`
-   - Mac:
-     `curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash`
+   - *Or by hand:* open <https://github.com/rojo-rbx/rokit/releases/latest>, download the file
+     ending in **`windows-x86_64.zip`** (for example `rokit-1.x.x-windows-x86_64.zip`), unzip it,
+     and **double-click `rokit.exe`**. A window opens, says it installed Rokit, and closes.
 
-   Then **close the terminal and open a new one** (so it notices the new tool).
+   **Mac:** paste this into Terminal and press Enter:
+   `curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash`
 
-4. **Download the game code.**
-   - If you have git: `git clone https://github.com/rborg10del/cold-wars.git`
-   - If not: on the GitHub page click the green **Code** button → **Download ZIP**, and unzip it.
+   Then **restart your computer** (or at least close every terminal window and open a new one).
+   Check it worked: type `rokit --version` and press Enter. It should print a version number.
+   If it says "not recognized", restart the computer and try again.
 
-   Then move the terminal into that folder: type `cd ` (with a space), drag the folder onto
-   the terminal window, and press Enter.
+4. **Download the game code into a simple folder.** On Windows we use `C:\cold-wars`.
+   - If you have git (PowerShell): `git clone https://github.com/rborg10del/cold-wars.git C:\cold-wars`
+   - If not: on <https://github.com/rborg10del/cold-wars> click the green **Code** button →
+     **Download ZIP**. Right-click the ZIP → **Extract All…** and extract it to `C:\`.
+     Windows usually makes a folder *inside* a folder (`C:\cold-wars-main\cold-wars-main`).
+     Open them until you see `README.md`, `default.project.json` and **`rokit.toml`** together,
+     then move *that* inner folder to `C:\` and rename it to `cold-wars`.
 
-5. **Install the project tools:** `rokit install`
-   (Say yes if it asks to trust the tools.) Check it worked: `rojo --version` should print `Rojo 7.4.4`.
+5. **Go into the folder in the terminal.** Type exactly:
+   ```
+   cd C:\cold-wars
+   ```
+   (Mac: `cd ~/cold-wars`, or wherever you put it.)
+   Check you are in the right place: type `dir rokit.toml` (Mac: `ls rokit.toml`).
+   It must show the file. If it says "cannot find", you are in the wrong folder; see step 4.
 
-6. **Install the Rojo plugin into Studio:** `rojo plugin install`
+6. **Install the project tools:** `rokit install`
+   Rokit asks once per tool: **"Trust rojo-rbx/rojo?"** (and the same for selene, stylua and lune).
+   Press **y** and Enter for each one. If you press n, that tool is skipped.
+   It should finish with *"Installed and created links for 4 tools"*.
+   - Says **0 tools**? Either you are not in the folder with `rokit.toml` (go back to step 5) or
+     you answered n to the trust questions (run `rokit install` again and press y).
+   - Check: `rojo --version` should print `Rojo 7.4.4`.
+   - Already ran `rokit add rojo-rbx/rojo` earlier? That's fine; `rokit install` in this folder
+     still sets everything to the versions this project uses.
+
+7. **Install the Rojo plugin into Studio:** `rojo plugin install`
    Then close and reopen Studio. You should now see a **Rojo** button on Studio's **Plugins** tab.
 
 ## Part 2: every time you want to play
 
-7. In the terminal, inside the game folder, get the newest code and start Rojo:
+8. Open a terminal, go into the game folder, get the newest code and start Rojo:
    ```
+   cd C:\cold-wars
    git pull
    rojo serve
    ```
    (Downloaded the ZIP instead of using git? Download a fresh ZIP to get updates.)
    Leave this terminal open; it should say it is listening on port 34872.
 
-8. In Studio, create a new **Baseplate** place (File → New, or the Baseplate tile).
+9. In Studio, create a new **Baseplate** place (File → New, or the Baseplate tile).
    In the Explorer panel on the right, delete the **Baseplate** part and **SpawnLocation**
    under Workspace if they are there. The game builds its own world.
 
-9. **Connect:** Plugins tab → **Rojo** → **Connect**. A small Rojo window shows "Connected".
+10. **Connect:** Plugins tab → **Rojo** → **Connect**. A small Rojo window shows "Connected".
    Studio now has all the game's scripts.
 
-10. **Turn on the Output window:** View tab → **Output**. This is where errors appear.
+11. **Turn on the Output window:** View tab → **Output**. This is where errors appear.
 
-11. **Press Play** (the big ▶ button, or F5). In Output you should see:
+12. **Press Play** (the big ▶ button, or F5). In Output you should see:
     `[ColdWars] server started`, `[ColdWars] client started` and `loaded map The Artery`.
 
-12. **Save the place** (File → Save to File, e.g. `ColdWars.rbxl`) so next time you can just
-    open it and do steps 7, 9 and 11.
+13. **Save the place** (File → Save to File, e.g. `ColdWars.rbxl`) so next time you can just
+    open it and do steps 8, 10 and 12.
 
 ## Part 3: what to try first
 
@@ -99,9 +123,11 @@ Common problems:
 
 | What you see | Fix |
 |---|---|
-| `rojo` is "not recognized" / "command not found" | Close and reopen the terminal after step 3, then run `rokit install` again inside the game folder. |
+| `rokit` is "not recognized" | Restart the computer after step 3. Still missing? Re-run the Rokit installer. |
+| `rokit install` says "Installed 0 tools" | You are not in the folder that contains `rokit.toml` (step 5), or you answered n to "Trust …?" (run it again, press y). |
+| `rojo` is "not recognized" / "command not found" | Run `rokit install` inside the game folder (step 6) and answer y to the trust questions. |
 | No Rojo button in Studio | Run `rojo plugin install` again and restart Studio. |
-| Rojo says it can't connect | Make sure `rojo serve` is still running in the terminal (step 7). |
+| Rojo says it can't connect | Make sure `rojo serve` is still running in the terminal (step 8). |
 | Characters look like blocky default avatars, or arms/legs bend strangely | Home → Game Settings → Avatar → **Avatar Type: R15**, then Play again. |
 | "DataStore" warnings in Output | Harmless: progress just isn't saved in Studio. To test saving, publish the place and turn on Game Settings → Security → **Enable Studio Access to API Services**. |
 | Everything is silent | Expected for now: sounds need real audio uploads (listed in `docs/PROJECT_STATE.md`). |
