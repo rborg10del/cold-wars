@@ -24,6 +24,7 @@ local Remotes = require(Shared.Net.Remotes)
 local Loader = require(Shared.Util.Loader)
 local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local Achievements = require(Shared.Weapons.Achievements)
+local Melee = require(Shared.Weapons.Melee)
 local CombatUtil = require(script.Parent.CombatUtil)
 
 local AchievementService = { Priority = 62 }
@@ -143,7 +144,10 @@ function AchievementService:Start()
 		if zone == "Head" then
 			self:Bump(killer, "Headshots")
 		end
-		local suffix = if def then Achievements.CategoryCounter[def.category] else nil
+		local suffix = if def
+			then Achievements.CategoryCounter[def.category]
+			elseif Melee.ById[weaponId] then "Melee"
+			else nil
 		if suffix then
 			self:Bump(killer, `Kills_{suffix}`)
 		end

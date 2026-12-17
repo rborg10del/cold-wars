@@ -462,6 +462,18 @@ local function think(bot: Bot, now: number)
 	end
 	bot.humanoid:MoveTo(bot.root.Position + move * 8)
 
+	-- point blank: quick melee instead of shooting (MeleeService owns the cooldown)
+	if distance <= cfg.MeleeRange and now - bot.targetSince >= cfg.ReactionTime * bot.tier.Reaction then
+		local okMelee, melee = pcall(Loader.get, "MeleeService")
+		if okMelee and melee then
+			local aim = troot.Position - (bot.model:FindFirstChild("Head") :: BasePart? or bot.root).Position
+			if aim.Magnitude > 1e-3 and melee:Strike(bot.model, bot.team, aim.Unit, nil) then
+				bot.nextShot = math.max(bot.nextShot, now + 0.45)
+				return
+			end
+		end
+	end
+
 	if
 		now - bot.targetSince >= cfg.ReactionTime * bot.tier.Reaction
 		and now >= bot.nextShot

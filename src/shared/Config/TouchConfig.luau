@@ -30,6 +30,7 @@ TouchConfig.Slots = {
 	Ability = Vector2.new(0.62, 0.66),
 	Swap = Vector2.new(0.92, 0.30),
 	Ultimate = Vector2.new(0.54, 0.72),
+	Melee = Vector2.new(0.54, 0.60),
 } :: { [string]: Vector2 }
 
 -- Sprint is a toggle on touch; it switches off after standing still this long.

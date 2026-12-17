@@ -44,6 +44,7 @@ local Ballistics = require(Shared.Weapons.Ballistics)
 local WeaponSkins = require(Shared.Weapons.WeaponSkins)
 local Abilities = require(Shared.Weapons.Abilities)
 local Ultimates = require(Shared.Weapons.Ultimates)
+local Melee = require(Shared.Weapons.Melee)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 local Viewmodel = require(script.Parent.Viewmodel)
 local CombatFx = require(script.Parent.CombatFx)
@@ -96,6 +97,9 @@ local wasAirborne = false
 local bloom = 0
 local equipStart = 0
 local inspectStart: number? = nil
+local meleeStart: number? = nil
+local meleeReadyAt = 0
+local meleeLockUntil = 0
 local chargeStart: number? = nil
 local lastShotTime = -math.huge
 local lastSprintTime = -math.huge
@@ -329,7 +333,7 @@ local function canFire(now: number): boolean
 	if s.reloading and not current.def.ammo.shellReload then
 		return false
 	end
-	if now < nextShot then
+	if now < nextShot or now < meleeLockUntil then
 		return false
 	end
 	local state = movementState()
@@ -569,6 +573,27 @@ local function switchWeapon(direction: number?)
 	end
 end
 
+-- Quick melee: server picks the target (MeleeService); the client animates and locks fire.
+local function quickMelee()
+	local now = os.clock()
+	local def = Melee.forFaction(localPlayer:GetAttribute("Team"))
+	if not def or not remotes.melee or not isAlive() or now < meleeReadyAt then
+		return
+	end
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	meleeReadyAt = now + def.cooldown
+	meleeLockUntil = now + def.lockout
+	meleeStart = now
+	inspectStart = nil
+	remotes.melee:FireServer(cam.CFrame.LookVector)
+	if camera then
+		camera:Kick(-1.2, 1.5, -3)
+	end
+end
+
 -- ===== input =====
 
 local function bindInput()
@@ -612,6 +637,8 @@ local function bindInput()
 				then
 					remotes.ultimate:FireServer()
 				end
+			elseif actionName == "CW_Melee" then
+				quickMelee()
 			elseif actionName == "CW_Inspect" then
 				local s = slotState()
 				if s and not s.reloading and adsAlpha < 0.05 then
@@ -631,6 +658,7 @@ local function bindInput()
 	ContextActionService:BindAction("CW_Ability", handle, false, Enum.KeyCode.F, Enum.KeyCode.ButtonL1)
 	ContextActionService:BindAction("CW_Inspect", handle, false, Enum.KeyCode.H)
 	ContextActionService:BindAction("CW_Ultimate", handle, false, Enum.KeyCode.X, Enum.KeyCode.DPadDown)
+	ContextActionService:BindAction("CW_Melee", handle, false, Enum.KeyCode.T, Enum.KeyCode.ButtonR3)
 
 	-- Touch: same handler through the foundation's TouchControlsController (reserved slots).
 	local okTouch, touch = pcall(Loader.get, "TouchControlsController")
@@ -652,6 +680,7 @@ local function bindInput()
 		touchButton("Ability", "F", "CW_Ability", false)
 		touchButton("Swap", "⇄", "CW_Swap", false)
 		touchButton("Ultimate", "ULT", "CW_Ultimate", false)
+		touchButton("Melee", "MELEE", "CW_Melee", false)
 	end
 
 	UserInputService.InputChanged:Connect(function(input, processed)
@@ -794,6 +823,7 @@ local function step(dt: number)
 		reload = reloadProgress,
 		equip = math.clamp((now - equipStart) / math.max(def.handling.equipTime, 0.05), 0, 1),
 		inspect = inspect,
+		melee = if meleeStart and now - meleeStart < 0.4 then (now - meleeStart) / 0.4 else nil,
 		charge = charge,
 		stanceDrop = if state.Stance == "Prone" then 1 elseif state.Stance == "Crouch" then 0.5 else 0,
 		slide = state.IsSliding,
@@ -881,6 +911,7 @@ function WeaponController:Start()
 	remotes.throw = Remotes.event(Remotes.Names.WeaponThrow)
 	remotes.ability = Remotes.event(Remotes.Names.AbilityUse)
 	remotes.ultimate = Remotes.event(Remotes.Names.UltimateUse)
+	remotes.melee = Remotes.event(Remotes.Names.MeleeAttack)
 	camera = getSystem("CameraController")
 	movement = getSystem("MovementController")
 

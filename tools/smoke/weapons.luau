@@ -210,6 +210,20 @@ for _, faction in { "Immune", "Pathogen" } do
 	end
 end
 
+-- quick melee: one per faction, sane numbers, CombatConfig.HitReactions present
+local Melee = load(W.Melee)
+for _, faction in { "Immune", "Pathogen" } do
+	local m = Melee.forFaction(faction)
+	check(m ~= nil, "no melee for " .. faction)
+	if m then
+		check(m.damage > 0 and m.backstabDamage >= m.damage, m.id .. ": damage")
+		check(m.range > 0 and m.range < 12, m.id .. ": range")
+		check(m.cooldown >= m.lockout, m.id .. ": lockout longer than cooldown")
+	end
+end
+local CombatConfig = load(W.CombatConfig)
+check(CombatConfig.HitReactions ~= nil and CombatConfig.HitReactions.StaggerDamage > 0, "HitReactions config")
+
 -- models + finishes
 local models = 0
 for _, def in all do

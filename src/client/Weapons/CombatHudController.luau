@@ -31,6 +31,7 @@ local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local StatusEffects = require(Shared.Weapons.StatusEffects)
 local Abilities = require(Shared.Weapons.Abilities)
 local Ultimates = require(Shared.Weapons.Ultimates)
+local Melee = require(Shared.Weapons.Melee)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 
 local localPlayer = Players.LocalPlayer
@@ -479,6 +480,9 @@ local function addFeedEntry(entry: any)
 			weaponName = string.upper(ult.displayName)
 		end
 	end
+	if Melee.ById[entry.weaponId] then
+		weaponName = Melee.ById[entry.weaponId].displayName
+	end
 	local row = make("Frame", {
 		Size = UDim2.fromOffset(380, 24),
 		BackgroundTransparency = 0.45,
@@ -594,6 +598,9 @@ local function weaponName(id: any): string
 		if ult.id == id then
 			return ult.displayName
 		end
+	end
+	if type(id) == "string" and Melee.ById[id] then
+		return Melee.ById[id].displayName
 	end
 	return if type(id) == "string" then id else "?"
 end

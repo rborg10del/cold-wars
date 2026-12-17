@@ -48,6 +48,7 @@ Remotes.Names = {
 	RequestLoadout = "RequestLoadout", -- RemoteFunction C->S: (className) -> (ok, message)
 	RequestWeaponSkin = "RequestWeaponSkin", -- RemoteFunction C->S: (weaponId, skinId) -> (ok, message)
 	GetCareer = "GetCareer", -- RemoteFunction C->S: () -> career snapshot (own stats, counters, achievements, weapon stats)
+	MeleeAttack = "MeleeAttack", -- C->S: (aim: Vector3 unit); S->all: (attackerModel, meleeId, hitPosition?)
 	HitReaction = "HitReaction", -- unreliable S->all: (victim: Model, strength, fromDirection: Vector3, zone, staggered)
 	UltimateUse = "UltimateUse", -- C->S: () request to fire the faction ultimate; S->all: (ultId, position, user)
 }

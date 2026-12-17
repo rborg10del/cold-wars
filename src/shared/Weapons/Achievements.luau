@@ -154,6 +154,14 @@ Achievements.List = {
 		Target = 25,
 		Xp = 300,
 	},
+	{
+		Id = "Melee25",
+		Name = "Close Contact",
+		Description = "25 quick-melee eliminations",
+		Counter = "Kills_Melee",
+		Target = 25,
+		Xp = 400,
+	},
 } :: { Achievement }
 
 -- Weapon category -> kill counter suffix (launchers and cannons share one).

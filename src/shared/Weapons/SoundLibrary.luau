@@ -39,6 +39,8 @@ SoundLibrary.Sounds = {
 	Splash = { id = "", volume = 0.8 },
 	ImpactFlesh = { id = "", volume = 0.5 },
 	ImpactWorld = { id = "", volume = 0.4 },
+	MeleeSwing = { id = "", volume = 0.5 },
+	MeleeHit = { id = "", volume = 0.7 },
 	-- Feedback (2D, local player only)
 	Hitmarker = { id = "", volume = 0.5 },
 	HeadshotMarker = { id = "", volume = 0.6 },

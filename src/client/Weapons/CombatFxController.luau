@@ -24,6 +24,7 @@ local Loader = require(Shared.Util.Loader)
 local Ballistics = require(Shared.Weapons.Ballistics)
 local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local Ultimates = require(Shared.Weapons.Ultimates)
+local Melee = require(Shared.Weapons.Melee)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 local CombatFx = require(script.Parent.CombatFx)
 
@@ -393,6 +394,18 @@ function CombatFxController:Start()
 				CombatFx.ultimate(position, ult.radius, ult.color, ult.accent)
 				SoundLibrary.play("Explosion", nil)
 			end
+		end
+	end)
+
+	Remotes.event(Remotes.Names.MeleeAttack).OnClientEvent:Connect(function(attacker: any, meleeId: any, hit: any)
+		local def = if type(meleeId) == "string" then Melee.ById[meleeId] else nil
+		if not def or typeof(attacker) ~= "Instance" or not attacker:IsA("Model") then
+			return
+		end
+		CombatFx.melee(attacker, if typeof(hit) == "Vector3" then hit else nil, def.color, def.accent)
+		local root = attacker:FindFirstChild("HumanoidRootPart")
+		if root then
+			SoundLibrary.play(if typeof(hit) == "Vector3" then "MeleeHit" else "MeleeSwing", root)
 		end
 	end)
 

@@ -793,6 +793,30 @@ function CombatFx.ultimate(position: Vector3, radius: number, color: Color3, acc
 	CombatFx.explosion(position, math.min(radius * 0.4, 8), color, accent)
 end
 
+-- Quick melee: a short crescent arc in front of the attacker and, on a hit, a flesh
+-- impact burst at the victim. Built from parts; neon arc fades in ~0.2 s.
+function CombatFx.melee(attacker: Model, hitPosition: Vector3?, color: Color3, accent: Color3)
+	local root = attacker:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or not CombatFx.near(root.Position, 250) or CombatFx.overBudget() then
+		return
+	end
+	local base = root.CFrame * CFrame.new(0, 0.8, -2.2)
+	for i = -2, 2 do
+		local seg = fxPart(Enum.PartType.Block)
+		seg.Size = Vector3.new(0.9, 0.12, 0.25)
+		seg.CFrame = base * CFrame.Angles(0, math.rad(i * 22), math.rad(-30)) * CFrame.new(0, 0, -0.6)
+		seg.Color = if i == 0 then accent else color
+		seg.Material = Enum.Material.Neon
+		seg.Transparency = 0.15
+		seg.Parent = fxFolder
+		fade(seg, 0.2, { Transparency = 1, Size = Vector3.new(1.4, 0.05, 0.25) })
+		Debris:AddItem(seg, 0.25)
+	end
+	if hitPosition then
+		CombatFx.impact(hitPosition, (root.Position - hitPosition).Unit, accent, true)
+	end
+end
+
 function CombatFx.elimination(character: Model, team: string?)
 	local torso = (character:FindFirstChild("UpperTorso") or character:FindFirstChild("HumanoidRootPart")) :: BasePart?
 	if not torso or not CombatFx.near(torso.Position, 400) then

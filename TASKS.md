@@ -52,6 +52,11 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Achievements, daily challenges, stats UI (dailies: foundation; combat dailies + achievements + CAREER view: weapons)
 - [x] [W] Hit reactions (flinch, stagger on big hits)
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
+- [x] [W] Quick melee per faction (backstabs, bots melee at point blank)
+- [ ] [W] Bots use their class ability and ultimate
+- [ ] [W] Weapon debug commands in the F4 panel (give weapon, refill, full ult, spawn bot tier)
+- [ ] [W] Floating damage numbers (setting, off by default)
+- [ ] [W] Killcam-style final-kill replay on match end (cosmetic)
 
 ## Phase 4 — First battlefield and objectives
 - [x] [F] Round/stage state machine (Lobby → Stage 1 → 2 → 3 → End), timers, team scores

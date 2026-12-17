@@ -197,10 +197,13 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
 | Spectate-the-killer death cam (over the killer's shoulder until respawn; Stage phase only) | Done | `src/shared/Weapons/Achievements.luau` | MS (data) | Achievement list, kill-category counters, which counters are profile stats | — |
 | `src/server/Combat/AchievementService.luau` | MS (Service) | Bump(player, counter, n) combat counters (mirrored to daily challenges), unlocks achievements, GetCareer | ProfileService, DamageService, MatchService |
+| `src/shared/Weapons/Melee.luau` | MS (data) | Quick-melee definitions per faction | — |
+| `src/server/Combat/MeleeService.luau` | MS (Service) | Validates MeleeAttack, picks the target, Strike() for bots, IsLocked() fire lockout | CombatUtil, DamageService |
 | `src/client/Weapons/HitReactionController.luau` | MS (Controller) | Plays HitReaction broadcasts as Waist/Neck flinches within 180 studs; stagger camera jolt for the local victim | CombatConfig, CameraController |
 | `src/client/Weapons/DeathCamController.luau` |
 | Faction ultimates with a killstreak-style charge meter (Cytokine Storm / Outbreak), key X | Done | `Shared/Weapons/Ultimates.luau`, `UltimateService.luau`, HUD meter |
 | Infection mode (patient zero, the fallen turn Pathogen, survivors win on time; solo uses Pathogen bots) | Done | `src/server/Modes/InfectionService.luau`, `MatchService.runInfection` |
+| Quick melee per faction (Membrane Bash / Spike Lunge): T / R3 / touch MELEE, 55 dmg, 100 from behind, 0.9 s cooldown, 0.45 s fire lockout; server picks the target (cone + range + LOS); bots melee at point blank | Done | `Shared/Weapons/Melee.luau`, `Combat/MeleeService.luau`, `WeaponController`, `CombatFx.melee` |
 | Hit reactions: every hit broadcasts a torso/head flinch (Waist/Neck `.Transform`, stacks with the pose layer's C0); a single hit ≥ 45 staggers (Staggered status: 0.45 s slow, then 2.5 s immunity) with a camera jolt for the victim | Done | `DamageService.hitReaction`, `HitReactionController`, `CombatConfig.HitReactions` |
 | Achievements (17 lifetime goals, XP rewards, saved in profile `Achievements`/`Counters`) + CAREER view (lifetime stats, top weapons, achievement progress) in the class menu | Done | `Shared/Weapons/Achievements.luau`, `Combat/AchievementService.luau`, `LoadoutMenuController` |
 | Per-class faction bodies (16 silhouettes: 8 immune cells, 8 pathogens) with animated flagella/pseudopods | Done | `src/server/Characters/{CharacterVisuals,BodyKit,ImmuneBodies,PathogenBodies}.luau`, `src/client/Characters/BodyMotionController.luau` |
@@ -263,6 +266,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
 | RequestLoadout | RemoteFunction | C→S | className → (ok, message) | WeaponService (1/s, faction class list, SetLoadout validation) |
 | RequestWeaponSkin | RemoteFunction | C→S | (weaponId, skinId) → (ok, message) | ArmoryService (faction match, level/kill unlock, profile loaded) |
+| MeleeAttack | RemoteEvent | C→S / S→all | C→S: (aim unit Vector3) · S→all: (attackerModel, meleeId, hitPosition?) | MeleeService (rate limit, cooldown, alive, cone, range, LOS) |
 | HitReaction | UnreliableRemoteEvent | S→all | (victim: Model, strength, direction: Vector3, zone?, staggered) — ≤ 10 Hz per victim | DamageService |
 | GetCareer | RemoteFunction | C→S | () -> { stats, counters, achievements, weapons } or nil | AchievementService (rate limited) |
 | UltimateUse | RemoteEvent | C→S / S→all | C→S: () · S→all: (ultId, position, userCharacter) | UltimateService (rate limit, alive, charge = 100) |
@@ -298,7 +302,7 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 `lune run tools/smoke/weapons.luau build/place.rbxl` (after `rojo build -o build/place.rbxl`): loads every weapon definition, checks loadouts/abilities/unlock levels/VFX profiles, builds all 20 weapons with every finish, checks seeded spread + damage falloff, and builds all 16 class bodies (non-queryable parts, ≤ 90 parts each). Passing on main.
 
 ### Cross-area edits (weapons thread)
-- `Shared/Config/TouchConfig.luau`: added slot `Ultimate` (0.54, 0.72) for the ULT touch button.
+- `Shared/Config/TouchConfig.luau`: added slots `Ultimate` (0.54, 0.72) and `Melee` (0.54, 0.60) for the ULT and MELEE touch buttons.
 - `ProfileService`: profile fields `Counters` and `Achievements` (defaults + type). `ChallengeConfig`: 5 combat dailies (Headshots, DamageDealt, UltimatesUsed, Kills_Sniper, Kills_Shotgun); AchievementService feeds them through `ProfileService:Progress` (damage batched every 2 s).
 - Infection mode wiring: `MatchService.runInfection` + branch in `runMatch`, `GameConfig.Infection` + "Infection" appended to `ModeRotation`, and a generic `Notify "Banner"` handler in `HudController` ({ Title, Subtitle?, Color?, Duration? }).
 - **Ownership change (agreed with foundation, 2026-12-17):** `src/server/Characters/*` (CharacterVisuals, BodyKit, ImmuneBodies, PathogenBodies) and `src/client/Characters/*` now belong to the weapons thread. CharacterService still calls `CharacterVisuals.apply` at spawn; WeaponService re-applies after a mid-life class change.
@@ -306,4 +310,5 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 - `src/shared/Net/Remotes.luau`: weapons remotes, including `RequestWeaponSkin` (RemoteFunction).
 
 ### Asset dependencies (weapons)
+- Sounds `MeleeSwing`, `MeleeHit` (SoundLibrary, ids empty).
 All weapon models are code-built placeholders. Every `SoundLibrary` entry is empty until real sounds are chosen: fire per weapon class, reload/shell/bolt, explosion/splash, hitmarker/headshot/kill confirm, damage taken, ability cues. Optional later: weapon meshes (drop a model with Handle + Muzzle/Aim/LeftGrip attachments into ReplicatedStorage.Assets.Weapons.<WeaponId>), reload/inspect animations.

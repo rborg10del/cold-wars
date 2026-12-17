@@ -44,6 +44,7 @@ export type Params = {
 	reload: number?, -- 0..1 progress, nil when not reloading
 	equip: number, -- 0..1 (1 = fully raised)
 	inspect: number?, -- 0..1 progress
+	melee: number?, -- 0..1 quick-melee swing progress
 	charge: number, -- 0..1
 	stanceDrop: number, -- crouch/prone lowers the weapon a touch
 	slide: boolean?, -- sliding
@@ -222,6 +223,14 @@ function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params
 	if p.equip < 1 then
 		local e = (1 - p.equip) ^ 2
 		cf = CFrame.new(0, -1.1 * e, 0.3 * e) * CFrame.Angles(math.rad(-60) * e, 0, 0) * cf
+	end
+	-- quick melee: shove the weapon forward and across
+	if p.melee then
+		local m = math.clamp(p.melee, 0, 1)
+		local a = if m < 0.3 then m / 0.3 else (1 - (m - 0.3) / 0.7) ^ 2
+		cf = cf
+			* CFrame.new(-0.35 * a, -0.1 * a, -0.9 * a)
+			* CFrame.Angles(math.rad(-15) * a, math.rad(35) * a, math.rad(-50) * a)
 	end
 	-- inspect: turn the weapon to show its side
 	if p.inspect then
