@@ -48,7 +48,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Detailed per-class faction bodies (16 silhouettes, animated flagella)
 - [x] [W] Infection game mode
 - [x] [W] Ultimate / killstreak system per faction
-- [ ] [W] Spectate-the-killer death cam
+- [x] [W] Spectate-the-killer death cam
 - [ ] [W] Achievements, daily challenges, stats UI
 - [ ] [W] Hit reactions (flinch, stagger on big hits)
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)

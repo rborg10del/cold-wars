@@ -117,6 +117,7 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 		feedbackRemote:FireClient(victimPlayer, "death", {
 			killer = if killer then killer.DisplayName elseif killerModel then displayName(killerModel) else nil,
 			self = killer == victimPlayer,
+			killerModel = if killer ~= victimPlayer then killerChar else nil, -- death cam follows it
 			weaponId = weaponId,
 			headshot = zone == "Head",
 			killerHealth = if killerHumanoid and killerHumanoid.Health > 0

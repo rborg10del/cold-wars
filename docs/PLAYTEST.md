@@ -64,7 +64,8 @@ Four training dummies stand in front of the Immune spawn and three enemy bots wa
 | Sprint, then fire | Short delay before the first shot | `CombatConfig.MovementSpread.SprintToFireDelay` |
 | Slide / jump / land | Weapon cants while sliding, floats in air, dips on landing | `Viewmodel.luau` (`SLIDE_OFFSET`, `Land`) |
 | Fight the bots | They strafe, burst fire, reload, throw grenades, launcher bots aim at your feet | `CombatConfig.Bots` (aim error, reaction, grenade chance, `Tiers`) |
-| Get killed | Death recap: killer, weapon, their HP left, damage list | `CombatConfig.Feedback.DeathRecapTime` |
+| Get killed | Death recap: killer, weapon, their HP left, damage list; after ~1.4 s the camera follows your killer | `CombatConfig.Feedback.DeathRecapTime`, `.DeathCam` |
+| Fill the bar above the ammo panel, press X | Immune: blue pulse tags enemies, heals allies. Pathogen: green burst + cloud | `Shared/Weapons/Ultimates.luau` |
 | G / F / H | Grenade throw / class ability / inspect | ability numbers in `Shared/Weapons/Abilities.luau` |
 | B → ARMORY | Weapon finishes; picking one recolours your gun at once | `Shared/Weapons/WeaponSkins.luau` |
 | Walk into a glowing capsule station | Ammo and grenades refill | `CombatConfig.Resupply` |

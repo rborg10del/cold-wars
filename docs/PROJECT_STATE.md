@@ -191,6 +191,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Ammo resupply stations (tag/attribute "AmmoResupply") + ammo drops on every soldier death | Done | `ResupplyService.luau` |
 | Combat bots (pathfinding, LOS targeting, every class's real primary incl. launchers/cannons with ballistic aim, grenade throws; 3 enemy bots in Studio) | Done | `BotService.luau` |
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
+| Spectate-the-killer death cam (over the killer's shoulder until respawn; Stage phase only) | Done | `src/client/Weapons/DeathCamController.luau` |
 | Faction ultimates with a killstreak-style charge meter (Cytokine Storm / Outbreak), key X | Done | `Shared/Weapons/Ultimates.luau`, `UltimateService.luau`, HUD meter |
 | Infection mode (patient zero, the fallen turn Pathogen, survivors win on time; solo uses Pathogen bots) | Done | `src/server/Modes/InfectionService.luau`, `MatchService.runInfection` |
 | Per-class faction bodies (16 silhouettes: 8 immune cells, 8 pathogens) with animated flagella/pseudopods | Done | `src/server/Characters/{CharacterVisuals,BodyKit,ImmuneBodies,PathogenBodies}.luau`, `src/client/Characters/BodyMotionController.luau` |
@@ -238,6 +239,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Modes/InfectionService.luau` | MS (Service) | Infection mode: Run(mapData, timeLimit) -> winner, Stop() | TeamService, CharacterService, DamageService, BotService |
 | `src/shared/Weapons/Ultimates.luau` | MS (data) | Faction ultimates + charge rules | — |
 | `src/server/Combat/UltimateService.luau` | MS (Service) | UltCharge meter (damage/kills/assists/passive), validates + runs ultimates | DamageService, StatusService, ProjectileService, ZoneService, MatchService |
+| `src/client/Weapons/DeathCamController.luau` | MS (Controller) | Death cam: follows `killerModel` from the "death" feedback via a render step after the camera | CombatConfig |
 
 ### Remotes (weapons)
 | Name | Kind | Direction | Payload | Validated by |

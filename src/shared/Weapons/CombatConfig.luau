@@ -93,7 +93,9 @@ local CombatConfig = {
 		KillFeedLife = 6,
 		DamageIndicatorLife = 1.6,
 		ShowRejectsInStudio = true, -- tiny top-left readout of server-rejected shots (tuning aid)
-		DeathRecapTime = 8, -- seconds the "eliminated by" panel stays (cleared on respawn)
+		DeathRecapTime = 8,
+		-- Spectate-the-killer camera while dead (DeathCamController).
+		DeathCam = { Enabled = true, Delay = 1.4, Distance = 9, Shoulder = 2.2, Height = 1.6 }, -- seconds the "eliminated by" panel stays (cleared on respawn)
 		CrosshairBase = 10, -- pixels of gap at zero spread
 		CrosshairPerDegree = 9,
 		FovDefault = 80,
