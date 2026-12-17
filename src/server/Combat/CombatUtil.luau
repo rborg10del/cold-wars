@@ -6,6 +6,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -65,7 +66,20 @@ function CombatUtil.isAlive(character: Model?): boolean
 end
 
 -- All damageable character models: player characters + NPCs in workspace.CombatNPCs.
+-- Built once per frame and shared (bots, explosions, zones and history all ask every frame).
+-- Read-only for callers; a target may have died earlier in the same frame, so re-check
+-- health before acting (DamageService already does).
+local frame = 0
+local cachedFrame = -1
+local cachedTargets: { Model } = {}
+RunService.Heartbeat:Connect(function()
+	frame += 1
+end)
+
 function CombatUtil.targets(): { Model }
+	if cachedFrame == frame then
+		return cachedTargets
+	end
 	local list = {}
 	for _, player in Players:GetPlayers() do
 		local c = player.Character
@@ -78,6 +92,8 @@ function CombatUtil.targets(): { Model }
 			table.insert(list, npc)
 		end
 	end
+	cachedFrame = frame
+	cachedTargets = list
 	return list
 end
 

@@ -78,7 +78,9 @@ function ResupplyService:Start()
 		scan(d)
 	end
 	Workspace.DescendantAdded:Connect(function(d)
-		task.defer(scan, d)
+		if d:IsA("BasePart") then -- maps add thousands of parts; skip everything else cheaply
+			task.defer(scan, d)
+		end
 	end)
 	Workspace.DescendantRemoving:Connect(remove)
 	Players.PlayerRemoving:Connect(function(p)

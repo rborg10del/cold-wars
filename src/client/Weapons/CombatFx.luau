@@ -82,9 +82,17 @@ local function emitter(parent: Instance, color: Color3, props: { [string]: any }
 end
 
 -- Budget guard: when many effects are alive, skip the optional ones (impacts, far tracers).
+-- Counted with ChildAdded/ChildRemoved so the check is O(1) and allocation-free.
 local MAX_FX = 350
+local liveFx = #fxFolder:GetChildren()
+fxFolder.ChildAdded:Connect(function()
+	liveFx += 1
+end)
+fxFolder.ChildRemoved:Connect(function()
+	liveFx -= 1
+end)
 function CombatFx.overBudget(): boolean
-	return #fxFolder:GetChildren() > MAX_FX
+	return liveFx > MAX_FX
 end
 
 -- True when a world position is close enough to the camera to be worth drawing.

@@ -39,6 +39,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Weapon skins: part-built colour/material variants per weapon, unlocked by level, picked in the loadout menu
 - [x] [W] Per-weapon stats (kills, headshots, hitscan shots/hits) saved in the profile
 - [x] [W] Bot difficulty tiers (Survival waves scale reaction/aim; elite bots on late waves)
+- [x] [W] Combat perf pass: O(1) client FX budget, per-frame shared target list, cheaper resupply scan
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
 
 ## Phase 4 — First battlefield and objectives
