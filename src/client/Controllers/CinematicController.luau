@@ -224,6 +224,10 @@ local function buildOverlay(): (ScreenGui, Frame, TextLabel)
 	return gui, fade, monitor
 end
 
+function CinematicController:IsPlaying(): boolean
+	return playing
+end
+
 function CinematicController:PlayHostDefeat(): number
 	if playing then
 		return self.Duration
