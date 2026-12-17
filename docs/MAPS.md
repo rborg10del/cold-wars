@@ -59,3 +59,12 @@ mid-ground to the membrane wall gaps.
 | **Chokes** | gyrus breaks; the A cleft is crossed by the z 40 bridge | |
 | **Defender high ground at B** | walkable gyrus ridgeline (x ±60, z −390 → −260, y 19) with ramps from behind the core and parapets facing north | Covers the last approach and both side lanes |
 | **Landmarks** | four neuron somas with dendrite trees, presynaptic bulb above A, arcing neural core (B) | |
+
+## Lobby — The Artery (VesselHub)
+
+The Proving Grounds training course (mantle walls, vault rails, slide ramp, crawl tunnels,
+lean cover, climb tower, dive lane, signs) laid on the plasma floor of a giant artery:
+an arc of endothelium panels (apex y ≈ 107) with glowing elastin bands on the heartbeat,
+glassy valve membranes at both ends, branch openings labelled SKIN ▸ / NOSE ▸ / BRAIN ▸,
+red blood cells and platelets streaming overhead and a pulsing heart beacon over the centre.
+`GameConfig.LobbyMap = "VesselHub"`; set it back to `"ProvingGrounds"` for the plain grey course.

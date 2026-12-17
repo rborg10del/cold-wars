@@ -48,7 +48,12 @@ local function mapCenter(): Vector3
 			end
 		end
 	end
-	return if n > 0 then sum / n else Vector3.new(0, 10, 0)
+	if n == 0 then
+		return Vector3.new(0, 10, 0)
+	end
+	-- Look at the floor level: tall walls/roofs (the artery lobby) would lift the orbit outside.
+	local average = sum / n
+	return Vector3.new(average.X, math.min(average.Y, 10), average.Z)
 end
 
 local function teamBlurb(parent: Instance, team: string, xScale: number, text: string)

@@ -16,7 +16,7 @@ local GameConfig = {
 	StageTransitionTime = 8, -- seconds between stages
 	EndScreenTime = 18, -- seconds the end screen shows (includes the ~9 s host-defeat cinematic)
 	AttackingTeam = "Pathogen", -- invaders; the other team defends
-	LobbyMap = "ProvingGrounds",
+	LobbyMap = "VesselHub", -- the training course inside an artery; "ProvingGrounds" is the plain version
 
 	-- The invasion: stages in order. `Map` is a module in src/server/Maps.
 	-- Stages whose map module doesn't exist yet are skipped.
@@ -81,8 +81,8 @@ local GameConfig = {
 GameConfig.TitleScreen = {
 	Enabled = true,
 	InStudio = false, -- skip it while play-testing in Studio
-	OrbitRadius = 150,
-	OrbitHeight = 70,
+	OrbitRadius = 120, -- stays inside the VesselHub artery (apex y ≈ 107)
+	OrbitHeight = 40,
 	OrbitSpeed = 0.06, -- radians/s
 	FadeTime = 0.6,
 }

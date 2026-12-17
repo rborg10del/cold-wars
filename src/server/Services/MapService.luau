@@ -22,6 +22,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AmbienceConfig = require(ReplicatedStorage.Shared.Config.AmbienceConfig)
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 
 local Maps = script.Parent.Parent:WaitForChild("Maps")
@@ -206,7 +207,7 @@ function MapService:Start()
 	-- MatchService loads the lobby map; this is a fallback if it isn't present.
 	task.delay(2, function()
 		if not currentName then
-			self:Load("ProvingGrounds")
+			self:Load(GameConfig.LobbyMap)
 		end
 	end)
 end

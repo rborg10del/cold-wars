@@ -83,7 +83,7 @@ end
 
 local failed = false
 local maps = game:GetService("ServerScriptService").Server.Maps
-for _, name in { "ProvingGrounds", "SkinStage", "NoseStage", "BrainStage" } do
+for _, name in { "ProvingGrounds", "VesselHub", "SkinStage", "NoseStage", "BrainStage" } do
 	local folder = Instance.new("Folder")
 	folder.Parent = workspace
 	tagged = {}

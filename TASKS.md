@@ -116,5 +116,5 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Stage-to-stage transition cinematics (breach tunnel into the next stage + intro flyover)
 - [x] [F] Tactical dive and contextual climbing (weapon inspect shipped by the weapons thread)
 - [ ] [F] Replicate the climb state so other players see a climbing pose (arms reaching, alternating legs)
-- [ ] [F] Blood-vessel hub lobby world (replaces the void lobby)
+- [x] [F] Blood-vessel hub lobby world (The Artery: training course inside an artery)
 - [ ] [F] Client-side boot in the Lune simulator

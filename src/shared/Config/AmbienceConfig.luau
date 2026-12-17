@@ -65,6 +65,21 @@ AmbienceConfig.Maps = {
 		VeinColor = Color3.fromRGB(170, 40, 50),
 		VeinCount = 0,
 	},
+	VesselHub = {
+		-- Lobby inside an artery: plasma motes, a calm resting heartbeat, red light pulse.
+		MoteColor = Color3.fromRGB(255, 150, 160),
+		MoteRate = 6,
+		MoteSize = 0.3,
+		MoteSpeed = 1.2,
+		MoteLightEmission = 0.4,
+		MoteTransparency = 0.5,
+		Bpm = 66,
+		PulseBrightness = 0.03,
+		PulseTint = Color3.fromRGB(255, 190, 195),
+		PulseTintAmount = 0.35,
+		VeinColor = Color3.fromRGB(220, 50, 70),
+		VeinCount = 6,
+	},
 	SkinStage = {
 		-- Warm, sunlit dermis: drifting dead-skin flakes, slow heartbeat, red capillaries.
 		MoteColor = Color3.fromRGB(255, 225, 205),

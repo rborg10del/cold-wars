@@ -1,7 +1,8 @@
 --!strict
 --[[
 	ProvingGrounds (ModuleScript, ServerScriptService.Server.Maps.ProvingGrounds)
-	Not auto-loaded. Movement test course / lobby map built from code.
+	Not auto-loaded. Movement test course built from code. `buildCourse` is reused by the
+	VesselHub lobby (the course inside a blood vessel).
 
 	Contents (walk from the Immune spawn toward the Pathogen spawn):
 	- Mantle wall row: ledges 2–8 studs high, labelled with their height.
@@ -69,18 +70,10 @@ local function sign(parent: Instance, position: Vector3, width: number, text: st
 	end
 end
 
-function ProvingGrounds.build(parent: Instance)
+-- The training course (spawn pads, stations, signs, resupply) on a 400 × 400 floor at y = 0.
+-- Shared by this map and the VesselHub lobby, which wraps it in a blood vessel.
+function ProvingGrounds.buildCourse(parent: Instance): { [string]: { CFrame } }
 	local spawns: { [string]: { CFrame } } = { Immune = {}, Pathogen = {} }
-
-	MapKit.block(parent, "Floor", Vector3.new(400, 4, 400), CFrame.new(0, -2, 0), FLOOR, Enum.Material.Concrete)
-
-	-- Perimeter walls
-	for _, cf in { CFrame.new(0, 20, 200), CFrame.new(0, 20, -200) } do
-		MapKit.block(parent, "Wall", Vector3.new(400, 40, 2), cf, TRIM)
-	end
-	for _, cf in { CFrame.new(200, 20, 0), CFrame.new(-200, 20, 0) } do
-		MapKit.block(parent, "Wall", Vector3.new(2, 40, 400), cf, TRIM)
-	end
 
 	-- Spawn pads: Immune at +Z facing -Z, Pathogen at -Z facing +Z.
 	MapKit.block(parent, "ImmunePad", Vector3.new(60, 0.4, 20), CFrame.new(0, 0.2, 170), IMMUNE, Enum.Material.Neon)
@@ -138,8 +131,8 @@ function ProvingGrounds.build(parent: Instance)
 	MapKit.climbVine(parent, Vector3.new(-120, 0, -72), 24, Vector3.zAxis, 4, Color3.fromRGB(120, 170, 90))
 
 	-- Tutorial signs at each station.
-	sign(parent, Vector3.new(0, 9, 150), 34, "PROVING GROUNDS · M team & map vote · P settings · Tab scores")
-	sign(parent, Vector3.new(0, 9, -150), 34, "PROVING GROUNDS · M team & map vote · P settings · Tab scores")
+	sign(parent, Vector3.new(0, 9, 150), 34, "COLD WARS · M team & map vote · P settings · Tab scores")
+	sign(parent, Vector3.new(0, 9, -150), 34, "COLD WARS · M team & map vote · P settings · Tab scores")
 	sign(parent, Vector3.new(-114, 12.5, 100), 26, "SPACE at a ledge to MANTLE (walls 2–7)")
 	sign(parent, Vector3.new(-126, 9, 60), 26, "SPRINT (Shift) + SPACE to VAULT rails")
 	sign(parent, Vector3.new(100, 20.5, 110), 22, "SPRINT + C to SLIDE · downhill speeds you up")
@@ -151,9 +144,22 @@ function ProvingGrounds.build(parent: Instance)
 
 	MapKit.resupply(parent, Vector3.new(40, 0, 160), "Immune")
 	MapKit.resupply(parent, Vector3.new(40, 0, -160), "Pathogen")
+	return spawns
+end
+
+function ProvingGrounds.build(parent: Instance)
+	MapKit.block(parent, "Floor", Vector3.new(400, 4, 400), CFrame.new(0, -2, 0), FLOOR, Enum.Material.Concrete)
+
+	-- Perimeter walls
+	for _, cf in { CFrame.new(0, 20, 200), CFrame.new(0, 20, -200) } do
+		MapKit.block(parent, "Wall", Vector3.new(400, 40, 2), cf, TRIM)
+	end
+	for _, cf in { CFrame.new(200, 20, 0), CFrame.new(-200, 20, 0) } do
+		MapKit.block(parent, "Wall", Vector3.new(2, 40, 400), cf, TRIM)
+	end
 
 	return {
-		Spawns = spawns,
+		Spawns = ProvingGrounds.buildCourse(parent),
 		Objectives = {},
 	}
 end
