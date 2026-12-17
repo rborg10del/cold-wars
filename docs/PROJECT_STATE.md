@@ -197,9 +197,11 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
 | Spectate-the-killer death cam (over the killer's shoulder until respawn; Stage phase only) | Done | `src/shared/Weapons/Achievements.luau` | MS (data) | Achievement list, kill-category counters, which counters are profile stats | — |
 | `src/server/Combat/AchievementService.luau` | MS (Service) | Bump(player, counter, n) combat counters (mirrored to daily challenges), unlocks achievements, GetCareer | ProfileService, DamageService, MatchService |
+| `src/client/Weapons/HitReactionController.luau` | MS (Controller) | Plays HitReaction broadcasts as Waist/Neck flinches within 180 studs; stagger camera jolt for the local victim | CombatConfig, CameraController |
 | `src/client/Weapons/DeathCamController.luau` |
 | Faction ultimates with a killstreak-style charge meter (Cytokine Storm / Outbreak), key X | Done | `Shared/Weapons/Ultimates.luau`, `UltimateService.luau`, HUD meter |
 | Infection mode (patient zero, the fallen turn Pathogen, survivors win on time; solo uses Pathogen bots) | Done | `src/server/Modes/InfectionService.luau`, `MatchService.runInfection` |
+| Hit reactions: every hit broadcasts a torso/head flinch (Waist/Neck `.Transform`, stacks with the pose layer's C0); a single hit ≥ 45 staggers (Staggered status: 0.45 s slow, then 2.5 s immunity) with a camera jolt for the victim | Done | `DamageService.hitReaction`, `HitReactionController`, `CombatConfig.HitReactions` |
 | Achievements (17 lifetime goals, XP rewards, saved in profile `Achievements`/`Counters`) + CAREER view (lifetime stats, top weapons, achievement progress) in the class menu | Done | `Shared/Weapons/Achievements.luau`, `Combat/AchievementService.luau`, `LoadoutMenuController` |
 | Per-class faction bodies (16 silhouettes: 8 immune cells, 8 pathogens) with animated flagella/pseudopods | Done | `src/server/Characters/{CharacterVisuals,BodyKit,ImmuneBodies,PathogenBodies}.luau`, `src/client/Characters/BodyMotionController.luau` |
 
@@ -261,6 +263,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
 | RequestLoadout | RemoteFunction | C→S | className → (ok, message) | WeaponService (1/s, faction class list, SetLoadout validation) |
 | RequestWeaponSkin | RemoteFunction | C→S | (weaponId, skinId) → (ok, message) | ArmoryService (faction match, level/kill unlock, profile loaded) |
+| HitReaction | UnreliableRemoteEvent | S→all | (victim: Model, strength, direction: Vector3, zone?, staggered) — ≤ 10 Hz per victim | DamageService |
 | GetCareer | RemoteFunction | C→S | () -> { stats, counters, achievements, weapons } or nil | AchievementService (rate limited) |
 | UltimateUse | RemoteEvent | C→S / S→all | C→S: () · S→all: (ultId, position, userCharacter) | UltimateService (rate limit, alive, charge = 100) |
 | AbilityUse | RemoteEvent | C→S | abilityId | AbilityService (rate limit, loadout match, faction, cooldown) |

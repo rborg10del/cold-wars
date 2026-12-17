@@ -36,6 +36,7 @@ local Shared = ReplicatedStorage.Shared
 local CombatConfig = require(Shared.Weapons.CombatConfig)
 local Remotes = require(Shared.Net.Remotes)
 local Signal = require(Shared.Util.Signal)
+local Loader = require(Shared.Util.Loader)
 local CombatUtil = require(script.Parent.CombatUtil)
 
 local DamageService = {
@@ -173,6 +174,61 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 	end
 end
 
+-- Flinch broadcast + stagger on big hits (CombatConfig.HitReactions).
+local lastFlinch: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local staggerImmuneUntil: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local pendingStrength: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local hitReactionRemote: UnreliableRemoteEvent? = nil
+
+local function hitReaction(victim: Model, source: Model?, amount: number, info: any)
+	local cfg = CombatConfig.HitReactions
+	if info.silent then
+		return
+	end
+	local now = os.clock()
+	local root = victim:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local staggered = false
+	if amount >= cfg.StaggerDamage and now >= (staggerImmuneUntil[victim] or 0) then
+		staggerImmuneUntil[victim] = now + cfg.StaggerImmunity
+		staggered = true
+		local okStatus, StatusService = pcall(Loader.get, "StatusService")
+		if okStatus and StatusService then
+			StatusService:Apply(victim, "Staggered", cfg.StaggerDuration)
+		end
+	end
+	-- throttle broadcasts; hits inside the window accumulate into the next one
+	local strength = (pendingStrength[victim] or 0) + amount * cfg.StrengthPerDamage
+	if not staggered and now - (lastFlinch[victim] or 0) < cfg.BroadcastInterval then
+		pendingStrength[victim] = strength
+		return
+	end
+	pendingStrength[victim] = nil
+	lastFlinch[victim] = now
+	local from: Vector3? = nil
+	local sourceRoot = if source then source:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+	if sourceRoot then
+		from = sourceRoot.Position
+	elseif typeof(info.position) == "Vector3" then
+		from = info.position
+	end
+	local dir = if from then root.Position - from else -root.CFrame.LookVector
+	dir = Vector3.new(dir.X, 0, dir.Z)
+	dir = if dir.Magnitude > 1e-3 then dir.Unit else -root.CFrame.LookVector
+	if not hitReactionRemote then
+		hitReactionRemote = Remotes.unreliable(Remotes.Names.HitReaction)
+	end
+	(hitReactionRemote :: UnreliableRemoteEvent):FireAllClients(
+		victim,
+		math.min(strength, cfg.MaxStrength),
+		dir,
+		info.zone,
+		staggered
+	)
+end
+
 function DamageService:ApplyDamage(info: any): (number, boolean)
 	local victim: Model = info.victim
 	if not victim or not victim.Parent then
@@ -271,6 +327,10 @@ function DamageService:ApplyDamage(info: any): (number, boolean)
 			from = fromPos or info.position,
 			source = info.source,
 		})
+	end
+
+	if not killed then
+		hitReaction(victim, source, amount, info)
 	end
 
 	self.Damaged:Fire(victim, attacker, amount, info.weaponId)

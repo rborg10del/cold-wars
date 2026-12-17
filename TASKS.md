@@ -50,7 +50,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Ultimate / killstreak system per faction
 - [x] [W] Spectate-the-killer death cam
 - [x] [W] Achievements, daily challenges, stats UI (dailies: foundation; combat dailies + achievements + CAREER view: weapons)
-- [ ] [W] Hit reactions (flinch, stagger on big hits)
+- [x] [W] Hit reactions (flinch, stagger on big hits)
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
 
 ## Phase 4 — First battlefield and objectives

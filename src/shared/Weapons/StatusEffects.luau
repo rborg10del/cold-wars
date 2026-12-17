@@ -37,6 +37,8 @@ local StatusEffects: { [string]: StatusDef } = {
 		color = Color3.fromRGB(255, 80, 200),
 		label = "MUTATED",
 	},
+	-- Hit reaction (DamageService): brief slow after a single big hit
+	Staggered = { speedMultiplier = 0.55, color = Color3.fromRGB(255, 170, 90), label = "STAGGERED" },
 	Boosted = { damageTakenMultiplier = 0.8, color = Color3.fromRGB(255, 220, 90), label = "BOOSTED" },
 }
 

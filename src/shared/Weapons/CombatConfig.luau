@@ -101,6 +101,23 @@ local CombatConfig = {
 		FovDefault = 80,
 	},
 
+	-- Hit reactions (Combat/DamageService + client HitReactionController).
+	-- Every hit broadcasts a flinch (throttled per victim); a single hit of at least
+	-- StaggerDamage staggers the victim (Staggered status: short slow), then the victim is
+	-- immune to stagger for StaggerImmunity seconds so nobody is stun-locked.
+	HitReactions = {
+		BroadcastInterval = 0.1, -- seconds between flinch broadcasts per victim
+		StrengthPerDamage = 1 / 40, -- flinch strength per point of damage (1 = big hit)
+		MaxStrength = 1.6,
+		StaggerDamage = 45,
+		StaggerDuration = 0.45,
+		StaggerImmunity = 2.5,
+		FlinchDistance = 180, -- studs; clients ignore flinches further away
+		FlinchTime = 0.28, -- seconds for a flinch to settle
+		FlinchAngle = 14, -- degrees of torso bend at strength 1
+		HeadAngle = 10, -- extra neck snap on headshots
+	},
+
 	-- Movement-state modifiers applied by the client weapon controller (spread) and
 	-- reported to the movement system (speed). Keys match MovementController:GetState().
 	MovementSpread = {
