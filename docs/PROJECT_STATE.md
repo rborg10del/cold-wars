@@ -1,7 +1,9 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (foundation thread, climb replication, START_HERE guide)
+Last updated: 2026-12-17 (overhaul thread: audit + plan in docs/OVERHAUL_PLAN.md)
+
+> **Overhaul in progress** (after Risto's first playtest). Plan and order: `docs/OVERHAUL_PLAN.md`; checklist: TASKS.md Phase 10.
 
 ## Implemented systems
 | System | Status | Files |

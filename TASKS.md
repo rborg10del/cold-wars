@@ -118,3 +118,15 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Replicate the climb state so other players see a climbing pose (arms reaching, alternating legs)
 - [x] [F] Blood-vessel hub lobby world (The Artery: training course inside an artery)
 - [x] [F] Client-side boot in the Lune simulator (tools/smoke/client_boot.luau)
+
+## Phase 10 — Overhaul (docs/OVERHAUL_PLAN.md, in this order)
+- [x] [F] Audit + action plan (docs/OVERHAUL_PLAN.md)
+- [ ] [F] Visual foundation: per-stage Look presets (lighting, fog, grading), terrain material palette
+- [ ] [F] Nose stage rebuilt on Terrain (nostril → cavity, five height bands, three routes per half); Invasion = Nose → Lungs → Brain
+- [ ] [F] Living backdrop system (client-only, breathing + heartbeat) and the Nose chamber
+- [ ] [F] Animation rewrite: LocomotionState + CharacterAnimator (directional procedural gait, momentum, hip/torso split, clip blend tree ready for ids)
+- [ ] [F] Camera presentation pass (head motion follows the body)
+- [ ] [F] Lungs stage on Terrain + backdrop
+- [ ] [F] Brain stage rebuilt on Terrain + backdrop
+- [ ] [F] Mesh pipeline (Blender via MCP → Risto imports) for faction bodies and weapon shells
+- [ ] [F] Audio pass (needs sound ids)
