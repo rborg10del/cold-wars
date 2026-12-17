@@ -29,6 +29,8 @@ export type MapAmbience = {
 	VeinCount: number, -- vessels laid on the map (each is several segments)
 	VeinRayTop: number?, -- Y the downward vein rays start from (below any roof); default: above the map
 	Vista: string?, -- giant out-of-bounds scenery: "Hairs" | "Gyri" (MapKit.vista)
+	BreathRate: number?, -- host breaths per minute (nil = no breathing cycle on this map)
+	BreathWind: Vector3?, -- mote acceleration at full inhale; exhale reverses it
 	VistaColor: Color3?,
 	VistaAccent: Color3?,
 }
@@ -98,21 +100,23 @@ AmbienceConfig.Maps = {
 		VistaColor = Color3.fromRGB(70, 46, 34), -- hair shafts
 		VistaAccent = Color3.fromRGB(214, 140, 126), -- skin mounds
 	},
-	NoseStage = {
-		-- Humid mucosa: dense pale-green spores and droplets, faster pulse.
-		MoteColor = Color3.fromRGB(215, 240, 200),
-		MoteRate = 26,
+	NostrilStage = {
+		-- Humid nasal cavity: dust, pollen and droplets carried on the breath, faster pulse.
+		-- Terrain stage: no surface veins (vessels are placed by the map), breathing on.
+		MoteColor = Color3.fromRGB(240, 226, 200),
+		MoteRate = 30,
 		MoteSize = 0.3,
-		MoteSpeed = 1.6,
+		MoteSpeed = 1.2,
 		MoteLightEmission = 0.35,
 		MoteTransparency = 0.4,
 		Bpm = 72,
-		PulseBrightness = 0.025,
+		PulseBrightness = 0.02,
 		PulseTint = Color3.fromRGB(255, 200, 200),
 		PulseTintAmount = 0.3,
 		VeinColor = Color3.fromRGB(190, 35, 70),
-		VeinCount = 60,
-		VeinRayTop = 140, -- cavern roof is at 160
+		VeinCount = 0,
+		BreathRate = 12, -- breaths per minute
+		BreathWind = Vector3.new(0, 0.6, -9), -- mote acceleration at full inhale (toward the throat, −Z)
 	},
 	BrainStage = {
 		-- Neural tissue: glowing violet/cyan sparks, strong heartbeat glow.

@@ -300,9 +300,11 @@ local function build()
 	local myVote: string? = nil
 
 	local function stageName(id: string): string
-		for _, stage in GameConfig.Stages do
-			if stage.Id == id then
-				return string.upper(string.match(stage.Title, "— (.+)$") or stage.Title)
+		for _, list in { GameConfig.Stages, GameConfig.ArenaStages } do
+			for _, stage in list do
+				if stage.Id == id then
+					return string.upper(string.match(stage.Title, "— (.+)$") or stage.Title)
+				end
 			end
 		end
 		return string.upper(id)
@@ -381,7 +383,9 @@ local function objectiveColor(state: Instance): Color3
 			return Color3.fromRGB(255, 200, 40)
 		end
 		local owner = state:GetAttribute("Owner")
-		return if owner == "Immune" or owner == "Pathogen" then TeamConfig.Teams[owner :: string].Accent else Color3.fromRGB(200, 200, 200)
+		return if owner == "Immune" or owner == "Pathogen"
+			then TeamConfig.Teams[owner :: string].Accent
+			else Color3.fromRGB(200, 200, 200)
 	end
 	local attackers = match:GetAttribute("Attackers") :: string
 	local defenders = match:GetAttribute("Defenders") :: string
@@ -413,7 +417,13 @@ local function ensurePill(state: Instance): Frame
 	fill.BorderSizePixel = 0
 	fill.Parent = frame
 	Instance.new("UICorner").Parent = fill
-	label(frame, { Name = "Letter", Size = UDim2.fromScale(1, 1), TextSize = 16, Text = state:GetAttribute("Id") or "?", ZIndex = 2 })
+	label(frame, {
+		Name = "Letter",
+		Size = UDim2.fromScale(1, 1),
+		TextSize = 16,
+		Text = state:GetAttribute("Id") or "?",
+		ZIndex = 2,
+	})
 	pills[state] = frame
 	return frame
 end
@@ -429,8 +439,14 @@ local function ensureMarker(state: Instance): BillboardGui
 	billboard.Size = UDim2.fromOffset(60, 46)
 	billboard.LightInfluence = 0
 	billboard.MaxDistance = 2000
-	label(billboard, { Name = "Letter", Size = UDim2.new(1, 0, 0, 28), TextSize = 24, Text = state:GetAttribute("Id") or "?" })
-	label(billboard, { Name = "Distance", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 16), TextSize = 12 })
+	label(
+		billboard,
+		{ Name = "Letter", Size = UDim2.new(1, 0, 0, 28), TextSize = 24, Text = state:GetAttribute("Id") or "?" }
+	)
+	label(
+		billboard,
+		{ Name = "Distance", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 16), TextSize = 12 }
+	)
 	-- Client-only invisible anchor part the billboard sits on.
 	local anchor = Instance.new("Part")
 	anchor.Name = "ObjectiveMarkerAnchor"
@@ -474,7 +490,7 @@ local function update()
 	stageLabel.Font = t.Font
 	stageLabel.TextColor3 = t.Accent
 	local stageTitle = (match:GetAttribute("StageTitle") or "") :: string
-	-- Invasion route: SKIN ▸ NOSE ▸ BRAIN with the current stage highlighted.
+	-- Invasion route: NOSE ▸ NOSTRIL ▸ LUNGS with the current stage highlighted.
 	local stageIndex = (match:GetAttribute("StageIndex") or 0) :: number
 	if match:GetAttribute("Mode") == "Invasion" and stageIndex > 0 then
 		local parts = {}
@@ -518,16 +534,23 @@ local function update()
 		timerLabel.Text = `WAVE {wave}/{waves}`
 		timerLabel.TextColor3 = t.Primary
 		leftScore.Text = `HOST {math.floor(vitality / vitalityMax * 100)}%`
-		leftScore.TextColor3 = if vitality / vitalityMax < 0.3 then Color3.fromRGB(255, 90, 90) else TeamConfig.Teams.Immune.Accent
+		leftScore.TextColor3 = if vitality / vitalityMax < 0.3
+			then Color3.fromRGB(255, 90, 90)
+			else TeamConfig.Teams.Immune.Accent
 		rightScore.Text = `{match:GetAttribute("BotsRemaining") or 0} PATHOGENS`
 		rightScore.TextColor3 = TeamConfig.Teams.Pathogen.Accent
 	end
 	local scoreKey = if mode == "Domination" then "Score" else "Kills"
 	local target = match:GetAttribute("ScoreTarget")
-	local suffix = if (mode == "Domination" or mode == "Elimination") and type(target) == "number" and target > 0 then `/{target}` else ""
+	local suffix = if (mode == "Domination" or mode == "Elimination")
+			and type(target) == "number"
+			and target > 0
+		then `/{target}`
+		else ""
 	if mode ~= "Survival" or phase == "Lobby" then
 		leftScore.Text = `{TeamConfig.Teams[myTeam].ShortName}  {match:GetAttribute(`{scoreKey}{myTeam}`) or 0}{suffix}`
-		rightScore.Text = `{match:GetAttribute(`{scoreKey}{enemyTeam}`) or 0}{suffix}  {TeamConfig.Teams[enemyTeam].ShortName}`
+		rightScore.Text =
+			`{match:GetAttribute(`{scoreKey}{enemyTeam}`) or 0}{suffix}  {TeamConfig.Teams[enemyTeam].ShortName}`
 	end
 
 	-- Objectives
@@ -595,11 +618,15 @@ local function update()
 				if state:GetAttribute("Kind") == "Core" then
 					local health = (state:GetAttribute("Health") or 0) :: number
 					local maxHealth = (state:GetAttribute("MaxHealth") or 1) :: number
-					statusText = `{if attacking then "DESTROY" else "PROTECT"} {string.upper(name)} — {math.ceil(health / maxHealth * 100)}%`
+					statusText = `{if attacking then "DESTROY" else "PROTECT"} {string.upper(name)} — {math.ceil(
+						health / maxHealth * 100
+					)}%`
 				elseif state:GetAttribute("Contested") then
 					statusText = `{string.upper(name)} — CONTESTED`
 				else
-					statusText = `{if attacking then "CAPTURE" else "DEFEND"} {string.upper(name)} — {math.floor(progress * 100)}%`
+					statusText = `{if attacking then "CAPTURE" else "DEFEND"} {string.upper(name)} — {math.floor(
+						progress * 100
+					)}%`
 				end
 			end
 		end
@@ -607,7 +634,12 @@ local function update()
 	clearObjectiveUi(alive)
 
 	if phase == "Lobby" then
-		statusText = if match:GetAttribute("WaitingForPlayers") then "WAITING FOR PLAYERS" elseif (match:GetAttribute("VoteOptions") or "") ~= "" then "MATCH STARTING — press M to pick a side and vote for the map" else "MATCH STARTING — press M to pick a side"
+		statusText = if match:GetAttribute("WaitingForPlayers")
+			then "WAITING FOR PLAYERS"
+			elseif
+				(match:GetAttribute("VoteOptions") or "") ~= ""
+			then "MATCH STARTING — press M to pick a side and vote for the map"
+			else "MATCH STARTING — press M to pick a side"
 	elseif phase == "StageIntro" then
 		statusText = (match:GetAttribute("StageSubtitle") or "") :: string
 	elseif phase == "Stage" and mode == "Survival" then
@@ -639,7 +671,8 @@ local function showXp(payload: any)
 	task.delay(2.2, function()
 		if token == xpToken then
 			xpTotal = 0
-			TweenService:Create(xpToast, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			TweenService:Create(xpToast, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 })
+				:Play()
 		end
 	end)
 end
@@ -661,7 +694,12 @@ local function onNotify(kind: string, payload: any)
 		showBanner(payload.Title or "", payload.Subtitle, nil, 4)
 	elseif kind == "ObjectiveCaptured" and payload.Kind == "Wave" then
 		sounds:Play("WaveCleared")
-		showBanner(string.upper(payload.Name or "WAVE CLEARED"), "Resupply and regroup", Color3.fromRGB(140, 255, 140), 3)
+		showBanner(
+			string.upper(payload.Name or "WAVE CLEARED"),
+			"Resupply and regroup",
+			Color3.fromRGB(140, 255, 140),
+			3
+		)
 	elseif kind == "ObjectiveCaptured" then
 		local verb = if payload.Kind == "Core" then "DESTROYED" else "CAPTURED"
 		sounds:Play(if attacking then "ObjectiveCaptured" else "ObjectiveLost")
@@ -672,12 +710,7 @@ local function onNotify(kind: string, payload: any)
 			3
 		)
 	elseif kind == "StageWon" then
-		showBanner(
-			if attacking then "BREACH SUCCESSFUL" else "DEFENSES BREACHED",
-			"Moving to the next stage",
-			nil,
-			4
-		)
+		showBanner(if attacking then "BREACH SUCCESSFUL" else "DEFENSES BREACHED", "Moving to the next stage", nil, 4)
 	elseif kind == "Banner" then
 		-- generic banner (used by the Infection mode): { Title, Subtitle?, Color?, Duration? }
 		showBanner(

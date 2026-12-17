@@ -5,7 +5,7 @@
 	Loads maps built from code into workspace.Map and answers spawn queries.
 	A map module (src/server/Maps/*) exports:
 		Name: string
-		build(parent: Folder) -> { Spawns = { Immune = {CFrame}, Pathogen = {CFrame} },
+		build(parent: Folder) -> { Look = "<LookConfig id>"?, Spawns = { Immune = {CFrame}, Pathogen = {CFrame} },
 		                            Objectives = { ... map-specific objective data ... },
 		                            Lighting = { ... optional Lighting overrides ... } }
 
@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AmbienceConfig = require(ReplicatedStorage.Shared.Config.AmbienceConfig)
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
+local LookConfig = require(ReplicatedStorage.Shared.Config.LookConfig)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 
 local Maps = script.Parent.Parent:WaitForChild("Maps")
@@ -69,6 +70,58 @@ local function applyLighting(overrides: { [string]: any }?)
 	end
 end
 
+local DEFAULT_TERRAIN_COLORS: { [string]: Color3 } = {}
+
+-- Art-directed stage look (Shared/Config/LookConfig): Lighting properties, post effects and
+-- smooth-Terrain material colours. Runs after applyLighting so it wins over the defaults.
+local function applyLook(lookId: string?)
+	local terrain = workspace.Terrain
+	for name, color in DEFAULT_TERRAIN_COLORS do
+		terrain:SetMaterialColor((Enum.Material :: any)[name], color)
+	end
+	local look = LookConfig.get(lookId)
+	if not look then
+		return
+	end
+	for key, value in LookConfig.Base do
+		(Lighting :: any)[key] = value
+	end
+	for key, value in look.Lighting do
+		(Lighting :: any)[key] = value
+	end
+	local function effect(className: string, props: { [string]: any }?)
+		if not props then
+			return
+		end
+		local instance = Instance.new(className)
+		for key, value in props do
+			(instance :: any)[key] = value
+		end
+		instance:SetAttribute("MapEffect", true)
+		instance.Name = "Look" .. className
+		instance.Parent = Lighting
+	end
+	effect("Atmosphere", look.Atmosphere)
+	effect("BloomEffect", look.Bloom)
+	effect("ColorCorrectionEffect", look.Grade)
+	effect("SunRaysEffect", look.SunRays)
+	effect("DepthOfFieldEffect", look.DepthOfField)
+	if look.TerrainColors then
+		for name, color in look.TerrainColors do
+			local material = (Enum.Material :: any)[name]
+			if DEFAULT_TERRAIN_COLORS[name] == nil then
+				DEFAULT_TERRAIN_COLORS[name] = terrain:GetMaterialColor(material)
+			end
+			terrain:SetMaterialColor(material, color)
+		end
+	end
+	if look.Water then
+		for key, value in look.Water do
+			(terrain :: any)[key] = value
+		end
+	end
+end
+
 -- Glowing heartbeat veins on walkable surfaces (AmbienceConfig), decorative only.
 -- Also places the out-of-bounds vista (AmbienceConfig.Vista).
 local function addVeins(mapName: string)
@@ -108,7 +161,17 @@ local function addVeins(mapName: string)
 	veins.Name = "Veins"
 	veins.Parent = mapFolder
 	local half = (hi - lo) * Vector3.new(0.45, 0.5, 0.45)
-	MapKit.surfaceVeins(veins, mapFolder, center, half, ambience.VeinCount, ambience.VeinColor, AmbienceConfig.Vein, #mapName * 97, ambience.VeinRayTop)
+	MapKit.surfaceVeins(
+		veins,
+		mapFolder,
+		center,
+		half,
+		ambience.VeinCount,
+		ambience.VeinColor,
+		AmbienceConfig.Vein,
+		#mapName * 97,
+		ambience.VeinRayTop
+	)
 end
 
 function MapService:Load(mapName: string)
@@ -117,8 +180,11 @@ function MapService:Load(mapName: string)
 	local map = require(module) :: any
 
 	mapFolder:ClearAllChildren()
+	-- Terrain-built stages sculpt workspace.Terrain (Maps/TerrainKit); every load starts clean.
+	workspace.Terrain:Clear()
 	local data = map.build(mapFolder)
 	applyLighting(data.Lighting)
+	applyLook(data.Look)
 	addVeins(mapName)
 	mapFolder:SetAttribute("MapName", mapName)
 	-- Where the stage intro flyover looks (TransitionController): first objective, else first control point.

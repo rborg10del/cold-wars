@@ -14,7 +14,7 @@ render with PIL (the harness lives outside the repo; see "Map diagrams" in PROJE
 
 ---
 
-## Stage 1 — The Skin (400 × 940)
+## Arena map — The Skin (400 × 940)
 
 ![Skin](maps/SkinStage.png)
 
@@ -32,22 +32,28 @@ Flow: Pathogens choose bridge / centre / tunnel → converge on the ridge gates 
 spawns move up (Pathogen z 260, Immune z −445) and the fight crosses the capillary and sweat gland
 mid-ground to the membrane wall gaps.
 
-## Stage 2 — The Nose (280 wide, 160 tall cavern)
+## Stage 2 — The Nostril (Terrain, overhaul)
 
-![Nose](maps/NoseStage.png)
-(Roof cut out above y 120.)
+![Nostril](maps/NostrilStage.png)
+(Top walkable surface below y 128; brighter = higher; white lines = 10-stud contours. Up = −Z.)
 
 | Element | Where | Purpose |
 |---|---|---|
-| **Left lane: low turbinate shelf** | x −120, y 28, z 250 → −160 | Elevated lane with lip cover; ramps at both ends |
-| **Middle lane: cavern floor** | x −100 … 100 | Mucosa folds, cilia fields (slow), low ridges at z 110 |
-| **Right lane: high turbinate shelf** | x 122, y 50, z 150 → −300 | Sniper lane above everything |
-| **Flank: airflow tunnel** | behind the right wall | Hidden route with two openings |
-| **Chokes** | mucus barriers at z ≈190 and ≈−130, 3 gaps each | Force the push through known gaps |
-| **Septum bridge (defender high ground)** | z −60, from the left shelf (y 28) up to the right shelf (y 50) | Connects both shelves behind A; overlooks the gland and both lanes. Two cartilage pillars below |
-| **Landmarks** | nasal-hair forest at the nostril, glowing mucus gland (A), olfactory gateway with nerve fibres (B) | |
+| **Nasal hair forest** | z 350 → 470 | Attacker entry; trunks (6–10 wide) are cover and break sightlines |
+| **Septum ledge (left, high)** | x −175…−118, y 18, z 340 → 40, ramps both ends, two cilia vines | Attackers' elevated lane |
+| **Cilia bed (choke 1)** | z 180 → 260, eight vault-height clumps | Middle-lane cover chain |
+| **Inferior turbinate ridge (right)** | x 95, crest y 30, z 296 → 64, ramps both ends; tunnel through it at z 180 | Right high lane; tunnel links the floor with the hidden channel behind the ridge |
+| **A — Mucus Gland** | bowl at (0, ~4, 40), slowing mucus film | Capture; overlooked from the septum arch |
+| **Septum arch** | wall to wall at z −54…−28, top y 44, two tissue columns; wall ramps up from the defenders' side | Defender overhang over A; links to the high walk |
+| **Middle turbinate** | hangs off the left wall z −88 → −272; crest walk y 72 → 80; meatus channel underneath | High route (arch → walk → plateau) and a low wet flank under it |
+| **Mucus curtain (choke 2)** | z −150, x −52…160, gaps at x −2 / 64 / 124 | Forces the floor push through known gaps |
+| **Olfactory plateau** | z < −330, bone, top y 58, 18-stud cliff with two vines; ramp on the right wall; tunnel from the cliff foot (x 44) rising onto the plateau behind the core | B defence |
+| **B — Olfactory Gateway** | (0, 58, −420), nerve fibres, bone ribs as cover | Core |
 
-## Stage 3 — The Brain (360 × 900)
+Beyond the play space (client backdrop): the face and giant hairs out through the nostril (+Z),
+hanging mucosa lobes and vessels on the roof, the throat chamber with giant beating cilia (−Z).
+
+## Arena map — The Brain (360 × 900)
 
 ![Brain](maps/BrainStage.png)
 

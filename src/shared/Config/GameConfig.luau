@@ -18,12 +18,27 @@ local GameConfig = {
 	AttackingTeam = "Pathogen", -- invaders; the other team defends
 	LobbyMap = "VesselHub", -- the training course inside an artery; "ProvingGrounds" is the plain version
 
-	-- The invasion: stages in order. `Map` is a module in src/server/Maps.
-	-- Stages whose map module doesn't exist yet are skipped.
+	-- The invasion: stages in order (D19: outside the nose → inside the nostril → the lungs).
+	-- `Map` is a module in src/server/Maps. Stages whose map module doesn't exist yet are skipped.
 	Stages = {
-		{ Id = "Skin", Map = "SkinStage", Title = "STAGE 1 — THE SKIN", Subtitle = "Breach the epidermis" },
-		{ Id = "Nose", Map = "NoseStage", Title = "STAGE 2 — THE NOSE", Subtitle = "Push through the nasal passage" },
-		{ Id = "Brain", Map = "BrainStage", Title = "STAGE 3 — THE BRAIN", Subtitle = "Destroy the neural core" },
+		{
+			Id = "Nose",
+			Map = "NoseStage",
+			Title = "STAGE 1 — THE NOSE",
+			Subtitle = "Land on the face and breach the nostril",
+		},
+		{
+			Id = "Nostril",
+			Map = "NostrilStage",
+			Title = "STAGE 2 — THE NOSTRIL",
+			Subtitle = "Push up the nasal cavity",
+		},
+		{ Id = "Lungs", Map = "LungStage", Title = "STAGE 3 — THE LUNGS", Subtitle = "Seize the oxygen exchange" },
+	},
+	-- Extra maps for the single-map modes (Domination, Elimination, Survival, Infection) only.
+	ArenaStages = {
+		{ Id = "Skin", Map = "SkinStage", Title = "THE SKIN", Subtitle = "Breach the epidermis" },
+		{ Id = "Brain", Map = "BrainStage", Title = "THE BRAIN", Subtitle = "Destroy the neural core" },
 	},
 
 	-- Game modes, rotated each match. "Invasion" = the multi-stage campaign above.

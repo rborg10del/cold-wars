@@ -83,7 +83,7 @@ end
 local serde = require("@lune/serde")
 local out = {}
 local maps = game:GetService("ServerScriptService").Server.Maps
-for _, name in { "ProvingGrounds", "VesselHub", "SkinStage", "NoseStage", "BrainStage" } do
+for _, name in { "ProvingGrounds", "VesselHub", "SkinStage", "NostrilStage", "BrainStage" } do
 	local folder = Instance.new("Folder")
 	folder.Parent = workspace
 	local data = load(maps[name]).build(folder)

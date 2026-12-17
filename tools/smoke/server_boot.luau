@@ -154,6 +154,12 @@ roblox.implementMethod("Instance", "ScaleTo", function() end)
 roblox.implementMethod("Instance", "GetScale", function() return 1 end)
 roblox.implementMethod("Instance", "PivotTo", function(self, cf) end)
 roblox.implementMethod("Instance", "GetPivot", function(self) return roblox.CFrame.new() end)
+-- Terrain (TerrainKit stages): Lune has no voxel engine, so writes are dropped.
+for _, m in { "Clear", "WriteVoxels", "SetMaterialColor", "FillBlock", "FillBall" } do
+	roblox.implementMethod("Terrain", m, function() end)
+end
+roblox.implementMethod("Terrain", "GetMaterialColor", function() return roblox.Color3.new(1, 1, 1) end)
+local mathShim = setmetatable({ noise = function(x, y, z) return math.sin(x * 1.7 + (y or 0) * 2.3 + (z or 0) * 0.9) * 0.4 end }, { __index = math })
 local function errorsAsWarnings(...) print("WARN", ...) end
 
 local cache = {}
@@ -182,7 +188,7 @@ function env(module)
 		Random = Random, RaycastParams = { new = function() return {} end }, OverlapParams = { new = function() return {} end },
 		PhysicalProperties = { new = function() return nil end }, Ray = { new = function() return {} end },
 		require = function(m) return load(m) end, typeof = typeof, task = task, warn = errorsAsWarnings,
-		tick = os.clock, os = os, Font = roblox.Font, Faces = roblox.Faces, Axes = roblox.Axes,
+		tick = os.clock, os = os, math = mathShim, Region3 = roblox.Region3, Font = roblox.Font, Faces = roblox.Faces, Axes = roblox.Axes,
 	}, { __index = _G })
 end
 

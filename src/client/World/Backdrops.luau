@@ -1,0 +1,282 @@
+--!strict
+--[[
+	Backdrops (ModuleScript, StarterPlayerScripts.Client.World.Backdrops)
+	Not auto-loaded. Builders for the client-only "living chamber" around each stage (D21).
+
+	Each builder makes decorative parts under `folder` (never colliding, queried or touched)
+	and returns a list of animated items for BackdropController:
+
+		{ kind = "sway",  part, pivot: CFrame, offset: CFrame, angle: number (rad), speed: number (Hz), phase: number, axis: "X"|"Z" }
+		{ kind = "flow",  part, from: Vector3, to: Vector3, speed: number (studs/s), offset: number (0..1), rotation: CFrame? }
+		{ kind = "drift", part, origin: Vector3, radius: Vector3, speed: number, phase: number, wind: number }
+		{ kind = "pulse", part, size: Vector3, heart: number, breath: number, axes: Vector3? }  -- axes: which size axes scale (rods: 0,1,1)
+
+	"sway" rotates `offset` (the part relative to its pivot) about the pivot; cilia use a phase
+	that runs along the row so they beat in a travelling (metachronal) wave like real cilia.
+	"pulse" scales with the host heartbeat and breathing (AmbienceController).
+
+	Coordinates match the stage modules (src/server/Maps/*): +Z is the attackers' side.
+]]
+
+local Backdrops = {}
+
+export type Item = { [string]: any }
+
+local function part(folder: Instance, props: { [string]: any }): BasePart
+	local p = Instance.new(props.ClassName or "Part") :: BasePart
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	for key, value in props do
+		if key ~= "ClassName" then
+			(p :: any)[key] = value
+		end
+	end
+	p.Parent = folder
+	return p
+end
+
+local function ball(
+	folder: Instance,
+	position: Vector3,
+	diameter: number,
+	color: Color3,
+	material: Enum.Material?,
+	transparency: number?
+): BasePart
+	return part(folder, {
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one * diameter,
+		CFrame = CFrame.new(position),
+		Color = color,
+		Material = material or Enum.Material.SmoothPlastic,
+		Transparency = transparency or 0,
+	})
+end
+
+-- Cylinder from a to b (axis = part X).
+local function rod(
+	folder: Instance,
+	a: Vector3,
+	b: Vector3,
+	diameter: number,
+	color: Color3,
+	material: Enum.Material?
+): BasePart
+	local axis = (b - a).Unit
+	local helper = if math.abs(axis.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+	local side = axis:Cross(helper).Unit
+	local up = side:Cross(axis).Unit
+	return part(folder, {
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new((b - a).Magnitude, diameter, diameter),
+		CFrame = CFrame.fromMatrix((a + b) / 2, axis, up),
+		Color = color,
+		Material = material or Enum.Material.SmoothPlastic,
+	})
+end
+
+-- A vertical stalk (cilium / hair) whose base is the pivot: returns the sway item.
+local function stalk(
+	folder: Instance,
+	root: Vector3,
+	length: number,
+	width: number,
+	lean: Vector3,
+	color: Color3,
+	material: Enum.Material?,
+	angle: number,
+	speed: number,
+	phase: number,
+	axis: string
+): Item
+	local dir = (Vector3.yAxis + lean).Unit
+	local p = rod(folder, root, root + dir * length, width, color, material)
+	local pivot = CFrame.new(root)
+	return {
+		kind = "sway",
+		part = p,
+		pivot = pivot,
+		offset = pivot:ToObjectSpace(p.CFrame),
+		angle = angle,
+		speed = speed,
+		phase = phase,
+		axis = axis,
+	}
+end
+
+-- ── Stage 2: inside the nasal cavity ───────────────────────────────────────
+-- Terrain tube: floor rises 0 → 40 from +Z to −Z; open at z ≈ 560 (nostril, daylight) and
+-- z ≈ −680 (throat). Roof ≈ floor + 260.
+function Backdrops.NostrilStage(folder: Instance, rng: Random): { Item }
+	local items: { any } = {}
+	local TISSUE = Color3.fromRGB(150, 44, 58)
+	local DEEP = Color3.fromRGB(92, 20, 34)
+	local MEMBRANE = Color3.fromRGB(232, 140, 150)
+	local BLOOD = Color3.fromRGB(196, 20, 40)
+	local HAIR = Color3.fromRGB(40, 28, 24)
+
+	-- 1. Out through the nostril (+Z): the outside world. The curve of the giant upper lip,
+	--    the far cheek, and facial hairs the size of towers swaying against the daylight.
+	ball(folder, Vector3.new(0, -2300, 2900), 4400, Color3.fromRGB(226, 160, 140), Enum.Material.Sand)
+	ball(folder, Vector3.new(-2600, -400, 3600), 3600, Color3.fromRGB(214, 148, 128), Enum.Material.Sand)
+	ball(folder, Vector3.new(2600, -500, 3400), 3400, Color3.fromRGB(220, 154, 134), Enum.Material.Sand)
+	for i = 1, 9 do
+		local x = -900 + (i - 1) * 225 + rng:NextNumber(-80, 80)
+		local z = rng:NextNumber(1100, 1700)
+		local root = Vector3.new(x, -60 - z * 0.15, z)
+		local lean = Vector3.new(rng:NextNumber(-0.3, 0.3), 0, rng:NextNumber(-0.5, -0.15))
+		table.insert(
+			items,
+			stalk(
+				folder,
+				root,
+				rng:NextNumber(700, 1100),
+				rng:NextNumber(22, 34),
+				lean,
+				HAIR,
+				Enum.Material.Wood,
+				math.rad(rng:NextNumber(1.5, 3)),
+				rng:NextNumber(0.05, 0.09),
+				rng:NextNumber(0, 6.28),
+				"X"
+			)
+		)
+	end
+
+	-- 2. Overhead: hanging mucosa lobes under the roof that swell with each breath and throb
+	--    with the heartbeat, and blood vessels with red cells streaming along them.
+	for i = 1, 16 do
+		local z = -420 + (i - 1) * 56 + rng:NextNumber(-20, 20)
+		local floor = if z > 150 then 3 elseif z > -60 then 9 else 30
+		local x = rng:NextNumber(-110, 110)
+		local d = rng:NextNumber(40, 90)
+		local lobe = ball(
+			folder,
+			Vector3.new(x, floor + rng:NextNumber(185, 215), z),
+			d,
+			MEMBRANE:Lerp(TISSUE, rng:NextNumber(0, 0.6)),
+			Enum.Material.Glass,
+			0.15
+		)
+		table.insert(items, { kind = "pulse", part = lobe, size = lobe.Size, heart = 0.025, breath = 0.07 })
+		-- A drip of mucus hanging from some lobes.
+		if i % 3 == 0 then
+			local drip = rod(
+				folder,
+				lobe.Position - Vector3.new(0, d * 0.45, 0),
+				lobe.Position - Vector3.new(0, d * 0.45 + 50, 0),
+				3,
+				Color3.fromRGB(206, 232, 110),
+				Enum.Material.Glass
+			)
+			drip.Transparency = 0.35
+			table.insert(items, {
+				kind = "pulse",
+				part = drip,
+				size = drip.Size,
+				heart = 0,
+				breath = 0.12,
+				axes = Vector3.new(1, 0.3, 0.3),
+			})
+		end
+	end
+	for v = 1, 4 do
+		local x = -90 + (v - 1) * 60
+		local a = Vector3.new(x + rng:NextNumber(-20, 20), 225, 560)
+		local b = Vector3.new(x + rng:NextNumber(-40, 40), 250, -680)
+		local vessel = rod(folder, a, b, 7, BLOOD, Enum.Material.Neon)
+		vessel.Transparency = 0.55
+		table.insert(
+			items,
+			{ kind = "pulse", part = vessel, size = vessel.Size, heart = 0.18, breath = 0, axes = Vector3.new(0, 1, 1) }
+		)
+		for c = 1, 14 do
+			local cell = part(folder, {
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1.6, 6, 6),
+				Color = Color3.fromRGB(220, 30, 40),
+				Material = Enum.Material.SmoothPlastic,
+			})
+			table.insert(items, {
+				kind = "flow",
+				part = cell,
+				from = a,
+				to = b,
+				speed = rng:NextNumber(55, 80),
+				offset = (c - 1) / 14 + rng:NextNumber(0, 0.03),
+				rotation = CFrame.Angles(rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28), 0),
+			})
+		end
+	end
+
+	-- 3. Down the throat (−Z): a vast dark chamber. Rows of giant cilia beating in a
+	--    travelling wave, swollen tissue walls throbbing with the heartbeat, a faint glow deep in.
+	for row = 0, 4 do
+		for i = 0, 9 do
+			local x = -360 + i * 80 + rng:NextNumber(-20, 20)
+			local z = -820 - row * 130
+			local root = Vector3.new(x, -40 - row * 20, z)
+			-- Phase advances along the row and down the chamber: a metachronal wave.
+			table.insert(
+				items,
+				stalk(
+					folder,
+					root,
+					rng:NextNumber(260, 340),
+					10,
+					Vector3.new(0, 0, 0.05),
+					Color3.fromRGB(240, 170, 180),
+					Enum.Material.SmoothPlastic,
+					math.rad(14),
+					0.32,
+					i * 0.55 + row * 0.9,
+					"X"
+				)
+			)
+		end
+	end
+	for i = 1, 10 do
+		local side = if i % 2 == 0 then -1 else 1
+		local wall = ball(
+			folder,
+			Vector3.new(side * rng:NextNumber(380, 620), rng:NextNumber(-100, 400), -700 - i * 110),
+			rng:NextNumber(420, 700),
+			DEEP:Lerp(TISSUE, rng:NextNumber(0, 0.5)),
+			Enum.Material.Sand
+		)
+		table.insert(items, { kind = "pulse", part = wall, size = wall.Size, heart = 0.012, breath = 0.03 })
+	end
+	ball(folder, Vector3.new(0, 150, -2100), 1600, DEEP, Enum.Material.Sand)
+	local glow = ball(folder, Vector3.new(0, 120, -1450), 160, Color3.fromRGB(255, 90, 90), Enum.Material.Neon, 0.4)
+	table.insert(items, { kind = "pulse", part = glow, size = glow.Size, heart = 0.2, breath = 0.05 })
+
+	-- 4. Big airborne particles drifting on the breath through the cavity above the fight.
+	for _ = 1, 26 do
+		local p = ball(
+			folder,
+			Vector3.zero,
+			rng:NextNumber(2.5, 7),
+			Color3.fromRGB(236, 220, 170):Lerp(MEMBRANE, rng:NextNumber()),
+			Enum.Material.SmoothPlastic,
+			0.1
+		)
+		table.insert(items, {
+			kind = "drift",
+			part = p,
+			origin = Vector3.new(rng:NextNumber(-120, 120), rng:NextNumber(70, 170), rng:NextNumber(-400, 420)),
+			radius = Vector3.new(rng:NextNumber(10, 30), rng:NextNumber(6, 18), rng:NextNumber(10, 30)),
+			speed = rng:NextNumber(0.05, 0.12),
+			phase = rng:NextNumber(0, 6.28),
+			wind = rng:NextNumber(30, 70), -- studs travelled toward −Z at full inhale
+		})
+	end
+	return items
+end
+
+return Backdrops

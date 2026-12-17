@@ -11,8 +11,12 @@
 	The current map comes from the "MapName" attribute on workspace.Map
 	(set by MapService:Load).
 
+	- The host's breathing (maps with BreathRate): a slow inhale/exhale cycle that pushes
+	  the motes toward the throat and back. BackdropController swells the chamber with it.
+
 	API:
 		AmbienceController:GetHeartbeat(): number  -- 0..1 envelope, peaks on each beat
+		AmbienceController:GetBreath(): number     -- -1..1, + while inhaling (0 on maps without breathing)
 		AmbienceController:SetMotesEnabled(bool), :SetPulseEnabled(bool)  -- player settings
 ]]
 
@@ -32,6 +36,8 @@ local AmbienceController = {
 local current: AmbienceConfig.MapAmbience = AmbienceConfig.Default
 local beatPhase = 0
 local envelope = 0
+local breathPhase = 0
+local breath = 0
 local moteBox: Part
 local emitter: ParticleEmitter
 local grade: ColorCorrectionEffect
@@ -41,6 +47,10 @@ local pulseEnabled = true
 
 function AmbienceController:GetHeartbeat(): number
 	return envelope
+end
+
+function AmbienceController:GetBreath(): number
+	return breath
 end
 
 -- Player settings: floating motes and the heartbeat light pulse (motion/flash sensitive players).
@@ -112,6 +122,17 @@ local function step(dt: number)
 	if not pulseEnabled then
 		tint = Color3.new(1, 1, 1):Lerp(AmbienceConfig.CriticalTint, danger * 0.25)
 	end
+	-- Breathing: inhale is a little longer and softer than the exhale.
+	if current.BreathRate then
+		breathPhase = (breathPhase + dt * current.BreathRate / 60) % 1
+		local x = breathPhase
+		breath = if x < 0.45 then math.sin(x / 0.45 * math.pi) else -math.sin((x - 0.45) / 0.55 * math.pi) * 0.8
+		emitter.Acceleration = (current.BreathWind or Vector3.zero) * breath
+	elseif breath ~= 0 then
+		breath = 0
+		emitter.Acceleration = Vector3.zero
+	end
+
 	grade.TintColor = tint
 	grade.Brightness = if pulseEnabled then current.PulseBrightness * envelope * (1 + danger) else 0
 end

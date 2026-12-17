@@ -31,8 +31,16 @@ CinematicConfig.Breach = {
 	MaxHold = 6, -- seconds to hold the flash if the next stage is late
 	-- Tunnel tint per destination map (falls back to the map's ambience vein color).
 	Colors = {
-		NoseStage = { Wall = Color3.fromRGB(214, 120, 128), Vein = Color3.fromRGB(150, 230, 120), Membrane = Color3.fromRGB(180, 255, 160) },
-		BrainStage = { Wall = Color3.fromRGB(150, 110, 170), Vein = Color3.fromRGB(120, 220, 255), Membrane = Color3.fromRGB(170, 140, 255) },
+		NostrilStage = {
+			Wall = Color3.fromRGB(214, 120, 128),
+			Vein = Color3.fromRGB(150, 230, 120),
+			Membrane = Color3.fromRGB(180, 255, 160),
+		},
+		BrainStage = {
+			Wall = Color3.fromRGB(150, 110, 170),
+			Vein = Color3.fromRGB(120, 220, 255),
+			Membrane = Color3.fromRGB(170, 140, 255),
+		},
 	} :: { [string]: { Wall: Color3, Vein: Color3, Membrane: Color3 } },
 }
 

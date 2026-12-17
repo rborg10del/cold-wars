@@ -91,15 +91,20 @@ function MatchService:GetPhase(): string
 	return phase
 end
 
-
-local function playableStages(): { any }
+local function playableStages(arena: boolean?): { any }
 	local list = {}
-	for _, stage in GameConfig.Stages do
-		if MapsFolder:FindFirstChild(stage.Map) then
-			table.insert(list, stage)
-		else
-			warn(`[MatchService] stage '{stage.Id}' skipped: map module '{stage.Map}' not found`)
+	local function addFrom(source: { any })
+		for _, stage in source do
+			if MapsFolder:FindFirstChild(stage.Map) then
+				table.insert(list, stage)
+			else
+				warn(`[MatchService] stage '{stage.Id}' skipped: map module '{stage.Map}' not found`)
+			end
 		end
+	end
+	addFrom(GameConfig.Stages)
+	if arena then
+		addFrom(GameConfig.ArenaStages)
 	end
 	return list
 end
@@ -129,15 +134,17 @@ end
 
 local function openVote(nextMode: string)
 	table.clear(votes)
-	for _, stage in GameConfig.Stages do
-		match:SetAttribute(`Votes_{stage.Id}`, nil)
+	for _, list in { GameConfig.Stages, GameConfig.ArenaStages } do
+		for _, stage in list do
+			match:SetAttribute(`Votes_{stage.Id}`, nil)
+		end
 	end
 	if nextMode == "Invasion" then
 		match:SetAttribute("VoteOptions", "")
 		return
 	end
 	local ids = {}
-	for _, stage in playableStages() do
+	for _, stage in playableStages(true) do
 		table.insert(ids, stage.Id)
 	end
 	match:SetAttribute("VoteOptions", table.concat(ids, ","))
@@ -329,7 +336,7 @@ local function runArena(mode: string): (string, string, boolean)
 	local CharacterService = Loader.get("CharacterService")
 	local DominationService = Loader.get("DominationService")
 
-	local stage = pickVotedStage(playableStages())
+	local stage = pickVotedStage(playableStages(true))
 	local data = MapService:Load(stage.Map)
 	if data.ArenaSpawns then
 		for team, spawns in data.ArenaSpawns do
@@ -354,7 +361,12 @@ local function runArena(mode: string): (string, string, boolean)
 
 	setPhase("StageIntro", GameConfig.StageIntroTime)
 	CharacterService:RespawnAll()
-	notifyAll("StageStart", { Index = 1, Count = 1, Title = match:GetAttribute("StageTitle"), Subtitle = match:GetAttribute("StageSubtitle") })
+	notifyAll("StageStart", {
+		Index = 1,
+		Count = 1,
+		Title = match:GetAttribute("StageTitle"),
+		Subtitle = match:GetAttribute("StageSubtitle"),
+	})
 	waitUntilPhaseEnds()
 
 	if mode == "Domination" then
@@ -386,7 +398,7 @@ local function runSurvival(): (string, string, boolean)
 	local CharacterService = Loader.get("CharacterService")
 	local SurvivalService = Loader.get("SurvivalService")
 
-	local stage = pickVotedStage(playableStages())
+	local stage = pickVotedStage(playableStages(true))
 	local data = MapService:Load(stage.Map)
 	local mapTitle = string.match(stage.Title, "— (.+)$") or stage.Title
 	match:SetAttribute("Attackers", "Pathogen")
@@ -399,7 +411,12 @@ local function runSurvival(): (string, string, boolean)
 
 	setPhase("StageIntro", GameConfig.StageIntroTime)
 	CharacterService:RespawnAll()
-	notifyAll("StageStart", { Index = 1, Count = 1, Title = match:GetAttribute("StageTitle"), Subtitle = match:GetAttribute("StageSubtitle") })
+	notifyAll("StageStart", {
+		Index = 1,
+		Count = 1,
+		Title = match:GetAttribute("StageTitle"),
+		Subtitle = match:GetAttribute("StageSubtitle"),
+	})
 	waitUntilPhaseEnds()
 
 	setPhase("Stage") -- no global timer; waves have their own limits
@@ -417,7 +434,7 @@ local function runInfection(): (string, string, boolean)
 	local InfectionService = Loader.get("InfectionService")
 	local config = (GameConfig :: any).Infection
 
-	local stage = pickVotedStage(playableStages())
+	local stage = pickVotedStage(playableStages(true))
 	local data = MapService:Load(stage.Map)
 	if data.ArenaSpawns then
 		for team, spawns in data.ArenaSpawns do
@@ -433,7 +450,12 @@ local function runInfection(): (string, string, boolean)
 
 	setPhase("StageIntro", GameConfig.StageIntroTime)
 	Loader.get("CharacterService"):RespawnAll()
-	notifyAll("StageStart", { Index = 1, Count = 1, Title = match:GetAttribute("StageTitle"), Subtitle = match:GetAttribute("StageSubtitle") })
+	notifyAll("StageStart", {
+		Index = 1,
+		Count = 1,
+		Title = match:GetAttribute("StageTitle"),
+		Subtitle = match:GetAttribute("StageSubtitle"),
+	})
 	waitUntilPhaseEnds()
 
 	setPhase("Stage", config.TimeLimit)
