@@ -41,6 +41,7 @@ local CombatUtil = require(script.Parent.CombatUtil)
 local DamageService = {
 	Priority = 30,
 	Killed = Signal.new(),
+	KillCredited = Signal.new(), -- (killer: Player, weaponId: string, zone: string?, victim: Model) for real kills only
 	NpcKilled = Signal.new(),
 	Damaged = Signal.new(),
 }
@@ -96,6 +97,7 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 	local countsAsKill = not victim:GetAttribute("IsDecoy") and victim:GetAttribute("Team") ~= "Dummy"
 	if killer and killer ~= victimPlayer and countsAsKill then
 		bumpStat(killer, "Kills")
+		DamageService.KillCredited:Fire(killer, weaponId, zone, victim)
 	end
 	if victimPlayer then
 		bumpStat(victimPlayer, "Deaths")

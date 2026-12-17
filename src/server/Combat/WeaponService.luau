@@ -36,6 +36,7 @@ local CombatConfig = require(Shared.Weapons.CombatConfig)
 local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local WeaponTypes = require(Shared.Weapons.WeaponTypes)
 local Ballistics = require(Shared.Weapons.Ballistics)
+local WeaponSkins = require(Shared.Weapons.WeaponSkins)
 local Loadouts = require(Shared.Weapons.Loadouts)
 local Unlocks = require(Shared.Weapons.Unlocks)
 local ModelBuilder = require(Shared.Weapons.ModelBuilder)
@@ -193,7 +194,8 @@ local function attachWorldModel(player: Player, def: WeaponDef)
 	if not torso then
 		return
 	end
-	local model = ModelBuilder.build(def, 0.9)
+	local skinId = player:GetAttribute(WeaponSkins.attribute(def.id))
+	local model = ModelBuilder.build(def, 0.9, if type(skinId) == "string" then skinId else nil)
 	model.Name = "WeaponWorldModel"
 	local handle = model.PrimaryPart :: BasePart
 	local offset = if def.slot == "Secondary" then CFrame.new(0.55, 0.1, -1.0) else CFrame.new(0.5, 0.15, -0.8)
@@ -339,6 +341,14 @@ function WeaponService:GetMoveSpeedMultiplier(player: Player): number
 		mult *= status
 	end
 	return mult
+end
+
+-- Rebuilds the third-person weapon model if `weaponId` is in hand (after a skin change).
+function WeaponService:RefreshWorldModel(player: Player, weaponId: string)
+	local equipped = self:GetEquipped(player)
+	if equipped and equipped.id == weaponId and player.Character then
+		attachWorldModel(player, equipped)
+	end
 end
 
 function WeaponService:RefillAmmo(player: Player)

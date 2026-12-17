@@ -155,6 +155,9 @@ Toxic, Swarm, Spreader, Armored, Mutant) live in `Shared/Weapons/Loadouts.luau`;
 ### Visual effects
 Each weapon has a style entry in `Shared/Weapons/VfxProfiles.luau` (muzzle: Spark/Burst/Squirt/Spores/Plasma/Glob; tracer: Line/Beam/Droplets/Wobble/None; impact: Spark/Splash/Ooze/Spore/Antibody; explosion: Citrus/Toxic/Plasma/Mutation/Antibiotic/Acid/Replicate). `CombatFx.shot` draws the whole shot from it, for the shooter and for everyone else. A new weapon with no entry falls back to Spark/Line/Spark. Deaths play `CombatFx.elimination`: Pathogens burst into green capsid spikes and goo, Immune cells lyse into pale glass shards.
 
+### Weapon finishes (Armory)
+Open the class menu (B) and press ARMORY. Every faction weapon has a row with your kill count and one chip per finish. Faction finishes unlock by level (6, 14, 24, 40). Veteran and Apex unlock per weapon at 50 and 200 kills with it. Finishes only recolour the part-built model (first and third person); stats and effect colours never change. Everything is unlocked in Studio (`Unlocks.UnlockAllInStudio`).
+
 ## 7. Performance notes
 - Server: world raycast params cached for 0.2 s; one ShotFx broadcast per shot (FireAllClients);
   projectiles are pure data (no physics parts); statuses and zones tick at 4 Hz; position history 30 Hz.

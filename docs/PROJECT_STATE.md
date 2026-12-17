@@ -151,20 +151,17 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Status effects (Infected, ViralLoad, Spored, Corroded, Opsonized, Mutated, Boosted) | Done | `StatusService.luau`, `Shared/Weapons/StatusEffects.luau` |
 | Server projectiles (launchers, cannons, grenades, split bomblets) | Done | `ProjectileService.luau` |
 | Lingering zones (toxic cloud, acid pool, hazes) | Done | `ZoneService.luau` |
+| Abilities (Healing Capsule, Antibody Shield, Immune Boost / Mutation, Infectious Trap, Replication Decoy) | Done | `AbilityService.luau`, `Shared/Weapons/Abilities.luau` |
 | Client weapons (input, prediction, ADS, recoil, sprint-to-fire, speed multipliers) | Done | `src/client/Weapons/WeaponController.luau` |
 | First-person viewmodel from parts (sway, bob, kick, reload/equip/inspect curves) | Done | `src/client/Weapons/Viewmodel.luau` |
 | Combat VFX (tracers, flashes, impacts, explosions, zones, projectile copies, reveal outlines) | Done | `CombatFx.luau`, `CombatFxController.luau` |
-| Per-weapon VFX styles (muzzle/tracer/impact/explosion per weapon) + team elimination effects (Pathogen capsid burst, Immune cell lysis) | Done | `VfxProfiles.luau`, `CombatFx.shot/explosionFor/elimination` |
-| Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses) | Done | `src/client/Weapons/LoadoutMenuController.luau` | MS (Controller) | Class selection ScreenGui "LoadoutMenu" (B / D-pad up) | Loadouts, CameraController |
-| `src/client/Weapons/CombatHudController.luau` |
-| Class/loadout menu (key B) | Done | `src/client/Weapons/LoadoutMenuController.luau`, `WeaponService` RequestLoadout |
-| Ammo resupply stations (tag/attribute "AmmoResupply") | Done | `src/server/Combat/ResupplyService.luau` |
-| Combat bots (pathfinding, LOS targeting, real weapons incl. launchers/cannons with drop-compensated aim, grenade throws; 3 enemy bots auto-spawn in Studio) | Done | `src/server/Combat/BotService.luau` |
-| Training dummies (Studio only) | Done | `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/status/barrier/trap/decoy effects | WeaponService, StatusService, DamageService, ZoneService, CharacterVisuals (optional) |
-| `src/server/Combat/ResupplyService.luau` | MS (Service) | Refills reserve ammo + grenades near tagged stations (15 s cooldown) | WeaponService |
-| `src/server/Combat/BotService.luau` | MS (Service) | NPC soldiers: Spawn/DespawnAll/SetGoal/Count, BotKilled signal | DamageService, StatusService, ProjectileService, MapService (optional), CharacterVisuals (optional) |
-| `src/server/Combat/TrainingDummyService.luau` |
-| Abilities (Healing Capsule, Antibody Shield, Immune Boost / Mutation, Infectious Trap, Replication Decoy) | Done | `src/server/Combat/AbilityService.luau`, `Shared/Weapons/Abilities.luau` |
+| Per-weapon VFX styles + team elimination effects (Pathogen capsid burst, Immune cell lysis) | Done | `VfxProfiles.luau`, `CombatFx.shot/explosionFor/elimination` |
+| Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses, unlock toasts) | Done | `CombatHudController.luau` |
+| Class/loadout menu (key B) + Armory tab (weapon finishes) | Done | `LoadoutMenuController.luau`, `WeaponService` RequestLoadout, `ArmoryService` RequestWeaponSkin |
+| Weapon finishes (skins) + per-weapon kill/headshot stats, saved in the profile | Done | `Shared/Weapons/WeaponSkins.luau`, `src/server/Combat/ArmoryService.luau` |
+| Ammo resupply stations (tag/attribute "AmmoResupply") | Done | `ResupplyService.luau` |
+| Combat bots (pathfinding, LOS targeting, every class's real primary incl. launchers/cannons with ballistic aim, grenade throws; 3 enemy bots in Studio) | Done | `BotService.luau` |
+| Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
 
 ### Script inventory (weapons)
 | Path (repo) | Type | Purpose | Depends on |
@@ -195,6 +192,12 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/shared/Weapons/VfxProfiles.luau` | MS (data) | Per-weapon VFX style names (muzzle, tracer, impact, explosion, tracerEvery) | — |
 | `src/client/Weapons/CombatFxController.luau` | MS (Controller) | Replicated shots/projectiles/explosions/zones, reveal highlights, projectile prediction | CombatFx, Ballistics |
 | `src/client/Weapons/CombatHudController.luau` | MS (Controller) | ScreenGui "CombatHud" (bottom corners, center, top-right; top-center left free for MatchHud) | WeaponController |
+| `src/client/Weapons/LoadoutMenuController.luau` | MS (Controller) | ScreenGui "LoadoutMenu" (B / D-pad up): class cards + Armory (weapon finishes) | Loadouts, WeaponSkins, CameraController |
+| `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/shield/boost/trap/decoy | DamageService, StatusService, ProjectileService |
+| `src/server/Combat/ResupplyService.luau` | MS (Service) | Refills reserve ammo + grenades near tagged stations (15 s cooldown) | WeaponService |
+| `src/server/Combat/BotService.luau` | MS (Service) | NPC soldiers: Spawn/DespawnAll/SetGoal/Count, BotKilled signal | DamageService, StatusService, ProjectileService, MapService (optional), CharacterVisuals (optional) |
+| `src/server/Combat/ArmoryService.luau` | MS (Service) | Weapon finish selection (RequestWeaponSkin), per-weapon stats from `DamageService.KillCredited`, mastery unlock toasts | ProfileService, WeaponService, WeaponSkins |
+| `src/shared/Weapons/WeaponSkins.luau` | MS (data) | Weapon finishes + unlock rules (level / kills with weapon), `visual(def, skinId)` | Unlocks |
 
 ### Remotes (weapons)
 | Name | Kind | Direction | Payload | Validated by |
@@ -208,12 +211,14 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | ShotFx | UnreliableRemoteEvent | S→all (shooter ignores its own) | shooter, weaponId, origin, endpoints | — |
 | ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
 | RequestLoadout | RemoteFunction | C→S | className → (ok, message) | WeaponService (1/s, faction class list, SetLoadout validation) |
+| RequestWeaponSkin | RemoteFunction | C→S | (weaponId, skinId) → (ok, message) | ArmoryService (faction match, level/kill unlock, profile loaded) |
 | AbilityUse | RemoteEvent | C→S | abilityId | AbilityService (rate limit, loadout match, faction, cooldown) |
 
 ### Attributes (weapons)
 | On | Attribute | Set by | Meaning |
 |---|---|---|---|
 | Player | Kills / Deaths / Assists | DamageService | Scoreboard stats |
+| Player | Skin_<weaponId> / WKills_<weaponId> | ArmoryService | Equipped finish id (nil = Standard) / lifetime kills with that weapon |
 | Character | EquippedWeapon | WeaponService | Weapon id in hand |
 | Character | Aiming / Charging | WeaponService | ADS / cannon charging (third-person pose + fx) |
 | Character | WeaponSpeedMultiplier | WeaponService | Weapon × ADS × status speed factor (for server speed check) |
@@ -233,6 +238,10 @@ Full design + balance tables: `docs/WEAPONS.md`.
 
 Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `CombatObjects` (barriers, traps),
 `CombatFx` (server cosmetic parts, excluded from raycasts), `ClientFx` (client-local effects).
+
+### Cross-area edits (weapons thread)
+- `src/server/Services/ProfileService.luau`: added profile fields `WeaponSkins` and `WeaponStats` (defaults `{}`), owned by ArmoryService. Nothing else in ProfileService changed.
+- `src/shared/Net/Remotes.luau`: weapons remotes, including `RequestWeaponSkin` (RemoteFunction).
 
 ### Asset dependencies (weapons)
 All weapon models are code-built placeholders. Every `SoundLibrary` entry is empty until real sounds are chosen: fire per weapon class, reload/shell/bolt, explosion/splash, hitmarker/headshot/kill confirm, damage taken, ability cues. Optional later: weapon meshes (drop a model with Handle + Muzzle/Aim/LeftGrip attachments into ReplicatedStorage.Assets.Weapons.<WeaponId>), reload/inspect animations.

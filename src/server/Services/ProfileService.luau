@@ -50,6 +50,8 @@ type Profile = {
 	ObjectivesCaptured: number,
 	StrainImmune: string,
 	StrainPathogen: string,
+	WeaponSkins: { [string]: string }, -- weapons thread (ArmoryService): weaponId -> skin id
+	WeaponStats: { [string]: any }, -- weapons thread (ArmoryService): weaponId -> { K, H }
 }
 
 local profiles: { [Player]: Profile } = {}
@@ -71,6 +73,8 @@ local function defaultProfile(): Profile
 		ObjectivesCaptured = 0,
 		StrainImmune = "Default",
 		StrainPathogen = "Default",
+		WeaponSkins = {},
+		WeaponStats = {},
 	}
 end
 

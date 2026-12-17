@@ -59,8 +59,8 @@ local function setupParts(model: Model)
 	end
 end
 
-function Viewmodel.new(def: WeaponDef, faction: string)
-	local model = ModelBuilder.build(def, 1)
+function Viewmodel.new(def: WeaponDef, faction: string, skinId: string?)
+	local model = ModelBuilder.build(def, 1, skinId)
 	model.Name = "Viewmodel"
 	local handle = model.PrimaryPart :: BasePart
 	setupParts(model)

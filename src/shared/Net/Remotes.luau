@@ -43,6 +43,7 @@ Remotes.Names = {
 	ProjectileFx = "ProjectileFx", -- S->all: (action: "spawn"|"end"|"explode"|"zone"|"barrier", data)
 	AbilityUse = "AbilityUse", -- C->S: (abilityId)
 	RequestLoadout = "RequestLoadout", -- RemoteFunction C->S: (className) -> (ok, message)
+	RequestWeaponSkin = "RequestWeaponSkin", -- RemoteFunction C->S: (weaponId, skinId) -> (ok, message)
 }
 
 -- Remote kind per name; anything not listed is a RemoteEvent. Keep in sync with Names.
@@ -53,6 +54,7 @@ Remotes.Kinds = {
 	RequestTeam = "RemoteFunction",
 	RequestStrain = "RemoteFunction",
 	RequestLoadout = "RemoteFunction",
+	RequestWeaponSkin = "RemoteFunction",
 } :: { [string]: string }
 
 local function getFolder(): Folder

@@ -387,14 +387,10 @@ MUZZLES.Squirt = function(cf, glow, accent)
 			Enum.Material.Glass,
 			0.2
 		)
-		fade(
-			d,
-			0.12,
-			{
-				CFrame = cf * CFrame.new((math.random() - 0.5) * 0.3, (math.random() - 0.5) * 0.3, -0.8 - i * 0.4),
-				Transparency = 1,
-			}
-		)
+		fade(d, 0.12, {
+			CFrame = cf * CFrame.new((math.random() - 0.5) * 0.3, (math.random() - 0.5) * 0.3, -0.8 - i * 0.4),
+			Transparency = 1,
+		})
 		Debris:AddItem(d, 0.14)
 	end
 end
@@ -554,15 +550,11 @@ IMPACTS.Ooze = function(pos, normal, glow, accent)
 		Enum.Material.SmoothPlastic,
 		0.1
 	)
-	fade(
-		blob,
-		1.5,
-		{
-			Size = Vector3.new(0.9, 0.9, 0.9),
-			Transparency = 1,
-			CFrame = CFrame.new(pos + normal * 0.05 - Vector3.new(0, 0.4, 0)),
-		}
-	)
+	fade(blob, 1.5, {
+		Size = Vector3.new(0.9, 0.9, 0.9),
+		Transparency = 1,
+		CFrame = CFrame.new(pos + normal * 0.05 - Vector3.new(0, 0.4, 0)),
+	})
 	Debris:AddItem(blob, 1.6)
 end
 
@@ -705,15 +697,11 @@ EXPLOSIONS.Mutation = function(pos, radius, glow, accent)
 			Enum.Material.Neon,
 			0.2
 		)
-		fade(
-			blob,
-			0.5,
-			{
-				Size = Vector3.one * radius * (0.4 + math.random() * 0.5),
-				Transparency = 1,
-				CFrame = CFrame.new(pos + offset),
-			}
-		)
+		fade(blob, 0.5, {
+			Size = Vector3.one * radius * (0.4 + math.random() * 0.5),
+			Transparency = 1,
+			CFrame = CFrame.new(pos + offset),
+		})
 		Debris:AddItem(blob, 0.55)
 	end
 end

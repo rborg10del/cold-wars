@@ -41,6 +41,7 @@ local CombatConfig = require(Shared.Weapons.CombatConfig)
 local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local WeaponTypes = require(Shared.Weapons.WeaponTypes)
 local Ballistics = require(Shared.Weapons.Ballistics)
+local WeaponSkins = require(Shared.Weapons.WeaponSkins)
 local Abilities = require(Shared.Weapons.Abilities)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 local Viewmodel = require(script.Parent.Viewmodel)
@@ -182,7 +183,12 @@ local function equip(slot: string, notifyServer: boolean)
 		return
 	end
 	destroyViewmodel()
-	current = { slot = slot, def = def, vm = Viewmodel.new(def, inventory.faction) }
+	local skinId = localPlayer:GetAttribute(WeaponSkins.attribute(def.id))
+	current = {
+		slot = slot,
+		def = def,
+		vm = Viewmodel.new(def, inventory.faction, if type(skinId) == "string" then skinId else nil),
+	}
 	inventory.equipped = slot
 	equipStart = os.clock()
 	nextShot = math.max(nextShot, equipStart + def.handling.equipTime)
@@ -797,6 +803,15 @@ function WeaponController:Start()
 	remotes.ability = Remotes.event(Remotes.Names.AbilityUse)
 	camera = getSystem("CameraController")
 	movement = getSystem("MovementController")
+
+	-- Skin changed for the weapon in hand: rebuild the viewmodel with the new finish.
+	localPlayer.AttributeChanged:Connect(function(name)
+		if current and name == WeaponSkins.attribute(current.def.id) then
+			local slot = current.slot
+			destroyViewmodel()
+			equip(slot, false)
+		end
+	end)
 
 	Remotes.event(Remotes.Names.WeaponState).OnClientEvent:Connect(function(snapshot)
 		lastSnapshot = snapshot

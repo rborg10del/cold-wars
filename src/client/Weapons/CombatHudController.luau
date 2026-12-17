@@ -197,40 +197,30 @@ local function buildScope(parent: Instance)
 		corner(10000),
 		make("UIStroke", { Thickness = 60, Color = Color3.new(0, 0, 0) }),
 	})
-	make(
-		"Frame",
-		{
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(1, 0, 0, 1),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BorderSizePixel = 0,
-			Parent = ring,
-		}
-	)
-	make(
-		"Frame",
-		{
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.new(0, 1, 1, 0),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BorderSizePixel = 0,
-			Parent = ring,
-		}
-	)
-	make(
-		"Frame",
-		{
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(4, 4),
-			BackgroundColor3 = Color3.fromRGB(255, 60, 60),
-			BorderSizePixel = 0,
-			Parent = ring,
-		},
-		{ corner(2) }
-	)
+	make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BorderSizePixel = 0,
+		Parent = ring,
+	})
+	make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0, 1, 1, 0),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BorderSizePixel = 0,
+		Parent = ring,
+	})
+	make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(4, 4),
+		BackgroundColor3 = Color3.fromRGB(255, 60, 60),
+		BorderSizePixel = 0,
+		Parent = ring,
+	}, { corner(2) })
 	ui.scope = scope
 	ui.scopeLeft = left
 	ui.scopeRight = right
@@ -266,17 +256,14 @@ local function buildAmmo(parent: Instance)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = panel,
 	})
-	local bar = make(
-		"Frame",
-		{
-			Position = UDim2.fromOffset(14, 74),
-			Size = UDim2.new(1, -28, 0, 3),
-			BackgroundTransparency = 0.7,
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BorderSizePixel = 0,
-			Parent = panel,
-		}
-	)
+	local bar = make("Frame", {
+		Position = UDim2.fromOffset(14, 74),
+		Size = UDim2.new(1, -28, 0, 3),
+		BackgroundTransparency = 0.7,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = panel,
+	})
 	ui.reloadFill = make(
 		"Frame",
 		{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = theme.accent, BorderSizePixel = 0, Parent = bar }
@@ -303,27 +290,19 @@ local function buildHealth(parent: Instance)
 		BackgroundColor3 = theme.panel,
 		Parent = parent,
 	}, { corner(8) })
-	local back = make(
-		"Frame",
-		{
-			Position = UDim2.fromOffset(12, 26),
-			Size = UDim2.new(1, -24, 0, 8),
-			BackgroundColor3 = Color3.fromRGB(40, 40, 50),
-			BorderSizePixel = 0,
-			Parent = panel,
-		},
-		{ corner(4) }
-	)
-	ui.healthTrail = make(
-		"Frame",
-		{
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.fromRGB(255, 120, 120),
-			BorderSizePixel = 0,
-			Parent = back,
-		},
-		{ corner(4) }
-	)
+	local back = make("Frame", {
+		Position = UDim2.fromOffset(12, 26),
+		Size = UDim2.new(1, -24, 0, 8),
+		BackgroundColor3 = Color3.fromRGB(40, 40, 50),
+		BorderSizePixel = 0,
+		Parent = panel,
+	}, { corner(4) })
+	ui.healthTrail = make("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(255, 120, 120),
+		BorderSizePixel = 0,
+		Parent = back,
+	}, { corner(4) })
 	ui.healthFill = make(
 		"Frame",
 		{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = theme.accent, BorderSizePixel = 0, Parent = back },
@@ -342,27 +321,20 @@ local function buildHealth(parent: Instance)
 end
 
 local function buildFeed(parent: Instance)
-	ui.feed = make(
-		"Frame",
-		{
-			Name = "KillFeed",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -24, 0, 24),
-			Size = UDim2.fromOffset(380, 200),
-			BackgroundTransparency = 1,
-			Parent = parent,
-		},
-		{
-			make(
-				"UIListLayout",
-				{
-					HorizontalAlignment = Enum.HorizontalAlignment.Right,
-					Padding = UDim.new(0, 4),
-					SortOrder = Enum.SortOrder.LayoutOrder,
-				}
-			),
-		}
-	)
+	ui.feed = make("Frame", {
+		Name = "KillFeed",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -24, 0, 24),
+		Size = UDim2.fromOffset(380, 200),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	}, {
+		make("UIListLayout", {
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			Padding = UDim.new(0, 4),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
 	ui.notify = label({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0.5, 60),
@@ -486,14 +458,11 @@ local function addFeedEntry(entry: any)
 	}, {
 		corner(4),
 		make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
-		make(
-			"UIListLayout",
-			{
-				FillDirection = Enum.FillDirection.Horizontal,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, 6),
-			}
-		),
+		make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 6),
+		}),
 	})
 	local function piece(text: string, color: Color3, size: number)
 		label({
@@ -560,6 +529,9 @@ local function onFeedback(kind: string, data: any)
 		SoundLibrary.play("KillConfirm", nil)
 	elseif kind == "assist" then
 		notify(`ASSIST  {data.victim}`, theme.accent)
+	elseif kind == "unlock" then
+		notify(`UNLOCKED  {data.text}`, Color3.fromRGB(255, 210, 80))
+		SoundLibrary.play("KillConfirm", nil)
 	elseif kind == "resupply" then
 		notify("AMMO RESUPPLIED", Color3.fromRGB(120, 255, 170))
 	elseif kind == "damaged" then

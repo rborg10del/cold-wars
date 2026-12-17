@@ -21,6 +21,7 @@
 ]]
 
 local WeaponTypes = require(script.Parent.WeaponTypes)
+local WeaponSkins = require(script.Parent.WeaponSkins)
 
 type WeaponDef = WeaponTypes.WeaponDef
 
@@ -30,6 +31,7 @@ type Builder = {
 	model: Model,
 	handle: BasePart,
 	def: WeaponDef,
+	visual: any, -- def.visual with the equipped skin applied (WeaponSkins.visual)
 	pathogen: boolean,
 }
 
@@ -70,6 +72,9 @@ local function add(
 	p.CFrame = b.handle.CFrame * cf
 	p.Color = color
 	p.Material = material or Enum.Material.SmoothPlastic
+	if b.visual.bodyMaterial and color == b.visual.body then
+		p.Material = b.visual.bodyMaterial
+	end
 	p.Transparency = transparency or 0
 	p.Parent = b.model
 	return p
@@ -147,7 +152,7 @@ end
 
 -- Faction flavour applied to every archetype.
 local function flavour(b: Builder, length: number, height: number)
-	local v = b.def.visual
+	local v = b.visual
 	if b.pathogen then
 		-- organic lumps and spikes along the body
 		local rng = Random.new(#b.def.id * 7919)
@@ -209,7 +214,7 @@ end
 local Archetypes: { [string]: (Builder) -> () } = {}
 
 Archetypes.Syringe = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	box(b, "Receiver", Vector3.new(0.24, 0.32, 1.1), Vector3.new(0, 0.12, -0.45), v.body)
 	cylZ(b, "Reservoir", 0.9, 0.26, -0.55, 0.42, v.accent, Enum.Material.Glass, 0.45)
 	cylZ(b, "Serum", 0.84, 0.18, -0.55, 0.42, v.glow, Enum.Material.Neon, 0.15)
@@ -244,7 +249,7 @@ Archetypes.Syringe = function(b)
 end
 
 Archetypes.Organic = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	ball(b, "Core", 0.55, Vector3.new(0, 0.16, -0.35), v.body)
 	cylZ(b, "Body", 1.2, 0.32, -0.7, 0.16, v.body)
 	ball(b, "Gland", 0.32, Vector3.new(0, 0.42, -0.55), v.glow, Enum.Material.Neon, 0.2)
@@ -269,7 +274,7 @@ Archetypes.Organic = function(b)
 end
 
 Archetypes.Shotgun = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	box(b, "Receiver", Vector3.new(0.28, 0.34, 0.9), Vector3.new(0, 0.12, -0.35), v.body)
 	cylZ(b, "BarrelTop", 1.3, 0.16, -1.3, 0.22, v.body:Lerp(Color3.new(0.5, 0.5, 0.55), 0.5), Enum.Material.Metal)
 	cylZ(b, "Tube", 1.1, 0.14, -1.2, 0.04, v.body)
@@ -314,7 +319,7 @@ Archetypes.Shotgun = function(b)
 end
 
 Archetypes.Drum = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	ball(b, "Body", 0.6, Vector3.new(0, 0.12, -0.35), v.body)
 	cylZ(b, "Barrel", 1.2, 0.2, -1.2, 0.18, v.body:Lerp(Color3.new(0, 0, 0), 0.2))
 	-- drum full of rod-shaped bacteria
@@ -349,7 +354,7 @@ Archetypes.Drum = function(b)
 end
 
 Archetypes.Sniper = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	box(b, "Receiver", Vector3.new(0.22, 0.3, 1.2), Vector3.new(0, 0.12, -0.4), v.body)
 	cylZ(b, "Barrel", 2.0, 0.1, -2.0, 0.16, v.body:Lerp(Color3.new(0.5, 0.5, 0.55), 0.5), Enum.Material.Metal)
 	cylZ(b, "Suppressor", 0.45, 0.16, -3.1, 0.16, v.accent)
@@ -381,7 +386,7 @@ Archetypes.Sniper = function(b)
 end
 
 Archetypes.LMG = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	box(b, "Receiver", Vector3.new(0.34, 0.42, 1.3), Vector3.new(0, 0.12, -0.5), v.body)
 	cylZ(b, "Barrel", 1.4, 0.16, -1.8, 0.18, v.body:Lerp(Color3.new(0.4, 0.4, 0.45), 0.6), Enum.Material.Metal)
 	for i = 1, 4 do
@@ -426,7 +431,7 @@ Archetypes.LMG = function(b)
 end
 
 Archetypes.Launcher = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	cylZ(b, "Tube", 1.9, 0.42, -0.8, 0.22, v.body)
 	cylZ(b, "TubeMouth", 0.12, 0.5, -1.75, 0.22, v.accent)
 	cylZ(b, "Capsule", 0.5, 0.3, -1.5, 0.22, v.glow, Enum.Material.Neon, 0.2)
@@ -455,7 +460,7 @@ Archetypes.Launcher = function(b)
 end
 
 Archetypes.Cannon = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	box(b, "Housing", Vector3.new(0.5, 0.5, 1.4), Vector3.new(0, 0.18, -0.6), v.body)
 	ball(b, "Orb", 0.42, Vector3.new(0, 0.18, -0.65), v.glow, Enum.Material.Neon, 0.1)
 	for i = 1, 3 do
@@ -487,7 +492,7 @@ Archetypes.Cannon = function(b)
 end
 
 Archetypes.SMG = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	box(b, "Receiver", Vector3.new(0.22, 0.3, 0.8), Vector3.new(0, 0.12, -0.3), v.body)
 	cylZ(b, "Barrel", 0.5, 0.1, -0.95, 0.14, v.body:Lerp(Color3.new(0.5, 0.5, 0.55), 0.5), Enum.Material.Metal)
 	add(
@@ -519,7 +524,7 @@ Archetypes.SMG = function(b)
 end
 
 Archetypes.Pistol = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	box(b, "Slide", Vector3.new(0.16, 0.18, 0.7), Vector3.new(0, 0.12, -0.25), v.body)
 	box(b, "Frame", Vector3.new(0.14, 0.1, 0.55), Vector3.new(0, 0.0, -0.2), v.accent)
 	box(
@@ -539,7 +544,7 @@ Archetypes.Pistol = function(b)
 end
 
 Archetypes.Grenade = function(b)
-	local v = b.def.visual
+	local v = b.visual
 	ball(
 		b,
 		"Shell",
@@ -588,11 +593,12 @@ local function weldAll(model: Model, handle: BasePart)
 end
 
 --[[
-	build(def, scale?) -> Model
+	build(def, scale?, skinId?) -> Model
+	skinId: a WeaponSkins id; recolours the model (cosmetic only).
 	scale 1 = viewmodel size. World models attached to characters use ~0.8-1.
 	All parts are non-colliding, non-queryable and massless.
 ]]
-function ModelBuilder.build(def: WeaponDef, scale: number?): Model
+function ModelBuilder.build(def: WeaponDef, scale: number?, skinId: string?): Model
 	local model = Instance.new("Model")
 	model.Name = def.id
 	local handle = newPart(Enum.PartType.Block)
@@ -603,7 +609,13 @@ function ModelBuilder.build(def: WeaponDef, scale: number?): Model
 	handle.Parent = model
 	model.PrimaryPart = handle
 
-	local b: Builder = { model = model, handle = handle, def = def, pathogen = def.faction == "Pathogen" }
+	local b: Builder = {
+		model = model,
+		handle = handle,
+		def = def,
+		visual = WeaponSkins.visual(def, skinId),
+		pathogen = def.faction == "Pathogen",
+	}
 	local style = def.visual.style or CATEGORY_DEFAULT[def.category] or "Syringe"
 	local archetype = Archetypes[style] or Archetypes.Syringe
 	archetype(b)
@@ -613,6 +625,7 @@ function ModelBuilder.build(def: WeaponDef, scale: number?): Model
 	end
 	weldAll(model, handle)
 	model:SetAttribute("WeaponId", def.id)
+	model:SetAttribute("SkinId", b.visual.skinId)
 	return model
 end
 
