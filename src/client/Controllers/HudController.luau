@@ -473,7 +473,27 @@ local function update()
 
 	stageLabel.Font = t.Font
 	stageLabel.TextColor3 = t.Accent
-	stageLabel.Text = (match:GetAttribute("StageTitle") or "") :: string
+	local stageTitle = (match:GetAttribute("StageTitle") or "") :: string
+	-- Invasion route: SKIN ▸ NOSE ▸ BRAIN with the current stage highlighted.
+	local stageIndex = (match:GetAttribute("StageIndex") or 0) :: number
+	if match:GetAttribute("Mode") == "Invasion" and stageIndex > 0 then
+		local parts = {}
+		for i, stage in GameConfig.Stages do
+			local name = string.upper(stage.Id)
+			if i < stageIndex then
+				table.insert(parts, `<font transparency="0.55"><s>{name}</s></font>`)
+			elseif i == stageIndex then
+				table.insert(parts, `<b>{name}</b>`)
+			else
+				table.insert(parts, `<font transparency="0.4">{name}</font>`)
+			end
+		end
+		stageLabel.RichText = true
+		stageLabel.Text = `{stageTitle}   ·   {table.concat(parts, " ▸ ")}`
+	else
+		stageLabel.RichText = false
+		stageLabel.Text = stageTitle
+	end
 	timerLabel.Font = t.Font
 	timerLabel.TextColor3 = if remaining < 30 and phase == "Stage" then Color3.fromRGB(255, 90, 90) else t.Primary
 

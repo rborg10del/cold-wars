@@ -97,3 +97,4 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Lobby map vote for single-map modes
 - [x] [F] Foundation sound hooks wired (ids empty; paste into SoundConfig)
 - [x] [F] Tutorial signs in the Proving Grounds
+- [x] [F] Invasion route in the top HUD (SKIN ▸ NOSE ▸ BRAIN, current stage highlighted)
