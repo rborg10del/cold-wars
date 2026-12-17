@@ -172,6 +172,7 @@ export type GaitInput = {
 	sprint: number, -- 0..1
 	holding: boolean,
 	time: number, -- clock, for breathing
+	climbing: boolean?, -- on a Climbable vine: hand-over-hand arms, stepping legs
 }
 
 -- Advances the step-cycle phase for a character moving at `speed`.
@@ -193,6 +194,19 @@ function CharacterPose.gait(input: GaitInput, tuning: any): Offsets
 	local s = math.sin(input.phase)
 	local c = math.cos(input.phase)
 	local move = math.clamp(input.speed / 17, 0, 1.3)
+
+	if input.climbing then
+		-- Hands reach up alternately; the opposite leg steps up with each pull.
+		local reach, swing, lift = tuning.ClimbArmReach, tuning.ClimbArmSwing, tuning.ClimbLegLift
+		out.LeftShoulder = A(reach + s * swing, 0, -0.15)
+		out.RightShoulder = A(reach - s * swing, 0, 0.15)
+		out.LeftHip = A(lift * math.max(0, -s) + 0.25, 0, 0)
+		out.RightHip = A(lift * math.max(0, s) + 0.25, 0, 0)
+		out.LeftKnee = A(-(lift * 1.4) * math.max(0, -s) - 0.3, 0, 0)
+		out.RightKnee = A(-(lift * 1.4) * math.max(0, s) - 0.3, 0, 0)
+		out.Root = CFrame.new(0, 0, -0.4) * A(0.12, 0, 0) -- lean into the wall
+		return out
+	end
 
 	if input.airborne then
 		-- Rising: knees tucked. Falling: legs reach down for the ground.

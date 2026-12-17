@@ -115,6 +115,6 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Level-design depth pass: 3 lanes + flanks + chokes + defender high ground on every stage, overhead diagrams in docs/MAPS.md
 - [x] [F] Stage-to-stage transition cinematics (breach tunnel into the next stage + intro flyover)
 - [x] [F] Tactical dive and contextual climbing (weapon inspect shipped by the weapons thread)
-- [ ] [F] Replicate the climb state so other players see a climbing pose (arms reaching, alternating legs)
+- [x] [F] Replicate the climb state so other players see a climbing pose (arms reaching, alternating legs)
 - [x] [F] Blood-vessel hub lobby world (The Artery: training course inside an artery)
 - [x] [F] Client-side boot in the Lune simulator (tools/smoke/client_boot.luau)

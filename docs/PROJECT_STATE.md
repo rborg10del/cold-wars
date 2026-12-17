@@ -14,7 +14,7 @@ Last updated: 2026-12-17 (foundation thread, artery lobby, dive/climb, stage cin
 | Map loading + spawn selection | Done | `src/server/Services/MapService.luau`, `src/server/Maps/*` |
 | Lobby world "The Artery": the training course inside a blood vessel (arched endothelium walls, elastin bands pulsing on the heartbeat, valve end caps, route-labelled branch openings, streaming blood cells, heart beacon); default `GameConfig.LobbyMap` | Done | `src/server/Maps/VesselHub.luau` (+ `ProvingGrounds.buildCourse`) |
 | Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover, climb tower, dive lane, two-sided tutorial signs at each station) | Done | `src/server/Maps/ProvingGrounds.luau` |
-| Tactical dive (sprint + Z: launch forward, belly-land into prone) and contextual climbing (walk into a `Climbable` vine: up/down/sideways, SPACE jumps off, C lets go, mantles over the top); vines on Brain glial decks, Nose shelf fronts, Skin bridge crates and a Proving Grounds climb tower | Done (client) | `src/client/Controllers/MovementController.luau`, `MovementConfig` Dive*/Climb*, `MapKit.climbVine` |
+| Tactical dive (sprint + Z: launch forward, belly-land into prone) and contextual climbing (walk into a `Climbable` vine: up/down/sideways, SPACE jumps off, C lets go, mantles over the top; others see a hand-over-hand climb pose via the replicated `Climbing` character attribute); vines on Brain glial decks, Nose shelf fronts, Skin bridge crates and a Proving Grounds climb tower | Done (client) | `src/client/Controllers/MovementController.luau`, `MovementConfig` Dive*/Climb*, `MapKit.climbVine` |
 | Server movement validation (stance, hip height, hitbox pose, lean/pitch replication, speed check) | Done | `src/server/Services/MovementService.luau` |
 | Procedural animation: stance layer (stance/lean/pitch/weapon arms, server snap + client blend) + gait layer (walk/run/sprint stride, crouch-walk, prone crawl, airborne tuck, landing squat, idle breathing) for players, bots and decoys; stock Animate script removed so the default Roblox walk never shows | Done (client) | `src/shared/Movement/CharacterPose.luau`, `src/client/Controllers/CharacterPoseController.luau` |
 | Hybrid camera: scriptable first-person (bob, strafe tilt, landing spring, lean offset/roll, slide roll, sprint/slide FOV), death cam, debug third-person (V), recoil/FOV/sensitivity API | Done | `src/client/Controllers/CameraController.luau` |
@@ -111,7 +111,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Name | Kind | Direction | Payload | Validated by |
 |---|---|---|---|---|
 | StanceChanged | RemoteEvent | C→S, S→C | stance: string (S→C = correction) | MovementService (rate limit, slide speed) |
-| LookUpdate | UnreliableRemoteEvent | C→S | pitch: number, lean: number | MovementService (clamp, quantize, throttle) |
+| LookUpdate | UnreliableRemoteEvent | C→S | pitch: number, lean: number, climbing: boolean? | MovementService (clamp, quantize, throttle) |
 | RequestStrain | RemoteFunction | C→S | team, strainId → (ok, message) | ProfileService (level check) |
 | DebugCommand | RemoteEvent | C→S | (command, arg) — Studio/place owner only | DebugService |
 | VoteMap | RemoteEvent | C→S | stageId (lobby only) | MatchService |
@@ -138,6 +138,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Character | Stance | string | MovementService | Stand / Crouch / Prone / Slide |
 | Character | Lean | number | MovementService | -1..1 |
 | Character | LookPitch | number | MovementService | radians, + up |
+| Character | Climbing | boolean | MovementService (from LookUpdate) | on a Climbable vine; cosmetic pose only, cleared 0.6 s after updates stop |
 | Character | SpawnProtected | bool | CharacterService | Combat must ignore damage while true |
 | Player | Level, XP, XPToNext | number | ProfileService | Progression (UI) |
 | Player | StrainImmune, StrainPathogen | string | ProfileService | Selected cosmetic strain per faction |
@@ -173,7 +174,7 @@ See `TASKS.md` (ordered). As of the first overnight session every [F] item throu
 - Foundation smoke test: `lune run tools/smoke/foundation.luau <place.rbxl>` (configs load, pose/gait math finite, settings sanitize, challenges, remotes registry). Server boot simulation: `lune run tools/smoke/server_boot.luau <place.rbxl> 150 skip` runs the real server bootstrap and cycles every mode (all cycle; remaining errors are Lune limits listed in the file). Client boot simulation: `lune run tools/smoke/client_boot.luau <place.rbxl>` boots all 24 controllers against fake services and plays a scripted match (checks HUD, breach tunnel, intro flyover, host-defeat cinematic; expected failed=0, remaining errors are Lune limits listed in the file). Map smoke test: `lune run tools/smoke/maps.luau <place.rbxl>` builds every map outside Studio (all five build cleanly). Map geometry has CanTouch = false by default (no Touched use anywhere).
 - Map diagrams (docs/MAPS.md): `lune run tools/maps/export.luau place.rbxl > maps.json`, then `python3 tools/maps/render.py maps.json outdir` (Pillow; labels in `tools/maps/ann.json`). Re-render after any stage geometry change.
 - Faction bodies are larger than the R15 hitbox (visual blob vs. hit parts). Revisit when real models exist.
-- Stock ladder/truss climbing stays disabled (conflicts with mantle); contextual climbing on `Climbable` parts replaces it. Remote players see a climber in the airborne pose (climb state is not replicated yet; TASKS Phase 9).
+- Stock ladder/truss climbing stays disabled (conflicts with mantle); contextual climbing on `Climbable` parts replaces it.
 - Profiles save only when DataStores are reachable. In Studio enable Game Settings → Security → "Enable Studio Access to API Services" to test saving.
 
 ## Weapons & combat (maintained by the weapons thread)

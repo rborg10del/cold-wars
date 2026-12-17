@@ -117,6 +117,7 @@ local sprintBlockers: { [string]: boolean } = {}
 
 local lastSentPitch = math.huge
 local lastSentLean = math.huge
+local lastSentClimb = false
 local lastLookSend = 0
 
 local lastPublished = ""
@@ -598,13 +599,16 @@ local function sendLook()
 		return
 	end
 	local _, pitch = camera():GetLook()
-	if math.abs(pitch - lastSentPitch) < 0.03 and math.abs(lean - lastSentLean) < 0.05 then
+	local climbing = climb ~= nil
+	-- While climbing, keep sending: the server drops the Climbing flag when updates stop.
+	if not climbing and climbing == lastSentClimb and math.abs(pitch - lastSentPitch) < 0.03 and math.abs(lean - lastSentLean) < 0.05 then
 		return
 	end
 	lastLookSend = t
 	lastSentPitch = pitch
 	lastSentLean = lean
-	Remotes.unreliable(Remotes.Names.LookUpdate):FireServer(pitch, lean)
+	lastSentClimb = climbing
+	Remotes.unreliable(Remotes.Names.LookUpdate):FireServer(pitch, lean, climbing)
 end
 
 local function step(dt: number)
@@ -638,6 +642,7 @@ local function step(dt: number)
 
 	if updateClimb(dt, jumpPressed) then
 		jumpBufferedAt = -math.huge
+		sendLook()
 		publishState()
 		return
 	end

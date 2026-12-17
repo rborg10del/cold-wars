@@ -147,6 +147,7 @@ for _, case in {
 	{ stance = "Stand", speed = 10, airborne = true, sprint = 0, land = 0 },
 	{ stance = "Stand", speed = 0, airborne = false, sprint = 0, land = 1 },
 	{ stance = "Slide", speed = 30, airborne = false, sprint = 0, land = 0 },
+	{ stance = "Stand", speed = 0, airborne = false, sprint = 0, land = 0, climbing = true },
 } do
 	for step = 1, 20 do
 		phase = CharacterPose.advancePhase(phase, case.speed, 1 / 30, AnimationConfig.Procedural)
@@ -161,6 +162,7 @@ for _, case in {
 			sprint = case.sprint,
 			holding = step % 2 == 0,
 			time = step / 30,
+			climbing = case.climbing,
 		}, AnimationConfig.Procedural)
 		for joint, cf in gait do
 			check(CharacterPose.Joints[joint] ~= nil, `gait wrote unknown joint {joint}`)

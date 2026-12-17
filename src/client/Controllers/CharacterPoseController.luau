@@ -141,16 +141,19 @@ local function poseOne(
 	local stance: string, lean: number, pitch: number
 	local airborne: boolean
 	local sprinting = false
+	local climbing = false
 	if isLocal then
 		local state = Loader.get("MovementController"):GetState()
 		local _, lookPitch = Loader.get("CameraController"):GetLook()
 		stance, lean, pitch = state.Stance, state.Lean, lookPitch
 		airborne = state.IsAirborne
 		sprinting = state.IsSprinting
+		climbing = state.IsClimbing
 	else
 		stance = (character:GetAttribute("Stance") or "Stand") :: string
 		lean = (character:GetAttribute("Lean") or 0) :: number
 		pitch = (character:GetAttribute("LookPitch") or 0) :: number
+		climbing = character:GetAttribute("Climbing") == true
 		if far then
 			airborne = false
 		else
@@ -238,6 +241,12 @@ local function poseOne(
 		end
 	end
 
+	if climbing then
+		-- Climbers move by CFrame (no velocity): drive the cycle by time instead.
+		airborne = false
+		entry.phase = (entry.phase + elapsed * P.ClimbCycleRate * 2 * math.pi) % (2 * math.pi)
+	end
+
 	local gait = if humanoid.Sit
 		then EMPTY
 		else CharacterPose.gait({
@@ -250,6 +259,7 @@ local function poseOne(
 			sprint = entry.sprint,
 			holding = holding,
 			time = t,
+			climbing = climbing,
 		}, P)
 	CharacterPose.writeLayered(entry.motors, entry.bases, entry.current, gait)
 end

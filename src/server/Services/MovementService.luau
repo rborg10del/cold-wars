@@ -44,6 +44,7 @@ type Track = {
 	exemptUntil: number,
 	lastLookSend: number,
 	lastPoseWrite: number,
+	climbSeenAt: number,
 }
 
 local tracks: { [Player]: Track } = {}
@@ -59,6 +60,7 @@ local function getTrack(player: Player): Track
 			exemptUntil = 0,
 			lastLookSend = 0,
 			lastPoseWrite = 0,
+			climbSeenAt = 0,
 		}
 		tracks[player] = track
 	end
@@ -149,7 +151,7 @@ local function onStanceRequest(player: Player, requested: any)
 	refreshPose(character)
 end
 
-local function onLookUpdate(player: Player, pitch: any, lean: any)
+local function onLookUpdate(player: Player, pitch: any, lean: any, climbing: any)
 	local character = getAlive(player)
 	if not character then
 		return
@@ -171,6 +173,14 @@ local function onLookUpdate(player: Player, pitch: any, lean: any)
 	end
 	if character:GetAttribute("Lean") ~= lean then
 		character:SetAttribute("Lean", lean)
+	end
+	-- Cosmetic climb pose for other clients; cleared by speedCheck when updates stop.
+	local isClimbing = climbing == true
+	if isClimbing then
+		track.climbSeenAt = now
+	end
+	if (character:GetAttribute("Climbing") == true) ~= isClimbing then
+		character:SetAttribute("Climbing", isClimbing)
 	end
 	-- Server-side hitbox pose for look/lean: capped at 4 Hz (each write replicates 9 joints).
 	-- Clients pose other players from the attributes anyway, so this only affects hit detection.
@@ -195,6 +205,10 @@ local function speedCheck(dt: number)
 		local _, humanoid, root = getAlive(player)
 		local track = tracks[player]
 		if humanoid and root and track then
+			local character = player.Character
+			if character and character:GetAttribute("Climbing") == true and now - track.climbSeenAt > 0.6 then
+				character:SetAttribute("Climbing", false)
+			end
 			local position = root.Position
 			if now < track.exemptUntil or humanoid.SeatPart then
 				track.lastPosition = position
