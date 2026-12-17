@@ -24,6 +24,8 @@ Read `docs/PROJECT_STATE.md` **before every task** and update it **in the same c
 7. Clean up connections on character removal / player leaving. No per-frame RemoteEvent spam; throttle (≤ 20 Hz) and only send on change.
 8. Avoid deprecated APIs (`wait`, `spawn`, `delay`, `BodyVelocity`, `Instance.new(x, parent)`). Use `task.*`, constraints, `workspace:Raycast`, `RaycastParams`.
 
+9. **Studio MCP never edits Rojo-synced scripts.** Use it to playtest, read output, inspect and experiment; code changes go to `src/` (docs/STUDIO_MCP.md).
+
 ## Ownership (parallel work)
 - Weapons/combat: `src/shared/Weapons`, `src/server/Combat`, `src/client/Weapons`.
 - Everything else (movement, camera, teams, characters, rounds, maps, docs): foundation thread.

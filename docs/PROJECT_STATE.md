@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (class thread: 8 roles per faction, Tank/Recon primary options, 4 new primaries, medic + biofilm abilities)
+Last updated: 2026-12-17 (Studio MCP workflow: docs/STUDIO_MCP.md, D30)
 
 > **Overhaul in progress** (after Risto's first playtest). Plan and order: `docs/OVERHAUL_PLAN.md`; checklist: TASKS.md Phase 10.
 
@@ -187,6 +187,9 @@ Map tags/attributes: `workspace.Map` attributes `MapName` (current map module) a
 Objective cores: the core's visual part has attribute `ObjectiveCore = true`; weapons should call `ObjectiveService:DamageCore(player, amount)` when hitting it.
 
 Character visuals: all parts under `Character.FactionBody` are CanQuery=false; raycast hits land on the real R15 parts (Head = headshot).
+
+## Tooling: Claude in Studio
+Studio's built-in MCP server lets the Claude desktop app playtest and inspect the place. Setup and the Rojo rule (never edit synced scripts in Studio): docs/STUDIO_MCP.md, D30.
 
 ## Asset dependencies
 No external assets yet. Everything visual is built from primitives in code.
