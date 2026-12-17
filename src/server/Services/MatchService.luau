@@ -103,6 +103,73 @@ local function playableStages(): { any }
 	return list
 end
 
+local modeIndex = 0
+
+-- Map vote (lobby, for modes that play one random stage map). Votes are stage Ids.
+local votes: { [Player]: string } = {}
+
+local function recountVotes()
+	local options = string.split((match:GetAttribute("VoteOptions") or "") :: string, ",")
+	local counts: { [string]: number } = {}
+	for _, id in options do
+		if id ~= "" then
+			counts[id] = 0
+		end
+	end
+	for player, id in votes do
+		if player.Parent == Players and counts[id] then
+			counts[id] += 1
+		end
+	end
+	for id, count in counts do
+		match:SetAttribute(`Votes_{id}`, count)
+	end
+end
+
+local function openVote(nextMode: string)
+	table.clear(votes)
+	for _, stage in GameConfig.Stages do
+		match:SetAttribute(`Votes_{stage.Id}`, nil)
+	end
+	if nextMode == "Invasion" then
+		match:SetAttribute("VoteOptions", "")
+		return
+	end
+	local ids = {}
+	for _, stage in playableStages() do
+		table.insert(ids, stage.Id)
+	end
+	match:SetAttribute("VoteOptions", table.concat(ids, ","))
+	recountVotes()
+end
+
+local function onVote(player: Player, stageId: any)
+	if match:GetAttribute("Phase") ~= "Lobby" or type(stageId) ~= "string" then
+		return
+	end
+	local options = string.split((match:GetAttribute("VoteOptions") or "") :: string, ",")
+	if table.find(options, stageId) then
+		votes[player] = stageId
+		recountVotes()
+	end
+end
+
+-- Picks the most-voted stage from `pool` (ties and no votes: random among the leaders).
+local function pickVotedStage(pool: { any }): any
+	local best, leaders = -1, {}
+	for _, stage in pool do
+		local count = (match:GetAttribute(`Votes_{stage.Id}`) or 0) :: number
+		if count > best then
+			best, leaders = count, { stage }
+		elseif count == best then
+			table.insert(leaders, stage)
+		end
+	end
+	match:SetAttribute("VoteOptions", "")
+	table.clear(votes)
+	return leaders[math.random(1, #leaders)]
+end
+
 local function resetScores()
 	match:SetAttribute("KillsImmune", 0)
 	match:SetAttribute("KillsPathogen", 0)
@@ -120,6 +187,9 @@ local function runLobby()
 	match:SetAttribute("StageTitle", "PROVING GROUNDS")
 	match:SetAttribute("StageSubtitle", "Warm up — match starting soon")
 	match:SetAttribute("Winner", "")
+	local nextMode = GameConfig.ModeRotation[modeIndex % #GameConfig.ModeRotation + 1]
+	match:SetAttribute("NextMode", nextMode)
+	openVote(nextMode)
 	setPhase("Lobby")
 	CharacterService:RespawnAll()
 
@@ -229,8 +299,7 @@ local function runArena(mode: string): (string, string, boolean)
 	local CharacterService = Loader.get("CharacterService")
 	local DominationService = Loader.get("DominationService")
 
-	local pool = playableStages()
-	local stage = pool[math.random(1, #pool)]
+	local stage = pickVotedStage(playableStages())
 	local data = MapService:Load(stage.Map)
 	if data.ArenaSpawns then
 		for team, spawns in data.ArenaSpawns do
@@ -287,8 +356,7 @@ local function runSurvival(): (string, string, boolean)
 	local CharacterService = Loader.get("CharacterService")
 	local SurvivalService = Loader.get("SurvivalService")
 
-	local pool = playableStages()
-	local stage = pool[math.random(1, #pool)]
+	local stage = pickVotedStage(playableStages())
 	local data = MapService:Load(stage.Map)
 	local mapTitle = string.match(stage.Title, "— (.+)$") or stage.Title
 	match:SetAttribute("Attackers", "Pathogen")
@@ -312,8 +380,6 @@ local function runSurvival(): (string, string, boolean)
 	end
 	return "Pathogen", "The host has fallen", true
 end
-
-local modeIndex = 0
 
 local function runMatch()
 	local TeamService = Loader.get("TeamService")
@@ -355,6 +421,15 @@ function MatchService:Init()
 	end
 	match:SetAttribute("Phase", "Lobby")
 	match:SetAttribute("PhaseEndsAt", 0)
+	match:SetAttribute("VoteOptions", "")
+	match:SetAttribute("NextMode", "")
+	Remotes.event(Remotes.Names.VoteMap).OnServerEvent:Connect(onVote)
+	Players.PlayerRemoving:Connect(function(player)
+		if votes[player] then
+			votes[player] = nil
+			recountVotes()
+		end
+	end)
 	match:SetAttribute("StageIndex", 0)
 	match:SetAttribute("StageCount", #GameConfig.Stages)
 	match:SetAttribute("Attackers", GameConfig.AttackingTeam)

@@ -88,3 +88,4 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Title screen on join (orbit camera, DEPLOY), GameConfig.TitleScreen
 - [x] [F] Compass strip with objective bearings
 - [x] [F] Daily challenges with XP rewards (ProfileService:Progress keys; Survival waves count)
+- [x] [F] Lobby map vote for single-map modes

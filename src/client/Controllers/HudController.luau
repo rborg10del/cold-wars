@@ -24,6 +24,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local TeamConfig = require(Shared.Config.TeamConfig)
 local CosmeticsConfig = require(Shared.Config.CosmeticsConfig)
+local GameConfig = require(Shared.Config.GameConfig)
 local Remotes = require(Shared.Net.Remotes)
 local Loader = require(Shared.Util.Loader)
 
@@ -194,7 +195,7 @@ local function build()
 	teamMenu.Name = "TeamMenu"
 	teamMenu.AnchorPoint = Vector2.new(0.5, 0.5)
 	teamMenu.Position = UDim2.fromScale(0.5, 0.55)
-	teamMenu.Size = UDim2.fromOffset(440, 200)
+	teamMenu.Size = UDim2.fromOffset(440, 290)
 	teamMenu.BackgroundColor3 = Color3.fromRGB(12, 14, 20)
 	teamMenu.BackgroundTransparency = 0.2
 	teamMenu.Visible = false
@@ -275,6 +276,78 @@ local function build()
 		task.delay(1.5, function()
 			strainButton.Text = strainText()
 		end)
+	end)
+
+	-- Map vote for the next match (MatchService: VoteOptions / Votes_<stageId>).
+	local voteTitle = label(teamMenu, {
+		Name = "VoteTitle",
+		Position = UDim2.fromOffset(0, 196),
+		Size = UDim2.new(1, 0, 0, 22),
+		TextSize = 14,
+		Text = "",
+	})
+	local voteRow = Instance.new("Frame")
+	voteRow.Name = "VoteRow"
+	voteRow.BackgroundTransparency = 1
+	voteRow.Position = UDim2.new(0.04, 0, 0, 222)
+	voteRow.Size = UDim2.new(0.92, 0, 0, 52)
+	voteRow.Parent = teamMenu
+	local voteLayout = Instance.new("UIListLayout")
+	voteLayout.FillDirection = Enum.FillDirection.Horizontal
+	voteLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	voteLayout.Padding = UDim.new(0, 8)
+	voteLayout.Parent = voteRow
+	local myVote: string? = nil
+
+	local function stageName(id: string): string
+		for _, stage in GameConfig.Stages do
+			if stage.Id == id then
+				return string.upper(string.match(stage.Title, "— (.+)$") or stage.Title)
+			end
+		end
+		return string.upper(id)
+	end
+
+	local function refreshVote()
+		for _, child in voteRow:GetChildren() do
+			if child:IsA("TextButton") then
+				child:Destroy()
+			end
+		end
+		local options = string.split((match:GetAttribute("VoteOptions") or "") :: string, ",")
+		local nextMode = (match:GetAttribute("NextMode") or "") :: string
+		if options[1] == nil or options[1] == "" then
+			voteTitle.Text = if nextMode ~= "" then `NEXT MATCH: {string.upper(nextMode)}` else ""
+			return
+		end
+		voteTitle.Text = `NEXT MATCH: {string.upper(nextMode)} — VOTE FOR THE MAP`
+		for _, id in options do
+			local count = (match:GetAttribute(`Votes_{id}`) or 0) :: number
+			local button = Instance.new("TextButton")
+			button.Size = UDim2.new(1 / #options, -8, 1, 0)
+			button.BackgroundColor3 = if myVote == id then Color3.fromRGB(90, 170, 255) else Color3.fromRGB(36, 40, 52)
+			button.TextColor3 = Color3.new(1, 1, 1)
+			button.Font = Enum.Font.GothamBold
+			button.TextSize = 14
+			button.TextWrapped = true
+			button.Text = `{stageName(id)}\n{count} vote{if count == 1 then "" else "s"}`
+			button.Parent = voteRow
+			Instance.new("UICorner").Parent = button
+			button.Activated:Connect(function()
+				myVote = id
+				Remotes.event(Remotes.Names.VoteMap):FireServer(id)
+				refreshVote()
+			end)
+		end
+	end
+	refreshVote()
+	match.AttributeChanged:Connect(function(name: string)
+		if name == "VoteOptions" or name == "NextMode" or string.sub(name, 1, 6) == "Votes_" then
+			if name == "VoteOptions" then
+				myVote = nil
+			end
+			refreshVote()
+		end
 	end)
 end
 
@@ -514,7 +587,7 @@ local function update()
 	clearObjectiveUi(alive)
 
 	if phase == "Lobby" then
-		statusText = if match:GetAttribute("WaitingForPlayers") then "WAITING FOR PLAYERS" else "MATCH STARTING — press M to pick a side"
+		statusText = if match:GetAttribute("WaitingForPlayers") then "WAITING FOR PLAYERS" elseif (match:GetAttribute("VoteOptions") or "") ~= "" then "MATCH STARTING — press M to pick a side and vote for the map" else "MATCH STARTING — press M to pick a side"
 	elseif phase == "StageIntro" then
 		statusText = (match:GetAttribute("StageSubtitle") or "") :: string
 	elseif phase == "Stage" and mode == "Survival" then

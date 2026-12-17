@@ -30,6 +30,7 @@ Remotes.Names = {
 	-- Teams / match
 	RequestTeam = "RequestTeam", -- RemoteFunction client -> server: (team: string?) -> (ok, team)
 	RequestStrain = "RequestStrain", -- RemoteFunction C->S: (team, strainId) -> (ok, message); cosmetic, level-gated
+	VoteMap = "VoteMap", -- C->S: stageId; lobby only, for the next non-Invasion match
 	SaveSettings = "SaveSettings", -- C->S: { [settingId]: value }; sanitized by SettingsConfig, saved in the profile
 	MatchState = "MatchState", -- server -> client: (state table)
 	Notify = "Notify", -- server -> client: (kind, payload)
