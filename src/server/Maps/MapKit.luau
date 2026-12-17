@@ -235,4 +235,50 @@ function MapKit.surfaceVeins(
 	return placed
 end
 
+-- Giant decorative scenery in a ring outside the playable area, to sell the
+-- scale of the body. No collision, queries, touch or shadows.
+-- style "Hairs": towering leaning hair shafts + huge skin mounds.
+-- style "Gyri":  enormous folded cortex ridges (horizontal cylinders) + dark sulci.
+function MapKit.vista(parent: Instance, center: Vector3, half: Vector3, style: string, color: Color3, accent: Color3, tuning: any, seed: number)
+	local rng = Random.new(seed)
+	local folder = Instance.new("Folder")
+	folder.Name = "Vista"
+	folder.Parent = parent
+	local function decor(part: BasePart)
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+	end
+	local ground = center.Y - half.Y
+	for i = 1, tuning.Count do
+		local angle = (i / tuning.Count) * math.pi * 2 + rng:NextNumber(-0.15, 0.15)
+		-- Ellipse hugging the map's footprint, pushed out by RingPadding..+RingSpread.
+		local pad = tuning.RingPadding + rng:NextNumber(0, tuning.RingSpread)
+		local base = center + Vector3.new(math.cos(angle) * (half.X + pad), 0, math.sin(angle) * (half.Z + pad))
+		base = Vector3.new(base.X, ground, base.Z)
+		if style == "Hairs" then
+			local height = rng:NextNumber(500, 850)
+			local lean = CFrame.Angles(rng:NextNumber(-0.35, 0.35), 0, rng:NextNumber(-0.35, 0.35))
+			local top = base + lean:VectorToWorldSpace(Vector3.new(0, height, 0))
+			decor(MapKit.tube(folder, "VistaHair", base - Vector3.new(0, 20, 0), top, rng:NextNumber(26, 44), color, Enum.Material.SmoothPlastic))
+			if i % 2 == 0 then
+				decor(MapKit.ball(folder, "VistaMound", rng:NextNumber(160, 280), base + Vector3.new(rng:NextNumber(-60, 60), -70, rng:NextNumber(-60, 60)), accent, Enum.Material.Sand))
+			end
+		elseif style == "Gyri" then
+			local length = rng:NextNumber(380, 700)
+			local diameter = rng:NextNumber(110, 200)
+			local yaw = angle + math.pi / 2 + rng:NextNumber(-0.4, 0.4)
+			local dir = Vector3.new(math.cos(yaw), rng:NextNumber(-0.15, 0.15), math.sin(yaw))
+			local mid = base + Vector3.new(0, rng:NextNumber(20, 160), 0)
+			decor(MapKit.tube(folder, "VistaGyrus", mid - dir * length / 2, mid + dir * length / 2, diameter, color, Enum.Material.SmoothPlastic))
+			if i % 2 == 1 then
+				local below = mid - Vector3.new(0, diameter * 0.55, 0)
+				decor(MapKit.tube(folder, "VistaSulcus", below - dir * length * 0.45, below + dir * length * 0.45, diameter * 0.5, accent, Enum.Material.Sand))
+			end
+		end
+	end
+	return folder
+end
+
 return MapKit

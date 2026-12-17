@@ -69,14 +69,12 @@ local function applyLighting(overrides: { [string]: any }?)
 end
 
 -- Glowing heartbeat veins on walkable surfaces (AmbienceConfig), decorative only.
+-- Also places the out-of-bounds vista (AmbienceConfig.Vista).
 local function addVeins(mapName: string)
 	local ambience = AmbienceConfig.get(mapName)
-	if ambience.VeinCount <= 0 then
+	if ambience.VeinCount <= 0 and not ambience.Vista then
 		return
 	end
-	local veins = Instance.new("Folder")
-	veins.Name = "Veins"
-	veins.Parent = mapFolder
 	-- Bounds of the walkable geometry (colliding parts).
 	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
 	for _, d in mapFolder:GetDescendants() do
@@ -89,6 +87,24 @@ local function addVeins(mapName: string)
 		return
 	end
 	local center = (lo + hi) / 2
+	if ambience.Vista then
+		MapKit.vista(
+			mapFolder,
+			center,
+			(hi - lo) * 0.5,
+			ambience.Vista,
+			ambience.VistaColor or Color3.new(0.6, 0.4, 0.4),
+			ambience.VistaAccent or Color3.new(0.4, 0.3, 0.3),
+			AmbienceConfig.Vista,
+			#mapName * 31
+		)
+	end
+	if ambience.VeinCount <= 0 then
+		return
+	end
+	local veins = Instance.new("Folder")
+	veins.Name = "Veins"
+	veins.Parent = mapFolder
 	local half = (hi - lo) * Vector3.new(0.45, 0.5, 0.45)
 	MapKit.surfaceVeins(veins, mapFolder, center, half, ambience.VeinCount, ambience.VeinColor, AmbienceConfig.Vein, #mapName * 97, ambience.VeinRayTop)
 end

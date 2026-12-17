@@ -42,6 +42,7 @@ Everything in COLD WARS was written without access to Roblox Studio, so the firs
 | Jump and fall off the ramp deck | Legs tuck while rising, reach down when falling, squat on landing | `AirTuck*`, `LandSquatDepth`, `LandFullSpeed` |
 | Crouch-walk, prone crawl | Shorter stride; crawl alternates arms and legs | `CrouchStrideScale`, `CrawlSwing` |
 | Bots (Studio adds some) | Same gait as players | — |
+| Look past the map edges on Skin / Brain | Enormous hairs / cortex folds fading into the haze | `AmbienceConfig.Vista`, `MapKit.vista` |
 | Look around a stage | Floating particles near you, light pulses gently with a heartbeat, glowing veins on the ground throb with it | `AmbienceConfig.Maps.<Map>` |
 | P key | Settings panel: sensitivity, ADS sensitivity, FOV, camera bob, particles, heartbeat pulse. Values persist after rejoining (needs Studio API access on) | `SettingsConfig` |
 | Studio → Test → Device emulator (phone) | RUN, DUCK, PRONE and ◀ ▶ buttons on the right, plus the weapon buttons | `TouchConfig.Slots` |

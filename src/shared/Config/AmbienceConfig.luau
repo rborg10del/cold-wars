@@ -28,6 +28,9 @@ export type MapAmbience = {
 	VeinColor: Color3,
 	VeinCount: number, -- vessels laid on the map (each is several segments)
 	VeinRayTop: number?, -- Y the downward vein rays start from (below any roof); default: above the map
+	Vista: string?, -- giant out-of-bounds scenery: "Hairs" | "Gyri" (MapKit.vista)
+	VistaColor: Color3?,
+	VistaAccent: Color3?,
 }
 
 local AmbienceConfig = {}
@@ -76,6 +79,9 @@ AmbienceConfig.Maps = {
 		PulseTintAmount = 0.25,
 		VeinColor = Color3.fromRGB(200, 45, 60),
 		VeinCount = 70,
+		Vista = "Hairs",
+		VistaColor = Color3.fromRGB(70, 46, 34), -- hair shafts
+		VistaAccent = Color3.fromRGB(214, 140, 126), -- skin mounds
 	},
 	NoseStage = {
 		-- Humid mucosa: dense pale-green spores and droplets, faster pulse.
@@ -107,6 +113,9 @@ AmbienceConfig.Maps = {
 		PulseTintAmount = 0.35,
 		VeinColor = Color3.fromRGB(150, 60, 220),
 		VeinCount = 60,
+		Vista = "Gyri",
+		VistaColor = Color3.fromRGB(190, 140, 165), -- grey-pink cortex folds
+		VistaAccent = Color3.fromRGB(110, 70, 105), -- deep sulci
 	},
 } :: { [string]: MapAmbience }
 
@@ -117,6 +126,13 @@ AmbienceConfig.MoteLifetime = NumberRange.new(5, 9)
 -- Survival: heart rate rises as HostVitality falls (linear from Bpm at full to this at 0).
 AmbienceConfig.CriticalBpm = 150
 AmbienceConfig.CriticalTint = Color3.fromRGB(255, 120, 120)
+
+-- Vista ring: distance beyond the playable bounds and piece count.
+AmbienceConfig.Vista = {
+	RingPadding = 180, -- studs beyond the playable half-extent
+	RingSpread = 260, -- random extra distance
+	Count = 16,
+}
 
 -- Veins: segment length range, segments per vessel, thickness, max slope (normal.Y).
 AmbienceConfig.Vein = {
