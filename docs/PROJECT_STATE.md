@@ -13,8 +13,7 @@ Last updated: 2026-12-17 (foundation thread, artery lobby, dive/climb, stage cin
 | Placeholder faction bodies (WBC blob / spiked virus) | Done | `src/server/Characters/CharacterVisuals.luau` |
 | Map loading + spawn selection | Done | `src/server/Services/MapService.luau`, `src/server/Maps/*` |
 | Lobby world "The Artery": the training course inside a blood vessel (arched endothelium walls, elastin bands pulsing on the heartbeat, valve end caps, route-labelled branch openings, streaming blood cells, heart beacon); default `GameConfig.LobbyMap` | Done | `src/server/Maps/VesselHub.luau` (+ `ProvingGrounds.buildCourse`) |
-| Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover, two-sided tutorial signs at each station) | Done | `src/server/Maps/VesselHub.luau` | ServerScriptService.Server.Maps.VesselHub | MS (map) | Lobby: artery shell + ProvingGrounds course | MapKit, ProvingGrounds |
-| `src/server/Maps/ProvingGrounds.luau` |
+| Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover, climb tower, dive lane, two-sided tutorial signs at each station) | Done | `src/server/Maps/ProvingGrounds.luau` |
 | Tactical dive (sprint + Z: launch forward, belly-land into prone) and contextual climbing (walk into a `Climbable` vine: up/down/sideways, SPACE jumps off, C lets go, mantles over the top); vines on Brain glial decks, Nose shelf fronts, Skin bridge crates and a Proving Grounds climb tower | Done (client) | `src/client/Controllers/MovementController.luau`, `MovementConfig` Dive*/Climb*, `MapKit.climbVine` |
 | Server movement validation (stance, hip height, hitbox pose, lean/pitch replication, speed check) | Done | `src/server/Services/MovementService.luau` |
 | Procedural animation: stance layer (stance/lean/pitch/weapon arms, server snap + client blend) + gait layer (walk/run/sprint stride, crouch-walk, prone crawl, airborne tuck, landing squat, idle breathing) for players, bots and decoys; stock Animate script removed so the default Roblox walk never shows | Done (client) | `src/shared/Movement/CharacterPose.luau`, `src/client/Controllers/CharacterPoseController.luau` |
@@ -105,6 +104,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/server/Characters/CharacterVisuals.luau` | ServerScriptService.Server.Characters.CharacterVisuals | MS (helper) | Builds placeholder faction bodies from parts | TeamConfig |
 | `src/server/Maps/MapKit.luau` | ServerScriptService.Server.Maps.MapKit | MS (helper) | Part/wedge/tube/plank/ramp/spawn helpers, surface veins and vistas for code-built maps | — |
 | `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
+| `src/server/Maps/VesselHub.luau` | ServerScriptService.Server.Maps.VesselHub | MS (map) | Lobby: artery shell + ProvingGrounds course | MapKit, ProvingGrounds |
 | `src/server/Maps/ProvingGrounds.luau` | ServerScriptService.Server.Maps.ProvingGrounds | MS (map) | Movement test course (`buildCourse` reused by VesselHub) | MapKit |
 
 ## Remotes (ReplicatedStorage.Remotes, created at runtime)
