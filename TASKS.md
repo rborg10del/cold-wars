@@ -96,3 +96,4 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Daily challenges with XP rewards (ProfileService:Progress keys; Survival waves count)
 - [x] [F] Lobby map vote for single-map modes
 - [x] [F] Foundation sound hooks wired (ids empty; paste into SoundConfig)
+- [x] [F] Tutorial signs in the Proving Grounds

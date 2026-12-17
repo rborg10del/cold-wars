@@ -38,6 +38,37 @@ local function label(part: BasePart, text: string)
 	gui.Parent = part
 end
 
+-- Two-sided floating tutorial sign (no collision, bullets pass through).
+local function sign(parent: Instance, position: Vector3, width: number, text: string)
+	local panel = MapKit.block(parent, "Sign", Vector3.new(width, 3.2, 0.3), CFrame.new(position), Color3.fromRGB(14, 18, 26), Enum.Material.SmoothPlastic)
+	panel.CanCollide = false
+	panel.CanQuery = false
+	panel.CastShadow = false
+	panel.Transparency = 0.15
+	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 30
+		gui.LightInfluence = 0
+		local textLabel = Instance.new("TextLabel")
+		textLabel.Size = UDim2.fromScale(1, 1)
+		textLabel.BackgroundTransparency = 1
+		textLabel.TextScaled = true
+		textLabel.Font = Enum.Font.GothamBold
+		textLabel.TextColor3 = Color3.fromRGB(235, 242, 250)
+		textLabel.Text = text
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0.04, 0)
+		padding.PaddingRight = UDim.new(0.04, 0)
+		padding.PaddingTop = UDim.new(0.12, 0)
+		padding.PaddingBottom = UDim.new(0.12, 0)
+		padding.Parent = textLabel
+		textLabel.Parent = gui
+		gui.Parent = panel
+	end
+end
+
 function ProvingGrounds.build(parent: Instance)
 	local spawns: { [string]: { CFrame } } = { Immune = {}, Pathogen = {} }
 
@@ -101,6 +132,16 @@ function ProvingGrounds.build(parent: Instance)
 		local height = if i % 2 == 0 then 4.5 else 10
 		MapKit.block(parent, "Cover", Vector3.new(8, height, 2), CFrame.new(i * 22, height / 2, -40 + (i % 3) * 18), TRIM)
 	end
+
+	-- Tutorial signs at each station.
+	sign(parent, Vector3.new(0, 9, 150), 34, "PROVING GROUNDS · M team & map vote · P settings · Tab scores")
+	sign(parent, Vector3.new(0, 9, -150), 34, "PROVING GROUNDS · M team & map vote · P settings · Tab scores")
+	sign(parent, Vector3.new(-114, 12.5, 100), 26, "SPACE at a ledge to MANTLE (walls 2–7)")
+	sign(parent, Vector3.new(-126, 9, 60), 26, "SPRINT (Shift) + SPACE to VAULT rails")
+	sign(parent, Vector3.new(100, 20.5, 110), 22, "SPRINT + C to SLIDE · downhill speeds you up")
+	sign(parent, Vector3.new(60, 8.5, 0), 14, "Z · PRONE")
+	sign(parent, Vector3.new(95, 10, 0), 14, "C · CROUCH")
+	sign(parent, Vector3.new(0, 12, -10), 24, "Q / E to LEAN around cover")
 
 	MapKit.resupply(parent, Vector3.new(40, 0, 160), "Immune")
 	MapKit.resupply(parent, Vector3.new(40, 0, -160), "Pathogen")

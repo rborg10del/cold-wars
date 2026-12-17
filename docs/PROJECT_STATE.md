@@ -12,7 +12,7 @@ Last updated: 2026-12-17 (foundation thread, sound hooks)
 | Character spawning, respawn, spawn protection | Done | `src/server/Services/CharacterService.luau` |
 | Placeholder faction bodies (WBC blob / spiked virus) | Done | `src/server/Characters/CharacterVisuals.luau` |
 | Map loading + spawn selection | Done | `src/server/Services/MapService.luau`, `src/server/Maps/*` |
-| Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover) | Done | `src/server/Maps/ProvingGrounds.luau` |
+| Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover, two-sided tutorial signs at each station) | Done | `src/server/Maps/ProvingGrounds.luau` |
 | Server movement validation (stance, hip height, hitbox pose, lean/pitch replication, speed check) | Done | `src/server/Services/MovementService.luau` |
 | Procedural animation: stance layer (stance/lean/pitch/weapon arms, server snap + client blend) + gait layer (walk/run/sprint stride, crouch-walk, prone crawl, airborne tuck, landing squat, idle breathing) for players, bots and decoys; stock Animate script removed so the default Roblox walk never shows | Done (client) | `src/shared/Movement/CharacterPose.luau`, `src/client/Controllers/CharacterPoseController.luau` |
 | Hybrid camera: scriptable first-person (bob, strafe tilt, landing spring, lean offset/roll, slide roll, sprint/slide FOV), death cam, debug third-person (V), recoil/FOV/sensitivity API | Done | `src/client/Controllers/CameraController.luau` |
