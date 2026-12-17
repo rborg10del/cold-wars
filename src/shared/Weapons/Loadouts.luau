@@ -47,6 +47,12 @@ Loadouts.Classes = {
 			Grenade = "VitaminCGrenade",
 			Ability = "AntibodyShield",
 		},
+		Dendritic = {
+			Primary = "ComplementDMR",
+			Secondary = "InterferonPistol",
+			Grenade = "VitaminCGrenade",
+			Ability = "ImmuneBoost",
+		},
 		TCell = {
 			Primary = "LeukocyteLance",
 			Secondary = "InterferonPistol",
@@ -123,6 +129,7 @@ Loadouts.ClassBlurbs = {
 	Macrophage = "Engulfer: close-quarters shotgun tank.",
 	Lymphocyte = "Suppression gunner with a shield.",
 	TCell = "Killer T-cell marksman: tags targets for the team.",
+	Dendritic = "Scout marksman: semi-auto DMR, extra damage to bacteria.",
 	BCell = "Antibody factory: launcher support and healing.",
 	Heavy = "Immune Response Cannon siege unit.",
 	Influenza = "Fast-spreading rifle infector.",

@@ -146,7 +146,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 ### Systems
 | System | Status | Files |
 |---|---|---|
-| Weapon data + registry (19 weapons, both factions) | Done | `src/shared/Weapons/Definitions/**`, `WeaponRegistry`, `WeaponTypes` |
+| Weapon data + registry (20 weapons, both factions) | Done | `src/shared/Weapons/Definitions/**`, `WeaponRegistry`, `WeaponTypes` |
 | Shared ballistics (seeded spread, projectile step, hit zones) | Done | `src/shared/Weapons/Ballistics.luau` |
 | Placeholder weapon models from parts | Done | `src/shared/Weapons/ModelBuilder.luau` |
 | Server weapon authority (ammo, reload, equip, fire rate, spread floor) | Done | `src/server/Combat/WeaponService.luau` |

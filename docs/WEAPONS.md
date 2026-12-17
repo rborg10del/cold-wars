@@ -71,6 +71,7 @@ TTK = time to kill a 100 HP target with body shots at close range (first shot at
 | Cytokine SMG | Primary | 20 | 900 | 35 | 5 | 0.27 s | 4 | Full move speed, falls off past 22 studs |
 | Antibody Shotgun | Primary | 15×8 | 75 | 6 | 1 (point blank) | — | — | Pump; shell-by-shell interruptible reload |
 | Leukocyte Lance (WBC Sniper) | Primary | 90 | 46 | 5 | 2 | 1.30 s | 1 | Hits **tag** the target for the whole team (5 s) |
+| Complement DMR | Primary | 42 | 240 | 12 | 3 | 0.50 s | 2 | Semi-auto marksman, no one-shots; **×1.25 vs Bacteria** (Dendritic class) |
 | Antibody Machine Gun | Primary | 22 | 720 | 100 | 5 | 0.33 s | 4 | Suppression; 5 s reload, 0.8× move |
 | Antibiotic Launcher | Primary | 20 direct + 85→20 splash (r12) | 60 | 1 | — | — | — | Leaves 4 s haze; **×1.4 vs Bacteria** |
 | Immune Response Cannon | Primary | 40 direct + 85→30 splash (r8) | 50 | 4 | — | — | — | 0.9 s charge; fast orb |

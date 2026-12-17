@@ -27,6 +27,7 @@ local VfxProfiles: { [string]: Profile } = {
 	CytokineSMG = { muzzle = "Spark", tracer = "Line", impact = "Spark", tracerEvery = 2 },
 	AntibodyShotgun = { muzzle = "Burst", tracer = "Line", impact = "Antibody" },
 	LeukocyteLance = { muzzle = "Plasma", tracer = "Beam", impact = "Splash" },
+	ComplementDMR = { muzzle = "Burst", tracer = "Line", impact = "Antibody" },
 	AntibodyMG = { muzzle = "Spark", tracer = "Line", impact = "Antibody", tracerEvery = 2 },
 	AntibioticLauncher = { muzzle = "Burst", tracer = "None", impact = "Splash", explosion = "Antibiotic" },
 	ImmuneResponseCannon = { muzzle = "Plasma", tracer = "None", impact = "Spark", explosion = "Plasma" },

@@ -11,7 +11,16 @@ local RunService = game:GetService("RunService")
 local Unlocks = {
 	-- Classes not listed are available from level 1.
 	ClassLevels = {
-		Immune = { Rifleman = 1, Neutrophil = 2, Macrophage = 3, TCell = 5, Lymphocyte = 7, BCell = 9, Heavy = 12 },
+		Immune = {
+			Rifleman = 1,
+			Neutrophil = 2,
+			Macrophage = 3,
+			Dendritic = 4,
+			TCell = 5,
+			Lymphocyte = 7,
+			BCell = 9,
+			Heavy = 12,
+		},
 		Pathogen = {
 			Influenza = 1,
 			Swarm = 2,

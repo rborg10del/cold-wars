@@ -1,0 +1,37 @@
+-- Immune primary: semi-auto marksman rifle. The complement cascade punches holes in
+-- membranes, so rounds hit bacteria harder. Two-shot to the head, three to the body.
+return {
+	id = "ComplementDMR",
+	displayName = "Complement DMR",
+	faction = "Immune",
+	slot = "Primary",
+	category = "Sniper",
+	kind = "Hitscan",
+	role = "Mid-to-long range follow-up shots; bridges the rifle and the Lance.",
+	description = "Semi-auto rifle firing complement-protein rounds that tear bacterial membranes.",
+	counterplay = "No one-shot kills; strong recoil between shots; weak up close and while moving.",
+	fire = { mode = "Semi", rpm = 240 },
+	ammo = { magazine = 12, reserve = 60, reloadTime = 2.3, emptyReloadTime = 2.8 },
+	damage = {
+		base = 42,
+		head = 1.8,
+		limb = 0.9,
+		falloffStart = 140,
+		falloffEnd = 320,
+		minMultiplier = 0.75,
+		maxRange = 900,
+	},
+	bonusVsTag = { tag = "Bacteria", multiplier = 1.25 },
+	spread = { hip = 5, ads = 0.15, perShot = 0.6, max = 6, recovery = 14, moving = 3 },
+	recoil = { vertical = 3.2, horizontal = 0.7, adsMultiplier = 0.65, recovery = 7, kick = 0.3 },
+	handling = { moveSpeed = 0.9, adsMoveSpeed = 0.5, adsTime = 0.28, equipTime = 0.55 },
+	ads = { fov = 42, scoped = false, sway = 0.2 },
+	visual = {
+		body = Color3.fromRGB(240, 238, 230),
+		accent = Color3.fromRGB(230, 150, 40),
+		glow = Color3.fromRGB(255, 205, 110),
+		tracerWidth = 0.12,
+		style = "Sniper",
+	},
+	audio = { fire = "RifleFire", reload = "Reload" },
+}
