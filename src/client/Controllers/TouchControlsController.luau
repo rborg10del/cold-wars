@@ -93,20 +93,27 @@ local function build(name: string, spec: ButtonSpec): TextButton
 	padding.PaddingBottom = UDim.new(0.25, 0)
 	padding.Parent = button
 
-	-- InputBegan/InputEnded (not Activated) so holds and multi-touch work.
+	-- InputBegan + the global InputEnded (not Activated) so holds and multi-touch
+	-- work, and a hold is released even if the finger slides off the button.
+	local holding: InputObject? = nil
 	button.InputBegan:Connect(function(input: InputObject)
-		if isTouchInput(input.UserInputType) then
+		if isTouchInput(input.UserInputType) and not holding then
+			holding = input
 			button.BackgroundTransparency = 0.1
 			spec.Callback(true)
 		end
 	end)
-	button.InputEnded:Connect(function(input: InputObject)
-		if isTouchInput(input.UserInputType) then
+	local ended = UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input == holding then
+			holding = nil
 			button.BackgroundTransparency = 0.35
 			if spec.Hold then
 				spec.Callback(false)
 			end
 		end
+	end)
+	button.Destroying:Connect(function()
+		ended:Disconnect()
 	end)
 
 	button.Parent = gui
