@@ -124,13 +124,13 @@ local function spawnCFrame(team: string): CFrame
 	return CFrame.new(0, 10, 0)
 end
 
-local function applyVisuals(model: Model, team: string)
+local function applyVisuals(model: Model, team: string, className: string?)
 	local server = ServerScriptService:FindFirstChild("Server")
 	local folder = server and server:FindFirstChild("Characters")
 	local module = folder and folder:FindFirstChild("CharacterVisuals")
 	if module and module:IsA("ModuleScript") then
 		pcall(function()
-			(require(module) :: any).apply(model, team)
+			(require(module) :: any).apply(model, team, nil, className)
 		end)
 	end
 end
@@ -511,7 +511,7 @@ function BotService:Spawn(team: string, cframe: CFrame?, className: string?, res
 		end
 	end
 	humanoid.BreakJointsOnDeath = false
-	applyVisuals(model, team)
+	applyVisuals(model, team, label)
 	local where = (cframe or spawnCFrame(team)) + Vector3.new(math.random(-6, 6), 3, math.random(-6, 6))
 	model:PivotTo(where)
 	attachWeapon(model, def)

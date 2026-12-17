@@ -282,7 +282,15 @@ Effects.Decoy = function(player, character, def)
 	local module = visuals and visuals:FindFirstChild("CharacterVisuals")
 	if module and module:IsA("ModuleScript") then
 		pcall(function()
-			(require(module) :: any).apply(model, team)
+			local strain = player:GetAttribute(`Strain{team}`)
+			local class = player:GetAttribute("Class")
+			local visualsModule = require(module) :: any
+			visualsModule.apply(
+				model,
+				team,
+				if type(strain) == "string" then strain else nil,
+				if type(class) == "string" then class else nil
+			)
 		end)
 	end
 	-- carry a copy of the player's weapon model

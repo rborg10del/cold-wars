@@ -45,6 +45,12 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Viewmodel wall retract (no gun poking through walls)
 - [x] [W] Studio readout of server-rejected shots
 - [x] [W] Ammo drops on death
+- [x] [W] Detailed per-class faction bodies (16 silhouettes, animated flagella)
+- [ ] [W] Infection game mode
+- [ ] [W] Ultimate / killstreak system per faction
+- [ ] [W] Spectate-the-killer death cam
+- [ ] [W] Achievements, daily challenges, stats UI
+- [ ] [W] Hit reactions (flinch, stagger on big hits)
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
 
 ## Phase 4 — First battlefield and objectives

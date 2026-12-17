@@ -43,12 +43,25 @@ local function makeRandom(seed)
 end
 
 local RunServiceShim = { IsStudio = function() return false end, IsServer = function() return true end }
+local wiggleTags = 0
+local CollectionServiceShim = {
+	AddTag = function(_, _inst, tag)
+		if tag == "CW_Wiggle" then
+			wiggleTags += 1
+		end
+	end,
+	HasTag = function() return false end,
+	GetTagged = function() return {} end,
+}
 local gameShim = setmetatable({}, {
 	__index = function(_, k)
 		if k == "GetService" then
 			return function(_, name)
 				if name == "RunService" then
 					return RunServiceShim
+				end
+				if name == "CollectionService" then
+					return CollectionServiceShim
 				end
 				return game:GetService(name)
 			end
@@ -223,6 +236,44 @@ for _, def in all do
 		check(far >= def.damage.base * def.damage.minMultiplier - 1e-6, def.id .. ": falloff below minimum")
 	end
 end
+
+-- faction bodies: every class of both factions builds, part counts stay reasonable
+local Characters = game:GetService("ServerScriptService").Server.Characters
+local BodyKit = load(Characters.BodyKit)
+local bodyBuilders = { Immune = load(Characters.ImmuneBodies), Pathogen = load(Characters.PathogenBodies) }
+local palette = {
+	Primary = roblox.Color3.fromRGB(230, 240, 250),
+	Secondary = roblox.Color3.fromRGB(120, 80, 210),
+	Accent = roblox.Color3.fromRGB(70, 180, 255),
+}
+for faction, classes in Loadouts.Classes do
+	for className in classes do
+		local model = Instance.new("Model")
+		local torso = Instance.new("Part")
+		torso.Name = "UpperTorso"
+		torso.Parent = model
+		local body = Instance.new("Model")
+		body.Parent = model
+		local kit = BodyKit.new(body, torso, roblox.CFrame.new(0, 0.9, 0))
+		local ok, err = pcall(bodyBuilders[faction].build, kit, palette, className)
+		check(ok, faction .. "." .. className .. " body error: " .. tostring(err))
+		check(bodyBuilders[faction].Classes[className] ~= nil, faction .. "." .. className .. " has no dedicated body")
+		local parts, query = 0, 0
+		for _, d in body:GetDescendants() do
+			if d:IsA("BasePart") then
+				parts += 1
+				if d.CanQuery or d.CanCollide then
+					query += 1
+				end
+			end
+		end
+		check(query == 0, faction .. "." .. className .. ": body parts must not be queryable/collidable")
+		check(parts <= 90, faction .. "." .. className .. ": " .. parts .. " parts (budget 90)")
+		print(string.format("body %-9s %-11s parts=%d", faction, className, parts))
+		model:Destroy()
+	end
+end
+print("wiggle motors:", wiggleTags)
 
 print(failures == 0 and "weapons smoke test: OK" or ("weapons smoke test: " .. failures .. " failure(s)"))
 if failures > 0 then

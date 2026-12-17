@@ -188,6 +188,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Ammo resupply stations (tag/attribute "AmmoResupply") + ammo drops on every soldier death | Done | `ResupplyService.luau` |
 | Combat bots (pathfinding, LOS targeting, every class's real primary incl. launchers/cannons with ballistic aim, grenade throws; 3 enemy bots in Studio) | Done | `BotService.luau` |
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
+| Per-class faction bodies (16 silhouettes: 8 immune cells, 8 pathogens) with animated flagella/pseudopods | Done | `src/server/Characters/{CharacterVisuals,BodyKit,ImmuneBodies,PathogenBodies}.luau`, `src/client/Characters/BodyMotionController.luau` |
 
 ### Script inventory (weapons)
 | Path (repo) | Type | Purpose | Depends on |
@@ -224,6 +225,11 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Combat/BotService.luau` | MS (Service) | NPC soldiers: Spawn(team, cf?, class?, respawn?, tier?)/DespawnAll/SetGoal/SetDefaultTier/Count, BotKilled signal; tiers Recruit/Regular/Veteran/Elite | DamageService, StatusService, ProjectileService, MapService (optional), CharacterVisuals (optional) |
 | `src/server/Combat/ArmoryService.luau` | MS (Service) | Weapon finish selection (RequestWeaponSkin), per-weapon stats (kills/headshots from `DamageService.KillCredited`, shots/hits from WeaponService `RecordShot`), mastery unlock toasts | ProfileService, WeaponService, WeaponSkins |
 | `src/shared/Weapons/WeaponSkins.luau` | MS (data) | Weapon finishes + unlock rules (level / kills with weapon), `visual(def, skinId)` | Unlocks |
+| `src/server/Characters/CharacterVisuals.luau` | MS (helper) | apply(character, team, strain?, class?): strips avatar, hides torso/head, builds the class body (idempotent) | BodyKit, ImmuneBodies, PathogenBodies, TeamConfig, CosmeticsConfig |
+| `src/server/Characters/BodyKit.luau` | MS (helper) | Visual-only part helpers (ball/box/cyl/rod/wedge) + `wiggleChain` (Motor6Ds tagged CW_Wiggle) | — |
+| `src/server/Characters/ImmuneBodies.luau` | MS (helper) | 8 Immune class bodies | BodyKit |
+| `src/server/Characters/PathogenBodies.luau` | MS (helper) | 8 Pathogen class bodies | BodyKit |
+| `src/client/Characters/BodyMotionController.luau` | MS (Controller) | Animates CW_Wiggle motors (.Transform sine wave) within 160 studs | — |
 
 ### Remotes (weapons)
 | Name | Kind | Direction | Payload | Validated by |
@@ -266,9 +272,10 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 `CombatFx` (server cosmetic parts, excluded from raycasts), `ClientFx` (client-local effects).
 
 ### Tests (weapons)
-`lune run tools/smoke/weapons.luau build/place.rbxl` (after `rojo build -o build/place.rbxl`): loads every weapon definition, checks loadouts/abilities/unlock levels/VFX profiles, builds all 20 weapons with every finish, and checks seeded spread + damage falloff. Passing on main.
+`lune run tools/smoke/weapons.luau build/place.rbxl` (after `rojo build -o build/place.rbxl`): loads every weapon definition, checks loadouts/abilities/unlock levels/VFX profiles, builds all 20 weapons with every finish, checks seeded spread + damage falloff, and builds all 16 class bodies (non-queryable parts, ≤ 90 parts each). Passing on main.
 
 ### Cross-area edits (weapons thread)
+- **Ownership change (agreed with foundation, 2026-12-17):** `src/server/Characters/*` (CharacterVisuals, BodyKit, ImmuneBodies, PathogenBodies) and `src/client/Characters/*` now belong to the weapons thread. CharacterService still calls `CharacterVisuals.apply` at spawn; WeaponService re-applies after a mid-life class change.
 - `src/server/Services/ProfileService.luau`: added profile fields `WeaponSkins` and `WeaponStats` (defaults `{}`), owned by ArmoryService. Nothing else in ProfileService changed.
 - `src/shared/Net/Remotes.luau`: weapons remotes, including `RequestWeaponSkin` (RemoteFunction).
 

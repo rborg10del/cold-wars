@@ -42,6 +42,7 @@ local Unlocks = require(Shared.Weapons.Unlocks)
 local ModelBuilder = require(Shared.Weapons.ModelBuilder)
 
 local CombatUtil = require(script.Parent.CombatUtil)
+local CharacterVisuals = require(script.Parent.Parent.Characters.CharacterVisuals)
 local HitValidation = require(script.Parent.HitValidation)
 
 type WeaponDef = WeaponTypes.WeaponDef
@@ -798,6 +799,12 @@ local function onRequestLoadout(player: Player, className: any): (boolean, strin
 	local character = player.Character
 	if character and character:GetAttribute("SpawnProtected") and CombatUtil.isAlive(character) then
 		setupPlayer(player, character)
+		-- the class body changes with the class (CharacterVisuals is idempotent)
+		local team = player:GetAttribute("Team")
+		local strain = player:GetAttribute(`Strain{team}`)
+		if type(team) == "string" then
+			CharacterVisuals.apply(character, team, if type(strain) == "string" then strain else nil, className)
+		end
 		return true, "Equipped"
 	end
 	return true, "Applies on next spawn"
