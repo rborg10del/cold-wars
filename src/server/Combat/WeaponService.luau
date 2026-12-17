@@ -253,6 +253,8 @@ end
 
 local function setupPlayer(player: Player, character: Model)
 	local fac = faction(player)
+	local className = player:GetAttribute("Class")
+	character:SetAttribute("PathogenType", if type(className) == "string" then Loadouts.ClassTags[className] else nil)
 	local loadout = chosenLoadouts[player]
 	if not loadout or not validLoadout(fac, loadout) then
 		loadout = Loadouts.Default[fac]
@@ -698,6 +700,30 @@ local function onThrow(player: Player, origin: any, aim: any)
 	sync(player)
 end
 
+-- Class selection: applies on next spawn, or immediately while still spawn-protected.
+local allowLoadout = CombatUtil.rateLimiter(1, 3)
+local function onRequestLoadout(player: Player, className: any): (boolean, string)
+	if not allowLoadout(player) then
+		return false, "Too fast"
+	end
+	local fac = faction(player)
+	local classes = Loadouts.Classes[fac]
+	if type(className) ~= "string" or not classes or not classes[className] then
+		return false, "Unknown class"
+	end
+	local ok, err = WeaponService:SetLoadout(player, classes[className])
+	if not ok then
+		return false, err or "Invalid loadout"
+	end
+	player:SetAttribute("Class", className)
+	local character = player.Character
+	if character and character:GetAttribute("SpawnProtected") and CombatUtil.isAlive(character) then
+		setupPlayer(player, character)
+		return true, "Equipped"
+	end
+	return true, "Applies on next spawn"
+end
+
 -- ===== lifecycle =====
 
 function WeaponService:Init()
@@ -707,6 +733,7 @@ function WeaponService:Init()
 	Remotes.event(Remotes.Names.WeaponAction).OnServerEvent:Connect(onAction)
 	Remotes.event(Remotes.Names.WeaponFire).OnServerEvent:Connect(onFire)
 	Remotes.event(Remotes.Names.WeaponThrow).OnServerEvent:Connect(onThrow)
+	Remotes.func(Remotes.Names.RequestLoadout).OnServerInvoke = onRequestLoadout
 end
 
 function WeaponService:Start()
@@ -724,6 +751,7 @@ function WeaponService:Start()
 		end
 		player:GetAttributeChangedSignal("Team"):Connect(function()
 			chosenLoadouts[player] = nil -- faction changed: old loadout is invalid
+			player:SetAttribute("Class", nil)
 		end)
 	end
 	Players.PlayerAdded:Connect(onPlayer)

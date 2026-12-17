@@ -128,6 +128,7 @@ Toxic, Swarm, Spreader, Armored, Mutant) live in `Shared/Weapons/Loadouts.luau`;
 | Grenade | G | R1 |
 | Ability | F | L1 |
 | Inspect | H | — |
+| Class menu | B | D-pad up |
 
 ## 6. Testing in Studio
 1. `rojo serve`, connect the Rojo plugin, press **Play** (Studio's Play, not Play Here).

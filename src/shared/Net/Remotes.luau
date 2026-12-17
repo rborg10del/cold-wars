@@ -41,6 +41,7 @@ Remotes.Names = {
 	ShotFx = "ShotFx", -- unreliable S->all: (shooter: Player, weaponId, origin, endpoints)
 	ProjectileFx = "ProjectileFx", -- S->all: (action: "spawn"|"end"|"explode"|"zone"|"barrier", data)
 	AbilityUse = "AbilityUse", -- C->S: (abilityId)
+	RequestLoadout = "RequestLoadout", -- RemoteFunction C->S: (className) -> (ok, message)
 }
 
 local function getFolder(): Folder

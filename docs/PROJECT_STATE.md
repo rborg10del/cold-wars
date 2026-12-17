@@ -154,7 +154,9 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Client weapons (input, prediction, ADS, recoil, sprint-to-fire, speed multipliers) | Done | `src/client/Weapons/WeaponController.luau` |
 | First-person viewmodel from parts (sway, bob, kick, reload/equip/inspect curves) | Done | `src/client/Weapons/Viewmodel.luau` |
 | Combat VFX (tracers, flashes, impacts, explosions, zones, projectile copies, reveal outlines) | Done | `CombatFx.luau`, `CombatFxController.luau` |
-| Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses) | Done | `src/client/Weapons/CombatHudController.luau` |
+| Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses) | Done | `src/client/Weapons/LoadoutMenuController.luau` | MS (Controller) | Class selection ScreenGui "LoadoutMenu" (B / D-pad up) | Loadouts, CameraController |
+| `src/client/Weapons/CombatHudController.luau` |
+| Class/loadout menu (key B) | Done | `src/client/Weapons/LoadoutMenuController.luau`, `WeaponService` RequestLoadout |
 | Training dummies (Studio only) | Done | `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/status/barrier/trap/decoy effects | WeaponService, StatusService, DamageService, ZoneService, CharacterVisuals (optional) |
 | `src/server/Combat/TrainingDummyService.luau` |
 | Abilities (Healing Capsule, Antibody Shield, Immune Boost / Mutation, Infectious Trap, Replication Decoy) | Done | `src/server/Combat/AbilityService.luau`, `Shared/Weapons/Abilities.luau` |
@@ -198,6 +200,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | KillFeed | RemoteEvent | S→all | entry | — |
 | ShotFx | UnreliableRemoteEvent | S→others | shooter, weaponId, origin, endpoints | — |
 | ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
+| RequestLoadout | RemoteFunction | C→S | className → (ok, message) | WeaponService (1/s, faction class list, SetLoadout validation) |
 | AbilityUse | RemoteEvent | C→S | abilityId | AbilityService (rate limit, loadout match, faction, cooldown) |
 
 ### Attributes (weapons)
@@ -212,7 +215,8 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Character | RevealedTo | StatusService | Team that sees this character outlined |
 | Character | LastAttacker | DamageService | UserId for DoT kill credit |
 | NPC model | IsDecoy | AbilityService | Replication Decoy; its death never counts as a kill or fires Killed |
-| Character | PathogenType | (class system, later) | "Bacteria" etc. for Antibiotic bonus |
+| Player | Class | WeaponService | Selected class name (cleared on team change) |
+| Character | PathogenType | WeaponService | From Loadouts.ClassTags (Bacterium/Toxic/Armored = "Bacteria"); Antibiotic bonus |
 | Any part | Hitzone | (optional, rigs) | Override "Head"/"Body"/"Limb" |
 | Any part | ObjectiveCore | ObjectiveService | Weapon hits/explosions call ObjectiveService:DamageCore |
 | CombatObjects child | Health / Team | AbilityService | Destructible barrier/trap; bullets + explosions damage it |

@@ -44,6 +44,32 @@ Loadouts.Classes = {
 	},
 } :: { [string]: { [string]: Loadout } }
 
+-- Class -> character attribute PathogenType (read by bonusVsTag, e.g. Antibiotic Launcher vs Bacteria).
+Loadouts.ClassTags = {
+	Bacterium = "Bacteria",
+	Toxic = "Bacteria",
+	Armored = "Bacteria",
+} :: { [string]: string }
+
+-- Short role blurbs for the class menu.
+Loadouts.ClassBlurbs = {
+	Rifleman = "Balanced rifle soldier.",
+	Neutrophil = "First responder: fast SMG flanker.",
+	Macrophage = "Engulfer: close-quarters shotgun tank.",
+	Lymphocyte = "Suppression gunner with a shield.",
+	TCell = "Killer T-cell marksman: tags targets for the team.",
+	BCell = "Antibody factory: launcher support and healing.",
+	Heavy = "Immune Response Cannon siege unit.",
+	Influenza = "Fast-spreading rifle infector.",
+	Corona = "Crowned sharpshooter with decoys.",
+	Bacterium = "Rod-shaped brawler with a drum shotgun.",
+	Toxic = "Acid and toxin area denial.",
+	Swarm = "Flagellum-powered SMG rusher.",
+	Spreader = "Replicating launcher for grouped targets.",
+	Armored = "Spore gunner that hardens under fire.",
+	Mutant = "Unstable Mutation Cannon heavy.",
+} :: { [string]: string }
+
 -- Number of grenades carried per life.
 Loadouts.GrenadesPerLife = 2
 
