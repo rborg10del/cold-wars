@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (foundation thread, settings)
+Last updated: 2026-12-17 (foundation thread, title screen)
 
 ## Implemented systems
 | System | Status | Files |
@@ -37,9 +37,11 @@ Last updated: 2026-12-17 (foundation thread, settings)
 | `src/shared/Config/TouchConfig.luau` | ReplicatedStorage.Shared.Config.TouchConfig | MS | Touch button sizes and reserved slots | — |
 | `src/client/Controllers/SettingsController.luau` | StarterPlayerScripts.Client.Controllers.SettingsController | MS (Controller) | Settings panel, applies + saves settings, `Get`/`Changed` | SettingsConfig, CameraController, AmbienceController, Remotes |
 | `src/shared/Config/SettingsConfig.luau` | ReplicatedStorage.Shared.Config.SettingsConfig | MS | Setting definitions, `sanitize`, `display` | — |
+| `src/client/Controllers/TitleController.luau` | StarterPlayerScripts.Client.Controllers.TitleController | MS (Controller) | Join title screen + map orbit camera, `IsActive()` | GameConfig, TeamConfig, CameraController, MovementController, AmbienceController |
 | `src/client/Controllers/EnvironmentController.luau` |
 | Touch controls for phones/tablets: sprint toggle, crouch/slide, prone, hold-to-lean; shown only while the last input is touch; `AddButton` API with reserved slots for weapon buttons | Done | `src/client/Controllers/TouchControlsController.luau`, `src/shared/Config/TouchConfig.luau`, `MovementController:PressAction` |
 | Player settings panel (P / gear): look + ADS sensitivity, FOV, camera bob, particles, heartbeat pulse; saved in the profile | Done | `src/client/Controllers/SettingsController.luau`, `src/shared/Config/SettingsConfig.luau`, ProfileService (SaveSettings) |
+| Title screen once per session (orbiting map camera, heartbeat-pulsing logo, faction blurbs, DEPLOY); skipped in Studio by default | Done | `src/client/Controllers/TitleController.luau`, `GameConfig.TitleScreen` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |

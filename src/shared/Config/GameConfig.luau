@@ -69,6 +69,16 @@ local GameConfig = {
 }
 
 -- Faster timings when testing in Roblox Studio. Set to false to test real match pacing in Studio.
+-- Title screen shown once when a player joins (TitleController).
+GameConfig.TitleScreen = {
+	Enabled = true,
+	InStudio = false, -- skip it while play-testing in Studio
+	OrbitRadius = 150,
+	OrbitHeight = 70,
+	OrbitSpeed = 0.06, -- radians/s
+	FadeTime = 0.6,
+}
+
 GameConfig.StudioQuickTest = true
 if GameConfig.StudioQuickTest and RunService:IsStudio() then
 	GameConfig.LobbyTime = 5

@@ -82,3 +82,6 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Touch buttons for fire/aim/reload/grenade/ability/swap via TouchControlsController:AddButton (slots reserved in TouchConfig)
 - [x] [F] Settings panel (sensitivity, ADS sensitivity, FOV, camera bob, particles, heartbeat pulse) saved in the profile
 - [x] [W] Apply SettingsController:Get("AimSensitivity") as the ADS sensitivity multiplier
+
+## Phase 9 — Foundation polish (foundation thread appends here)
+- [x] [F] Title screen on join (orbit camera, DEPLOY), GameConfig.TitleScreen
