@@ -103,6 +103,57 @@ local function label(props: { [string]: any }): TextLabel
 	return make("TextLabel", base)
 end
 
+-- Player crosshair settings (SettingsConfig: CrosshairColor/Size/Opacity/Dot).
+local CROSSHAIR_COLORS = {
+	Color3.new(1, 1, 1),
+	Color3.fromRGB(80, 255, 110),
+	Color3.fromRGB(70, 230, 255),
+	Color3.fromRGB(255, 225, 40),
+	Color3.fromRGB(255, 80, 230),
+}
+local crossStyle = { color = CROSSHAIR_COLORS[1], size = 1, opacity = 1, dot = true }
+local settingsSystem: any = nil
+
+local function readCrosshairSettings()
+	if settingsSystem == nil then
+		local ok, s = pcall(Loader.get, "SettingsController")
+		settingsSystem = if ok and s then s else false
+	end
+	if not settingsSystem then
+		return
+	end
+	local function get(id: string): any
+		local ok, v = pcall(settingsSystem.Get, settingsSystem, id)
+		return if ok then v else nil
+	end
+	local colorIndex = get("CrosshairColor")
+	crossStyle.color = CROSSHAIR_COLORS[if type(colorIndex) == "number"
+		then math.clamp(math.floor(colorIndex + 0.5), 1, #CROSSHAIR_COLORS)
+		else 1]
+	local size = get("CrosshairSize")
+	crossStyle.size = if type(size) == "number" then size else 1
+	local opacity = get("CrosshairOpacity")
+	crossStyle.opacity = if type(opacity) == "number" then opacity else 1
+	local dot = get("CrosshairDot")
+	crossStyle.dot = dot ~= false
+end
+
+local function applyCrosshairStyle()
+	if not ui.crossLines then
+		return
+	end
+	local length = math.floor(9 * crossStyle.size + 0.5)
+	local thickness = math.max(1, math.floor(2 * math.sqrt(crossStyle.size) + 0.5))
+	for _, line in ui.crossLines do
+		local vertical = line:GetAttribute("DirX") == 0
+		line.Size = if vertical then UDim2.fromOffset(thickness, length) else UDim2.fromOffset(length, thickness)
+		line.BackgroundColor3 = crossStyle.color
+		line.BackgroundTransparency = 1 - crossStyle.opacity
+	end
+	ui.crossDot.BackgroundColor3 = crossStyle.color
+	ui.crossDot.BackgroundTransparency = 1 - crossStyle.opacity
+end
+
 local function buildCrosshair(parent: Instance)
 	local holder = make("Frame", {
 		Name = "Crosshair",
@@ -397,6 +448,7 @@ local function build()
 	table.clear(ui)
 	buildScope(gui)
 	buildCrosshair(gui)
+	applyCrosshairStyle()
 	buildAmmo(gui)
 	buildHealth(gui)
 	buildFeed(gui)
@@ -763,10 +815,10 @@ local function update(dt: number)
 	local hideCross = state.sprinting or state.scoped or state.ads > 0.6
 	for _, line in ui.crossLines do
 		local dx, dy = line:GetAttribute("DirX"), line:GetAttribute("DirY")
-		line.Position = UDim2.fromOffset(dx * (gap + 5), dy * (gap + 5))
+		line.Position = UDim2.fromOffset(dx * (gap + 5 * crossStyle.size), dy * (gap + 5 * crossStyle.size))
 		line.Visible = not hideCross
 	end
-	ui.crossDot.Visible = not state.sprinting and not state.scoped
+	ui.crossDot.Visible = crossStyle.dot and not state.sprinting and not state.scoped
 	if os.clock() > hitmarkerUntil then
 		ui.hitmarker.Visible = false
 	end
@@ -890,6 +942,16 @@ function CombatHudController:Start()
 	end)
 	RunService.RenderStepped:Connect(update)
 	localPlayer.CharacterAdded:Connect(clearRecap)
+	readCrosshairSettings()
+	applyCrosshairStyle()
+	if settingsSystem and settingsSystem.Changed then
+		settingsSystem.Changed:Connect(function(id: string)
+			if string.sub(id, 1, 9) == "Crosshair" then
+				readCrosshairSettings()
+				applyCrosshairStyle()
+			end
+		end)
+	end
 end
 
 return CombatHudController

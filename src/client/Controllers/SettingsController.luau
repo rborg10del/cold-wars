@@ -126,7 +126,7 @@ end
 local function sliderRow(parent: Instance, setting: SettingsConfig.Setting, order: number)
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
-	row.Size = UDim2.new(1, 0, 0, 52)
+	row.Size = UDim2.new(1, -8, 0, 52)
 	row.LayoutOrder = order
 	row.Parent = parent
 	label(row, setting.Label, UDim2.new(0.7, 0, 0, 22), UDim2.fromOffset(0, 0))
@@ -192,7 +192,7 @@ end
 local function toggleRow(parent: Instance, setting: SettingsConfig.Setting, order: number)
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
-	row.Size = UDim2.new(1, 0, 0, 36)
+	row.Size = UDim2.new(1, -8, 0, 36)
 	row.LayoutOrder = order
 	row.Parent = parent
 	label(row, setting.Label, UDim2.new(0.7, 0, 1, 0), UDim2.fromOffset(0, 0))
@@ -256,7 +256,7 @@ local function buildGui()
 	frame.Name = "Panel"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromOffset(420, 430)
+	frame.Size = UDim2.new(0, 420, 0.85, 0) -- list scrolls when settings outgrow it (weapons thread added crosshair/accessibility rows)
 	frame.BackgroundColor3 = BG
 	frame.BackgroundTransparency = 0.08
 	frame.Visible = false
@@ -271,7 +271,7 @@ local function buildGui()
 	padding.PaddingBottom = UDim.new(0, 16)
 	padding.Parent = frame
 	local constraint = Instance.new("UISizeConstraint")
-	constraint.MaxSize = Vector2.new(420, 430)
+	constraint.MaxSize = Vector2.new(420, 640)
 	constraint.Parent = frame
 
 	local title = label(frame, "SETTINGS", UDim2.new(1, -40, 0, 28), UDim2.fromOffset(0, 0))
@@ -291,10 +291,14 @@ local function buildGui()
 		SettingsController:Toggle(false)
 	end)
 
-	local list = Instance.new("Frame")
+	local list = Instance.new("ScrollingFrame")
 	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
 	list.Position = UDim2.fromOffset(0, 40)
 	list.Size = UDim2.new(1, 0, 1, -64)
+	list.CanvasSize = UDim2.new()
+	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	list.ScrollBarThickness = 4
 	list.Parent = frame
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder

@@ -199,7 +199,8 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Combat/AchievementService.luau` | MS (Service) | Bump(player, counter, n) combat counters (mirrored to daily challenges), unlocks achievements, GetCareer | ProfileService, DamageService, MatchService |
 | `src/client/Weapons/EnemyOutlineController.luau` | MS (Controller) | Accessibility enemy outline (setting EnemyOutline), 4 Hz | SettingsController, CombatFx |
 | `src/client/Weapons/GrenadeWarning.luau` | MS (helper) | Grenade danger markers, updated each frame by CombatFxController | — |
-| `src/client/Weapons/DamageNumbers.luau` | MS (helper) | High-contrast enemy outline (setting, off by default): yellow outline on the nearest 16 enemies within 250 studs, never through walls, skips bodies with a reveal/buff highlight | Done | `EnemyOutlineController`, `CombatConfig.Feedback.EnemyOutline` |
+| `src/client/Weapons/DamageNumbers.luau` | MS (helper) | Crosshair customization (settings: color White/Green/Cyan/Yellow/Magenta, size 0.5–2×, opacity, center dot) | Done | `CombatHudController` (readCrosshairSettings/applyCrosshairStyle), `SettingsConfig` |
+| High-contrast enemy outline (setting, off by default): yellow outline on the nearest 16 enemies within 250 studs, never through walls, skips bodies with a reveal/buff highlight | Done | `EnemyOutlineController`, `CombatConfig.Feedback.EnemyOutline` |
 | Grenade danger markers: live thrown grenades whose blast can reach you get a pulsing "!" marker (on the grenade, or pinned to the screen edge), ring fills as the fuse runs out | Done | `client/Weapons/GrenadeWarning.luau` (helper), `CombatFxController` |
 | Floating damage numbers at hit points when the DamageNumbers setting is on | SettingsController |
 | `src/shared/Weapons/Melee.luau` | MS (data) | Quick-melee definitions per faction | — |
@@ -310,7 +311,7 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 
 ### Cross-area edits (weapons thread)
 - `Shared/Config/TouchConfig.luau`: added slots `Ultimate` (0.54, 0.72) and `Melee` (0.54, 0.60) for the ULT and MELEE touch buttons.
-- `SettingsConfig`: toggles `DamageNumbers` and `EnemyOutline` (both default off).
+- `SettingsConfig`: toggles `DamageNumbers` and `EnemyOutline` (both default off), crosshair rows `CrosshairColor`/`CrosshairSize`/`CrosshairOpacity`/`CrosshairDot`, and a generic optional `Choices` field (slider shown as named choices in `display`). `SettingsController`: the settings list is now a ScrollingFrame and the panel grows to 85% height (max 640) so all rows fit.
 - `DebugService`/`DebugController` (F4 panel): COMBAT section (refill ammo, full ultimate, reset ability cooldown, spawn 1 enemy close, bot tier Recruit/Regular/Veteran/Elite); the panel is now a ScrollingFrame so the longer list fits small screens.
 - `ProfileService`: profile fields `Counters` and `Achievements` (defaults + type). `ChallengeConfig`: 5 combat dailies (Headshots, DamageDealt, UltimatesUsed, Kills_Sniper, Kills_Shotgun); AchievementService feeds them through `ProfileService:Progress` (damage batched every 2 s).
 - Infection mode wiring: `MatchService.runInfection` + branch in `runMatch`, `GameConfig.Infection` + "Infection" appended to `ModeRotation`, and a generic `Notify "Banner"` handler in `HudController` ({ Title, Subtitle?, Color?, Duration? }).

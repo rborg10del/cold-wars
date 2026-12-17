@@ -19,6 +19,7 @@ export type Setting = {
 	Max: number?,
 	Step: number?,
 	Format: string?, -- string.format pattern for slider values
+	Choices: { string }?, -- slider shown as named choices (value 1..#Choices)
 }
 
 local SettingsConfig = {}
@@ -33,6 +34,10 @@ SettingsConfig.List = {
 	-- weapons thread (client/Weapons/DamageNumbers)
 	{ Id = "DamageNumbers", Label = "Floating damage numbers", Kind = "Toggle", Default = false },
 	{ Id = "EnemyOutline", Label = "High-contrast enemy outline", Kind = "Toggle", Default = false },
+	{ Id = "CrosshairColor", Label = "Crosshair color", Kind = "Slider", Default = 1, Min = 1, Max = 5, Step = 1, Choices = { "White", "Green", "Cyan", "Yellow", "Magenta" } },
+	{ Id = "CrosshairSize", Label = "Crosshair size", Kind = "Slider", Default = 1, Min = 0.5, Max = 2, Step = 0.1, Format = "%.1fx" },
+	{ Id = "CrosshairOpacity", Label = "Crosshair opacity", Kind = "Slider", Default = 1, Min = 0.2, Max = 1, Step = 0.1, Format = "%.1f" },
+	{ Id = "CrosshairDot", Label = "Crosshair center dot", Kind = "Toggle", Default = true },
 } :: { Setting }
 
 local byId: { [string]: Setting } = {}
@@ -67,6 +72,9 @@ end
 function SettingsConfig.display(setting: Setting, value: number | boolean): string
 	if type(value) == "boolean" then
 		return if value then "ON" else "OFF"
+	end
+	if setting.Choices then
+		return setting.Choices[math.clamp(math.floor(value + 0.5), 1, #setting.Choices)]
 	end
 	if setting.Id == "CameraBob" then
 		return string.format(setting.Format or "%d%%", math.floor(value * 100 + 0.5))
