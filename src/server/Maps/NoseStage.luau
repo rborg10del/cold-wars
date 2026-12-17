@@ -345,6 +345,15 @@ function NoseStage.build(parent: Instance)
 			Immune = row(-60, 400),
 		},
 		Objectives = objectives,
+		ArenaSpawns = {
+			Pathogen = row(430, 0),
+			Immune = row(-430, 0),
+		},
+		ControlPoints = {
+			{ Id = "A", Name = "Cilia Field", Position = Vector3.new(-30, 0, 250), Radius = 26 },
+			{ Id = "B", Name = "Mucus Gland", Position = glandPos, Radius = 30 },
+			{ Id = "C", Name = "Deep Cilia", Position = Vector3.new(-60, 0, -280), Radius = 26 },
+		},
 		Lighting = {
 			Ambient = Color3.fromRGB(120, 64, 70),
 			OutdoorAmbient = Color3.fromRGB(90, 46, 54),

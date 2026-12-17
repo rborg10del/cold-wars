@@ -17,6 +17,7 @@ Last updated: 2026-12-17 (foundation thread)
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
@@ -35,11 +36,13 @@ Last updated: 2026-12-17 (foundation thread)
 | Match state machine: Lobby → Stage intro → Stage (timer, objectives) → transition → … → End; replicated via ReplicatedStorage.Match attributes | Done | `src/server/Services/MatchService.luau` |
 | Objectives: ordered capture zones + destructible cores, forward spawns, bonus time | Done | `src/server/Services/ObjectiveService.luau` |
 | Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core) | Done | `src/server/Maps/SkinStage.luau` |
-| Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
+| `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` |
-| Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
+| `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` |
 | Weapon hold/aim arm pose layer (reads EquippedWeapon / Aiming attributes) | Done | CharacterPose, CharacterPoseController, MovementService |
@@ -47,9 +50,11 @@ Last updated: 2026-12-17 (foundation thread)
 | Scoreboard (hold Tab) + automatic match-end screen with MVP; default PlayerList disabled | Done | `src/client/Controllers/ScoreboardController.luau` |
 | Player profiles (DataStore): XP, level, lifetime stats; XP for kills/assists/objectives/stage/match; XP toast | Done | `src/server/Services/ProfileService.luau`, `src/shared/Config/ProgressionConfig.luau`, HudController |
 | Ammo resupply stations in every map (weapons ResupplyService hook) | Done | `MapKit.resupply` |
+| Game modes rotating per match: Invasion (3 stages), Domination (3 control points, score race), Elimination (kill race) on a random stage map | Done | MatchService, `src/server/Services/DominationService.luau`, map `ArenaSpawns` / `ControlPoints`, HUD |
 | Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only) | Done | `src/client/Controllers/EnvironmentController.luau` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
@@ -87,6 +92,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
@@ -127,7 +133,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Humanoid | BaseHipHeight | number | CharacterService | HipHeight before stance offsets |
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
 
-Match state: attributes on `ReplicatedStorage.Match` (Phase, PhaseEndsAt [server time], StageIndex, StageCount, StageId, StageTitle, StageSubtitle, Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers) and per objective on `ReplicatedStorage.Match.Objectives.<n>` (Id, Name, Kind, Order, Position, Radius, Progress, Contested, Captured, Active, Attackers, Defenders, Health, MaxHealth).
+Match state: attributes on `ReplicatedStorage.Match` (Phase, PhaseEndsAt [server time], Mode, ScoreImmune, ScorePathogen, ScoreTarget, StageIndex, StageCount, StageId, StageTitle, StageSubtitle, Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers) and per objective on `ReplicatedStorage.Match.Objectives.<n>` (Id, Name, Kind, Order, Position, Radius, Progress, Contested, Captured, Active, Attackers, Defenders, Health, MaxHealth; Domination points: Kind="Control", Owner, Progress -1..1).
 Map tags/attributes: CollectionService tags `Sway` (SwayAngle, SwaySpeed), `Pulse` (PulseScale, PulseSpeed), `Flow` (FlowDistance, FlowSpeed); floor attribute `SpeedMultiplier`. Never tag colliding parts with Sway/Flow.
 Objective cores: the core's visual part has attribute `ObjectiveCore = true`; weapons should call `ObjectiveService:DamageCore(player, amount)` when hitting it.
 

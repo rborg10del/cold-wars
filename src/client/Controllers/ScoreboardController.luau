@@ -121,7 +121,7 @@ local function refresh()
 
 	if isEnd then
 		local winner = match:GetAttribute("Winner")
-		title.Text = if winner == myTeam then "VICTORY" else "DEFEAT"
+		title.Text = if winner == "Draw" then "DRAW" elseif winner == myTeam then "VICTORY" else "DEFEAT"
 		title.TextColor3 = if winner == myTeam then Color3.fromRGB(255, 225, 110) else Color3.fromRGB(255, 90, 90)
 	else
 		title.Text = (match:GetAttribute("StageTitle") or "COLD WARS") :: string

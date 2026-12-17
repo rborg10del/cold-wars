@@ -315,6 +315,15 @@ function BrainStage.build(parent: Instance)
 			Immune = row(-60, 400),
 		},
 		Objectives = objectives,
+		ArenaSpawns = {
+			Pathogen = row(435, 0),
+			Immune = row(-435, 0),
+		},
+		ControlPoints = {
+			{ Id = "A", Name = "Soma Grove", Position = Vector3.new(0, 0, 280), Radius = 26 },
+			{ Id = "B", Name = "Synaptic Cleft", Position = cleft, Radius = 30 },
+			{ Id = "C", Name = "Lower Cortex", Position = Vector3.new(0, 0, -230), Radius = 26 },
+		},
 		Lighting = {
 			Ambient = Color3.fromRGB(80, 66, 120),
 			OutdoorAmbient = Color3.fromRGB(70, 60, 110),

@@ -254,6 +254,13 @@ local function showBanner(title: string, subtitle: string?, color: Color3?, dura
 end
 
 local function objectiveColor(state: Instance): Color3
+	if state:GetAttribute("Kind") == "Control" then
+		if state:GetAttribute("Contested") then
+			return Color3.fromRGB(255, 200, 40)
+		end
+		local owner = state:GetAttribute("Owner")
+		return if owner == "Immune" or owner == "Pathogen" then TeamConfig.Teams[owner :: string].Accent else Color3.fromRGB(200, 200, 200)
+	end
 	local attackers = match:GetAttribute("Attackers") :: string
 	local defenders = match:GetAttribute("Defenders") :: string
 	if state:GetAttribute("Captured") then
@@ -360,8 +367,12 @@ local function update()
 	rightScore.Font = t.Font
 	leftScore.TextColor3 = TeamConfig.Teams[myTeam].Accent
 	rightScore.TextColor3 = TeamConfig.Teams[enemyTeam].Accent
-	leftScore.Text = `{TeamConfig.Teams[myTeam].ShortName}  {match:GetAttribute(`Kills{myTeam}`) or 0}`
-	rightScore.Text = `{match:GetAttribute(`Kills{enemyTeam}`) or 0}  {TeamConfig.Teams[enemyTeam].ShortName}`
+	local mode = match:GetAttribute("Mode")
+	local scoreKey = if mode == "Domination" then "Score" else "Kills"
+	local target = match:GetAttribute("ScoreTarget")
+	local suffix = if (mode == "Domination" or mode == "Elimination") and type(target) == "number" and target > 0 then `/{target}` else ""
+	leftScore.Text = `{TeamConfig.Teams[myTeam].ShortName}  {match:GetAttribute(`{scoreKey}{myTeam}`) or 0}{suffix}`
+	rightScore.Text = `{match:GetAttribute(`{scoreKey}{enemyTeam}`) or 0}{suffix}  {TeamConfig.Teams[enemyTeam].ShortName}`
 
 	-- Objectives
 	local folder = match:FindFirstChild("Objectives")
@@ -376,8 +387,15 @@ local function update()
 			local progress = (state:GetAttribute("Progress") or 0) :: number
 			local color = objectiveColor(state)
 			local active = state:GetAttribute("Active") == true
-			fill.BackgroundColor3 = TeamConfig.Teams[match:GetAttribute("Attackers") :: string].Accent
-			fill.Size = UDim2.fromScale(progress, 1)
+			if state:GetAttribute("Kind") == "Control" then
+				-- Progress is -1 (Immune) .. +1 (Pathogen).
+				local side = if progress >= 0 then "Pathogen" else "Immune"
+				fill.BackgroundColor3 = TeamConfig.Teams[side].Accent
+				fill.Size = UDim2.fromScale(math.abs(progress), 1)
+			else
+				fill.BackgroundColor3 = TeamConfig.Teams[match:GetAttribute("Attackers") :: string].Accent
+				fill.Size = UDim2.fromScale(progress, 1)
+			end
 			pill.BackgroundColor3 = if active then color:Lerp(Color3.new(0, 0, 0), 0.6) else Color3.fromRGB(20, 20, 26)
 			local stroke = pill:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
 			stroke.Color = color
@@ -399,7 +417,23 @@ local function update()
 				letter.TextColor3 = color
 			end
 
-			if active then
+			if state:GetAttribute("Kind") == "Control" then
+				-- Domination: report the point you're standing on, if any.
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local radius = (state:GetAttribute("Radius") or 0) :: number
+				if root and position then
+					local offset = root.Position - position
+					if Vector3.new(offset.X, 0, offset.Z).Magnitude <= radius then
+						local owner = state:GetAttribute("Owner")
+						local name = string.upper((state:GetAttribute("Name") or "") :: string)
+						statusText = if state:GetAttribute("Contested")
+							then `{name} — CONTESTED`
+							elseif owner == myTeam then `{name} — SECURED`
+							else `CAPTURING {name} — {math.floor(math.abs(progress) * 100)}%`
+					end
+				end
+			elseif active then
 				local name = (state:GetAttribute("Name") or "") :: string
 				local attacking = myTeam == match:GetAttribute("Attackers")
 				if state:GetAttribute("Kind") == "Core" then
@@ -487,7 +521,7 @@ local function onNotify(kind: string, payload: any)
 			task.wait(cinematic.Duration - 0.6)
 		end
 		showBanner(
-			if won then "VICTORY" else "DEFEAT",
+			if payload.Winner == "Draw" then "DRAW" elseif won then "VICTORY" else "DEFEAT",
 			payload.Reason,
 			if won then Color3.fromRGB(255, 230, 120) else Color3.fromRGB(255, 80, 80),
 			8

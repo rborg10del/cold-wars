@@ -24,6 +24,19 @@ local GameConfig = {
 		{ Id = "Brain", Map = "BrainStage", Title = "STAGE 3 — THE BRAIN", Subtitle = "Destroy the neural core" },
 	},
 
+	-- Game modes, rotated each match. "Invasion" = the multi-stage campaign above.
+	ModeRotation = { "Invasion", "Domination", "Invasion", "Elimination" },
+	Domination = {
+		ScoreTarget = 250, -- first team to this many points wins
+		PointsPerSecond = 1, -- per control point owned
+		CaptureTime = 10, -- seconds for one player to flip a neutral point (twice that from enemy-owned)
+		TimeLimit = 10 * 60,
+	},
+	Elimination = {
+		KillTarget = 40,
+		TimeLimit = 10 * 60,
+	},
+
 	-- Capture zones
 	CaptureTime = 30, -- seconds for one attacker to capture a point from 0 to 100%
 	CaptureExtraPlayerBonus = 0.3, -- each extra attacker adds this much capture speed

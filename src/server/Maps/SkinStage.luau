@@ -438,6 +438,16 @@ function SkinStage.build(parent: Instance)
 	return {
 		Spawns = spawns,
 		Objectives = objectives,
+		-- Domination / Elimination modes
+		ArenaSpawns = {
+			Pathogen = row(440, "Pathogen", 0),
+			Immune = row(-445, "Immune", 0),
+		},
+		ControlPoints = {
+			{ Id = "A", Name = "Capillary Crossing", Position = Vector3.new(-60, 0, 210), Radius = 24 },
+			{ Id = "B", Name = "Hair Follicle", Position = follicleCenter, Radius = 30 },
+			{ Id = "C", Name = "Keratin Shards", Position = Vector3.new(40, 0, -250), Radius = 24 },
+		},
 		Lighting = {
 			Ambient = Color3.fromRGB(110, 70, 72),
 			OutdoorAmbient = Color3.fromRGB(170, 120, 118),

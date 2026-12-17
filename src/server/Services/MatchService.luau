@@ -20,7 +20,11 @@
 		Phase ("Lobby"|"StageIntro"|"Stage"|"StageTransition"|"End"),
 		StageIndex, StageCount, StageId, StageTitle, StageSubtitle,
 		PhaseEndsAt (workspace:GetServerTimeNow() timestamp; 0 = no timer),
-		Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers
+		Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers,
+		Mode ("Invasion"|"Domination"|"Elimination"|""), ScoreImmune, ScorePathogen, ScoreTarget
+
+	Modes rotate per match (GameConfig.ModeRotation). Domination/Elimination run on
+	one random stage map using its ArenaSpawns (+ ControlPoints for Domination).
 
 	Events to clients: Notify remote with ("StageStart", {...}), ("ObjectiveCaptured", {...}),
 	("StageWon", {...}), ("MatchEnd", {Winner=..., Reason=...}).
@@ -28,7 +32,7 @@
 	API:
 		MatchService:GetPhase(): string
 		MatchService.PhaseChanged: Signal(phase)
-		MatchService.MatchEnded: Signal(winner, reason)
+		MatchService.MatchEnded: Signal(winner ("Immune"|"Pathogen"|"Draw"), reason, mode)
 		MatchService.StageWon: Signal(index, stage)   -- attackers completed a stage
 ]]
 
@@ -190,12 +194,7 @@ local function runStage(index: number, stage: any): boolean
 	return won
 end
 
-local function runMatch()
-	local TeamService = Loader.get("TeamService")
-	TeamService.AllowTeamSwitch = false
-	TeamService:Rebalance()
-	resetScores()
-
+local function runInvasion(): (string, string, boolean)
 	stages = playableStages()
 	local attackers = GameConfig.AttackingTeam
 	local defenders = TeamConfig.opposite(attackers :: any)
@@ -221,12 +220,92 @@ local function runMatch()
 			waitUntilPhaseEnds()
 		end
 	end
+	return winner, reason, cinematic
+end
+
+-- Domination / Elimination on one randomly chosen stage map, symmetric spawns.
+local function runArena(mode: string): (string, string, boolean)
+	local MapService = Loader.get("MapService")
+	local CharacterService = Loader.get("CharacterService")
+	local DominationService = Loader.get("DominationService")
+
+	local pool = playableStages()
+	local stage = pool[math.random(1, #pool)]
+	local data = MapService:Load(stage.Map)
+	if data.ArenaSpawns then
+		for team, spawns in data.ArenaSpawns do
+			MapService:SetSpawns(team, spawns)
+		end
+	end
+	local config = (GameConfig :: any)[mode]
+	local mapTitle = string.match(stage.Title, "— (.+)$") or stage.Title
+	match:SetAttribute("StageIndex", 1)
+	match:SetAttribute("StageCount", 1)
+	match:SetAttribute("StageId", stage.Id)
+	match:SetAttribute("StageTitle", `{string.upper(mode)} — {mapTitle}`)
+	match:SetAttribute(
+		"StageSubtitle",
+		if mode == "Domination"
+			then `Hold control points — first to {config.ScoreTarget}`
+			else `First team to {config.KillTarget} eliminations`
+	)
+	match:SetAttribute("ScoreImmune", 0)
+	match:SetAttribute("ScorePathogen", 0)
+	match:SetAttribute("ScoreTarget", if mode == "Domination" then config.ScoreTarget else config.KillTarget)
+
+	setPhase("StageIntro", GameConfig.StageIntroTime)
+	CharacterService:RespawnAll()
+	notifyAll("StageStart", { Index = 1, Count = 1, Title = match:GetAttribute("StageTitle"), Subtitle = match:GetAttribute("StageSubtitle") })
+	waitUntilPhaseEnds()
+
+	if mode == "Domination" then
+		DominationService:Begin(data.ControlPoints or {})
+	end
+	local scoreKey = if mode == "Domination" then "Score" else "Kills"
+	local target = if mode == "Domination" then config.ScoreTarget else config.KillTarget
+	setPhase("Stage", config.TimeLimit)
+	waitUntilPhaseEnds(function()
+		return (match:GetAttribute(`{scoreKey}Immune`) :: number) >= target
+			or (match:GetAttribute(`{scoreKey}Pathogen`) :: number) >= target
+			or #Players:GetPlayers() == 0
+	end)
+	DominationService:Stop()
+
+	local immune = match:GetAttribute(`{scoreKey}Immune`) :: number
+	local pathogen = match:GetAttribute(`{scoreKey}Pathogen`) :: number
+	if immune == pathogen then
+		return "Draw", "Dead even — nobody controls the host", false
+	end
+	local winner = if immune > pathogen then "Immune" else "Pathogen"
+	local reason = if winner == "Immune" then "The immune response wins out" else "The infection takes hold"
+	return winner, reason, false
+end
+
+local modeIndex = 0
+
+local function runMatch()
+	local TeamService = Loader.get("TeamService")
+	TeamService.AllowTeamSwitch = false
+	TeamService:Rebalance()
+	resetScores()
+
+	modeIndex = modeIndex % #GameConfig.ModeRotation + 1
+	local mode = GameConfig.ModeRotation[modeIndex]
+	match:SetAttribute("Mode", mode)
+
+	local winner, reason, cinematic
+	if mode == "Domination" or mode == "Elimination" then
+		winner, reason, cinematic = runArena(mode)
+	else
+		winner, reason, cinematic = runInvasion()
+	end
 
 	match:SetAttribute("Winner", winner)
 	setPhase("End", GameConfig.EndScreenTime)
-	notifyAll("MatchEnd", { Winner = winner, Reason = reason, Cinematic = cinematic })
-	MatchService.MatchEnded:Fire(winner, reason)
+	notifyAll("MatchEnd", { Winner = winner, Reason = reason, Cinematic = cinematic, Mode = mode })
+	MatchService.MatchEnded:Fire(winner, reason, mode)
 	waitUntilPhaseEnds()
+	match:SetAttribute("Mode", "")
 end
 
 function MatchService:Init()
@@ -245,6 +324,10 @@ function MatchService:Init()
 	match:SetAttribute("Attackers", GameConfig.AttackingTeam)
 	match:SetAttribute("Defenders", TeamConfig.opposite(GameConfig.AttackingTeam :: any))
 	match:SetAttribute("Winner", "")
+	match:SetAttribute("Mode", "")
+	match:SetAttribute("ScoreImmune", 0)
+	match:SetAttribute("ScorePathogen", 0)
+	match:SetAttribute("ScoreTarget", 0)
 	resetScores()
 end
 
