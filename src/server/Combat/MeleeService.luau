@@ -113,8 +113,12 @@ function MeleeService:Strike(character: Model, team: string?, aim: Vector3, play
 	return best
 end
 
-function MeleeService:Start()
+function MeleeService:Init()
+	-- server-side lookup does not yield (remotes exist before Init); bots may strike early
 	remote = Remotes.event(Remotes.Names.MeleeAttack)
+end
+
+function MeleeService:Start()
 	remote.OnServerEvent:Connect(function(player: Player, aim: any)
 		if not rate(player) or not CombatUtil.isUnit(aim) then
 			return

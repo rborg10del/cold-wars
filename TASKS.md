@@ -62,7 +62,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Crosshair customization (color, size, opacity, dot)
 - [x] [W] Kill medals (multi-kills, streaks, revenge, shutdown, long shot, backstab)
 - [x] [W] Keyframed weapon inspect per family (rifle, heavy, pistol spin, sniper)
-- [ ] [W] Code-quality review pass across combat folders
+- [x] [W] Code-quality review pass across combat folders (deprecated RenderStepped → PreRender, melee remote in Init, cached melee lookup per shot, First Infection medal only in live stages)
 
 ## Phase 4 — First battlefield and objectives
 - [x] [F] Round/stage state machine (Lobby → Stage 1 → 2 → 3 → End), timers, team scores

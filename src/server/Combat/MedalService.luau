@@ -51,12 +51,18 @@ local function rootOf(model: Model?): BasePart?
 	return if model then model:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 end
 
+-- First Infection only counts during a live stage (not the lobby / Proving Grounds).
+local function inMatch(): boolean
+	local ok, MatchService = pcall(Loader.get, "MatchService")
+	return ok and MatchService ~= nil and MatchService.GetPhase ~= nil and MatchService:GetPhase() == "Stage"
+end
+
 local function onKill(killer: Player, weaponId: string, zone: string?, victim: Model)
 	local now = os.clock()
 	local t = track(killer)
 	local victimPlayer = Players:GetPlayerFromCharacter(victim)
 
-	if not firstBloodDone then
+	if not firstBloodDone and inMatch() then
 		firstBloodDone = true
 		award(killer, "FirstBlood")
 	end

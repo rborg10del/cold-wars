@@ -452,9 +452,13 @@ local function maximumSpread(def: WeaponDef): number
 	return (math.max(def.spread.max, def.spread.hip) + def.spread.moving) * CombatConfig.MovementSpread.Airborne + 2
 end
 
+local meleeService: any = nil
 local function meleeLocked(player: Player): boolean
-	local ok, melee = pcall(Loader.get, "MeleeService")
-	return ok and melee ~= nil and melee:IsLocked(player)
+	if meleeService == nil then
+		local ok, melee = pcall(Loader.get, "MeleeService")
+		meleeService = if ok and melee then melee else false
+	end
+	return meleeService ~= false and meleeService:IsLocked(player)
 end
 
 -- Validates timing/ammo for one round. Returns the weapon state or nil (already rejected).
