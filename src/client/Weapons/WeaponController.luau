@@ -88,6 +88,8 @@ local burstRemaining = 0
 local adsHeld = false
 local adsAlpha = 0
 local sprintAlpha = 0
+local rayParamsCharacter: Model? = nil -- character the cached ray filter was built for
+local WALL_CHECK_DISTANCE = 2.6 -- studs from the camera; roughly the viewmodel's reach
 local airFallSpeed = 0 -- deepest fall speed this airtime (viewmodel landing dip)
 local wasAirborne = false
 local bloom = 0
@@ -718,6 +720,19 @@ local function step(dt: number)
 		strafe = math.clamp(localVel.X / MovementConfig.SprintSpeed, -1, 1)
 	end
 	local firstPerson = camera == nil or camera:IsFirstPerson()
+	-- wall retract: short ray from the camera; the gun pulls back instead of poking through walls
+	local obstruct = 0
+	if firstPerson then
+		if rayParamsCharacter ~= c then
+			rayParamsCharacter = c
+			refreshRayParams()
+		end
+		local camCf = Workspace.CurrentCamera.CFrame
+		local wall = Workspace:Raycast(camCf.Position, camCf.LookVector * WALL_CHECK_DISTANCE, rayParams)
+		if wall then
+			obstruct = math.clamp(1 - (wall.Distance - 0.6) / (WALL_CHECK_DISTANCE - 0.6), 0, 1)
+		end
+	end
 	current.vm:SetVisible(firstPerson and not (def.ads.scoped and adsAlpha > 0.92))
 	current.vm:Update(dt, Workspace.CurrentCamera.CFrame, {
 		ads = adsAlpha,
@@ -732,6 +747,7 @@ local function step(dt: number)
 		charge = charge,
 		stanceDrop = if state.Stance == "Prone" then 1 elseif state.Stance == "Crouch" then 0.5 else 0,
 		slide = state.IsSliding,
+		obstruct = obstruct,
 		verticalSpeed = if root then root.AssemblyLinearVelocity.Y else 0,
 	})
 	-- landing: the deepest fall speed seen while airborne drives the viewmodel dip

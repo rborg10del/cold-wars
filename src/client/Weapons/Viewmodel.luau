@@ -10,6 +10,7 @@
 		slide pose         weapon cants sideways and drops toward the hip while sliding
 		airborne           weapon lifts with upward speed and sinks as you fall
 		landing            spring dip + pitch scaled by fall speed (Viewmodel:Land)
+		wall retract       weapon pulls back and tilts up when a wall is right in front
 		bob                speed-scaled figure-eight, reduced while aiming
 		sway               springs that lag behind mouse movement and strafing
 		recoil kick        spring pushing the weapon back and up per shot
@@ -47,11 +48,13 @@ export type Params = {
 	stanceDrop: number, -- crouch/prone lowers the weapon a touch
 	slide: boolean?, -- sliding
 	verticalSpeed: number?, -- root Y velocity (studs/s) while airborne
+	obstruct: number?, -- 0..1, how close a wall is in front of the camera
 }
 
 local HIP_OFFSET = CFrame.new(0.62, -0.62, -1.15)
 local SPRINT_OFFSET = CFrame.new(-0.15, -0.25, 0.15) * CFrame.Angles(math.rad(-22), math.rad(38), math.rad(18))
 local SLIDE_OFFSET = CFrame.new(-0.1, -0.18, 0.1) * CFrame.Angles(math.rad(-6), math.rad(8), math.rad(-32))
+local OBSTRUCT_OFFSET = CFrame.new(0.05, -0.1, 0.55) * CFrame.Angles(math.rad(35), math.rad(-12), math.rad(8))
 local ADS_DISTANCE = 1.05
 -- How quickly the slide / airborne layers blend in and out (per second, exponential).
 local BLEND_RATE = 10
@@ -111,6 +114,7 @@ function Viewmodel.new(def: WeaponDef, faction: string, skinId: string?)
 		land = Spring.new(160, 14), -- X: pitch, Y: drop
 		slideAlpha = 0,
 		airAlpha = 0,
+		obstructAlpha = 0,
 		bobTime = 0,
 		visible = true,
 		lastCFrame = CFrame.identity,
@@ -172,6 +176,7 @@ function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params
 	self.slideAlpha += ((if p.slide then 1 else 0) - self.slideAlpha) * blend
 	local airTarget = if p.grounded then 0 else math.clamp((p.verticalSpeed or 0) / 40, -1, 1)
 	self.airAlpha += (airTarget - self.airAlpha) * blend
+	self.obstructAlpha += ((p.obstruct or 0) - self.obstructAlpha) * blend
 
 	-- bob
 	local bobAmount = if p.grounded then p.speed else 0
@@ -200,6 +205,9 @@ function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params
 	-- airborne: rising lifts the weapon and tips the muzzle down; falling lets it float up
 	local air = self.airAlpha * (1 - p.ads * 0.7)
 	cf = CFrame.new(0, air * 0.06, 0) * CFrame.Angles(math.rad(-air * 6), 0, 0) * cf
+	if self.obstructAlpha > 0.001 then
+		cf = cf * CFrame.new():Lerp(OBSTRUCT_OFFSET, self.obstructAlpha)
+	end
 	-- landing dip
 	cf = CFrame.new(0, land.Y * 0.01, 0) * CFrame.Angles(math.rad(land.X * 0.2), 0, 0) * cf
 
