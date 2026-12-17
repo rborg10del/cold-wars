@@ -99,8 +99,8 @@ function BrainStage.build(parent: Instance)
 		SE = Vector3.new(120, DECK, -230),
 	}
 	for name, top in towers do
-		MapKit.block(props, `GlialTower{name}`, Vector3.new(14, DECK, 14), CFrame.new(top.X, DECK / 2, top.Z), TISSUE_DARK, Enum.Material.Sand)
-		MapKit.block(props, `GlialDeck{name}`, Vector3.new(30, 3, 30), CFrame.new(top - Vector3.new(0, 1.5, 0)), WHITE_MATTER, Enum.Material.SmoothPlastic)
+		MapKit.rounded(props, `GlialTower{name}`, Vector3.new(14, DECK, 14), CFrame.new(top.X, DECK / 2, top.Z), TISSUE_DARK, Enum.Material.Sand, 1.5)
+		MapKit.rounded(props, `GlialDeck{name}`, Vector3.new(30, 3, 30), CFrame.new(top - Vector3.new(0, 1.5, 0)), WHITE_MATTER, Enum.Material.SmoothPlastic, 1.2)
 		-- Astrocyte feet: splayed supports.
 		for i = 0, 3 do
 			local a = i / 4 * math.pi * 2 + math.pi / 4
@@ -108,7 +108,7 @@ function BrainStage.build(parent: Instance)
 		end
 		-- Waist-high rail stubs for cover on the deck corners.
 		for _, c in { Vector3.new(-12, 0, -12), Vector3.new(12, 0, 12) } do
-			MapKit.block(props, "DeckCover", Vector3.new(6, 4, 6), CFrame.new(top + c + Vector3.new(0, 2, 0)), TISSUE_DARK, Enum.Material.Sand)
+			MapKit.rounded(props, "DeckCover", Vector3.new(6, 4, 6), CFrame.new(top + c + Vector3.new(0, 2, 0)), TISSUE_DARK, Enum.Material.Sand, 1)
 		end
 		-- Ramp up to each deck (from the outer side, toward the boundary).
 		local outward = if top.X < 0 then -1 else 1
@@ -209,7 +209,7 @@ function BrainStage.build(parent: Instance)
 		if math.abs(z - 40) > 40 and math.abs(z + 380) > 60 then
 			if rng:NextNumber() < 0.5 then
 				local h = rng:NextNumber(5, 10)
-				MapKit.block(props, "Nodule", Vector3.new(rng:NextNumber(8, 14), h, rng:NextNumber(5, 9)), CFrame.new(lane + rng:NextNumber(-30, 30), h / 2, z) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0), WHITE_MATTER, Enum.Material.Marble)
+				MapKit.rounded(props, "Nodule", Vector3.new(rng:NextNumber(8, 14), h, rng:NextNumber(5, 9)), CFrame.new(lane + rng:NextNumber(-30, 30), h / 2, z) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0), WHITE_MATTER, Enum.Material.Marble, 1.5)
 			else
 				local a = Vector3.new(lane + rng:NextNumber(-30, 30), 3, z)
 				local frag = MapKit.tube(props, "AxonFragment", a, a + Vector3.new(rng:NextNumber(-20, 20), 0, rng:NextNumber(-20, 20)), 7, MYELIN, Enum.Material.SmoothPlastic)
@@ -223,20 +223,20 @@ function BrainStage.build(parent: Instance)
 	-- side of the core that gives the defenders high ground over the final approach.
 	for i, z in { 240, 200, 120, -110, -160, -300 } do
 		local x = if i % 2 == 0 then 18 else -18
-		MapKit.block(props, "Nodule", Vector3.new(14, 6, 7), CFrame.new(x, 3, z) * CFrame.Angles(0, math.rad(if i % 2 == 0 then 12 else -12), 0), WHITE_MATTER, Enum.Material.Marble)
+		MapKit.rounded(props, "Nodule", Vector3.new(14, 6, 7), CFrame.new(x, 3, z) * CFrame.Angles(0, math.rad(if i % 2 == 0 then 12 else -12), 0), WHITE_MATTER, Enum.Material.Marble, 1.5)
 	end
 	-- Gyrus ridgeline: a walkway on top of the last gyrus segments (z -390 .. -260, top y 19),
 	-- reached by a ramp from behind the core, with a parapet facing the attackers.
 	for _, x in { -60, 60 } do
 		local h = 19
-		MapKit.block(props, "GyrusWalk", Vector3.new(12, 1, 128), CFrame.new(x, h - 0.5, -326), TISSUE_DARK, Enum.Material.Sand)
-		MapKit.block(props, "GyrusParapet", Vector3.new(12, 3.5, 1.5), CFrame.new(x, h + 1.75, -263), WHITE_MATTER, Enum.Material.Marble)
+		MapKit.rounded(props, "GyrusWalk", Vector3.new(12, 1, 128), CFrame.new(x, h - 0.5, -326), TISSUE_DARK, Enum.Material.Sand, 0.45)
+		MapKit.rounded(props, "GyrusParapet", Vector3.new(12, 3.5, 1.5), CFrame.new(x, h + 1.75, -263), WHITE_MATTER, Enum.Material.Marble, 0.7)
 		MapKit.ramp(ground, "GyrusRamp", Vector3.new(x, 0, -440), Vector3.new(x, h, -390), 10, TISSUE_DARK, Enum.Material.Sand)
 	end
 
 	-- 6. Objective A: Synaptic Cleft (presynaptic bulb above, receptor bed below, neurotransmitter haze).
 	local cleft = Vector3.new(0, 0, 40)
-	MapKit.block(props, "ReceptorBed", Vector3.new(56, 2, 56), CFrame.new(cleft + Vector3.new(0, 1, 0)), SOMA:Lerp(TISSUE, 0.5), Enum.Material.SmoothPlastic)
+	MapKit.rounded(props, "ReceptorBed", Vector3.new(56, 2, 56), CFrame.new(cleft + Vector3.new(0, 1, 0)), SOMA:Lerp(TISSUE, 0.5), Enum.Material.SmoothPlastic, 0.9)
 	local bulb = MapKit.ball(props, "PresynapticBulb", 30, cleft + Vector3.new(0, 42, 0), SOMA, Enum.Material.Glass)
 	bulb.Transparency = 0.2
 	bulb.CanCollide = false
@@ -260,7 +260,7 @@ function BrainStage.build(parent: Instance)
 
 	-- 7. Objective B: the Neural Core.
 	local coreCenter = Vector3.new(0, 30, -380)
-	MapKit.block(props, "CorePlinth", Vector3.new(40, 8, 40), CFrame.new(0, 4, -380), TISSUE_DARK, Enum.Material.Sand)
+	MapKit.rounded(props, "CorePlinth", Vector3.new(40, 8, 40), CFrame.new(0, 4, -380), TISSUE_DARK, Enum.Material.Sand, 2)
 	local core = MapKit.ball(props, "NeuralCore", 36, coreCenter, CORE, Enum.Material.Neon)
 	core:SetAttribute("PulseScale", 0.06)
 	core:SetAttribute("PulseSpeed", 1.4)
@@ -273,7 +273,7 @@ function BrainStage.build(parent: Instance)
 	end
 	for i = 0, 5 do
 		local a = i / 6 * math.pi * 2 + 0.25
-		MapKit.block(props, "CoreShield", Vector3.new(14, 12, 4), CFrame.new(math.cos(a) * 46, 6, -380 + math.sin(a) * 46) * CFrame.Angles(0, -a + math.pi / 2, 0), WHITE_MATTER, Enum.Material.Marble)
+		MapKit.rounded(props, "CoreShield", Vector3.new(14, 12, 4), CFrame.new(math.cos(a) * 46, 6, -380 + math.sin(a) * 46) * CFrame.Angles(0, -a + math.pi / 2, 0), WHITE_MATTER, Enum.Material.Marble, 1.5)
 	end
 
 	local function row(z: number, faceZ: number): { CFrame }

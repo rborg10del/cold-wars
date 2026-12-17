@@ -33,7 +33,14 @@ function MapKit.part(parent: Instance, props: PartProps): BasePart
 	return part
 end
 
-function MapKit.block(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?): BasePart
+function MapKit.block(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material?
+): BasePart
 	return MapKit.part(parent, {
 		Name = name,
 		Size = size,
@@ -43,7 +50,14 @@ function MapKit.block(parent: Instance, name: string, size: Vector3, cframe: CFr
 	})
 end
 
-function MapKit.wedge(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?): BasePart
+function MapKit.wedge(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material?
+): BasePart
 	return MapKit.part(parent, {
 		ClassName = "WedgePart",
 		Name = name,
@@ -54,7 +68,14 @@ function MapKit.wedge(parent: Instance, name: string, size: Vector3, cframe: CFr
 	})
 end
 
-function MapKit.ball(parent: Instance, name: string, diameter: number, position: Vector3, color: Color3, material: Enum.Material?): BasePart
+function MapKit.ball(
+	parent: Instance,
+	name: string,
+	diameter: number,
+	position: Vector3,
+	color: Color3,
+	material: Enum.Material?
+): BasePart
 	return MapKit.part(parent, {
 		Name = name,
 		Shape = Enum.PartType.Ball,
@@ -93,6 +114,8 @@ function MapKit.rounded(
 			CFrame = cframe * offset,
 			Color = color,
 			Material = material or Enum.Material.SmoothPlastic,
+			-- Edge pieces don't need their own shadow (the body casts it).
+			CastShadow = shape == Enum.PartType.Block,
 		})
 		for key, value in extra do
 			if key == "Attributes" then
@@ -145,7 +168,15 @@ function MapKit.rounded(
 end
 
 -- Cylinder whose axis runs from `a` to `b`.
-function MapKit.tube(parent: Instance, name: string, a: Vector3, b: Vector3, diameter: number, color: Color3, material: Enum.Material?): BasePart
+function MapKit.tube(
+	parent: Instance,
+	name: string,
+	a: Vector3,
+	b: Vector3,
+	diameter: number,
+	color: Color3,
+	material: Enum.Material?
+): BasePart
 	local length = (b - a).Magnitude
 	local mid = (a + b) / 2
 	-- Cylinder axis is the part's X axis: build the frame with X along a→b directly.
@@ -165,7 +196,16 @@ end
 
 -- Flat beam (walkway, bridge deck, railing) from `a` to `b`, level across its width.
 -- Unlike `ramp`, it may slope along its length and is thin, so it works for bridges.
-function MapKit.plank(parent: Instance, name: string, a: Vector3, b: Vector3, width: number, thickness: number, color: Color3, material: Enum.Material?): BasePart
+function MapKit.plank(
+	parent: Instance,
+	name: string,
+	a: Vector3,
+	b: Vector3,
+	width: number,
+	thickness: number,
+	color: Color3,
+	material: Enum.Material?
+): BasePart
 	local forward = (b - a).Unit
 	local helper = if math.abs(forward.Y) > 0.99 then Vector3.zAxis else Vector3.yAxis
 	local right = forward:Cross(helper).Unit
@@ -182,7 +222,14 @@ end
 -- Climbable vine/tendril hanging on a wall face. `base` is the bottom centre of the vine on
 -- the face, `normal` points out of the wall (horizontal). Tagged "Climbable" for the
 -- MovementController's contextual climb; knots are visual only.
-function MapKit.climbVine(parent: Instance, base: Vector3, height: number, normal: Vector3, width: number, color: Color3): BasePart
+function MapKit.climbVine(
+	parent: Instance,
+	base: Vector3,
+	height: number,
+	normal: Vector3,
+	width: number,
+	color: Color3
+): BasePart
 	local out = Vector3.new(normal.X, 0, normal.Z).Unit
 	local right = Vector3.yAxis:Cross(out)
 	local vine = MapKit.part(parent, {
@@ -194,7 +241,14 @@ function MapKit.climbVine(parent: Instance, base: Vector3, height: number, norma
 	})
 	CollectionService:AddTag(vine, "Climbable")
 	for y = 2, height - 1, 3 do
-		local knot = MapKit.ball(parent, "VineKnot", width * 0.45, base + Vector3.new(0, y, 0) + out * 0.7, color:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Fabric)
+		local knot = MapKit.ball(
+			parent,
+			"VineKnot",
+			width * 0.45,
+			base + Vector3.new(0, y, 0) + out * 0.7,
+			color:Lerp(Color3.new(0, 0, 0), 0.25),
+			Enum.Material.Fabric
+		)
 		knot.CanCollide = false
 		knot.CanQuery = false
 		knot.CastShadow = false
@@ -205,7 +259,15 @@ end
 -- Ramp between two points: `low` is the bottom edge center, `high` the top edge center.
 -- Uses a WedgePart (its sloped face points toward the part's front, -Z, so the
 -- tall side is at the back). If ramps ever appear reversed in Studio, fix it here only.
-function MapKit.ramp(parent: Instance, name: string, low: Vector3, high: Vector3, width: number, color: Color3, material: Enum.Material?): BasePart
+function MapKit.ramp(
+	parent: Instance,
+	name: string,
+	low: Vector3,
+	high: Vector3,
+	width: number,
+	color: Color3,
+	material: Enum.Material?
+): BasePart
 	local rise = high.Y - low.Y
 	local flatLow = Vector3.new(low.X, 0, low.Z)
 	local flatHigh = Vector3.new(high.X, 0, high.Z)
@@ -361,7 +423,16 @@ end
 -- scale of the body. No collision, queries, touch or shadows.
 -- style "Hairs": towering leaning hair shafts + huge skin mounds.
 -- style "Gyri":  enormous folded cortex ridges (horizontal cylinders) + dark sulci.
-function MapKit.vista(parent: Instance, center: Vector3, half: Vector3, style: string, color: Color3, accent: Color3, tuning: any, seed: number)
+function MapKit.vista(
+	parent: Instance,
+	center: Vector3,
+	half: Vector3,
+	style: string,
+	color: Color3,
+	accent: Color3,
+	tuning: any,
+	seed: number
+)
 	local rng = Random.new(seed)
 	local folder = Instance.new("Folder")
 	folder.Name = "Vista"
@@ -383,9 +454,28 @@ function MapKit.vista(parent: Instance, center: Vector3, half: Vector3, style: s
 			local height = rng:NextNumber(500, 850)
 			local lean = CFrame.Angles(rng:NextNumber(-0.35, 0.35), 0, rng:NextNumber(-0.35, 0.35))
 			local top = base + lean:VectorToWorldSpace(Vector3.new(0, height, 0))
-			decor(MapKit.tube(folder, "VistaHair", base - Vector3.new(0, 20, 0), top, rng:NextNumber(26, 44), color, Enum.Material.SmoothPlastic))
+			decor(
+				MapKit.tube(
+					folder,
+					"VistaHair",
+					base - Vector3.new(0, 20, 0),
+					top,
+					rng:NextNumber(26, 44),
+					color,
+					Enum.Material.SmoothPlastic
+				)
+			)
 			if i % 2 == 0 then
-				decor(MapKit.ball(folder, "VistaMound", rng:NextNumber(160, 280), base + Vector3.new(rng:NextNumber(-60, 60), -70, rng:NextNumber(-60, 60)), accent, Enum.Material.Sand))
+				decor(
+					MapKit.ball(
+						folder,
+						"VistaMound",
+						rng:NextNumber(160, 280),
+						base + Vector3.new(rng:NextNumber(-60, 60), -70, rng:NextNumber(-60, 60)),
+						accent,
+						Enum.Material.Sand
+					)
+				)
 			end
 		elseif style == "Gyri" then
 			local length = rng:NextNumber(380, 700)
@@ -393,10 +483,30 @@ function MapKit.vista(parent: Instance, center: Vector3, half: Vector3, style: s
 			local yaw = angle + math.pi / 2 + rng:NextNumber(-0.4, 0.4)
 			local dir = Vector3.new(math.cos(yaw), rng:NextNumber(-0.15, 0.15), math.sin(yaw))
 			local mid = base + Vector3.new(0, rng:NextNumber(20, 160), 0)
-			decor(MapKit.tube(folder, "VistaGyrus", mid - dir * length / 2, mid + dir * length / 2, diameter, color, Enum.Material.SmoothPlastic))
+			decor(
+				MapKit.tube(
+					folder,
+					"VistaGyrus",
+					mid - dir * length / 2,
+					mid + dir * length / 2,
+					diameter,
+					color,
+					Enum.Material.SmoothPlastic
+				)
+			)
 			if i % 2 == 1 then
 				local below = mid - Vector3.new(0, diameter * 0.55, 0)
-				decor(MapKit.tube(folder, "VistaSulcus", below - dir * length * 0.45, below + dir * length * 0.45, diameter * 0.5, accent, Enum.Material.Sand))
+				decor(
+					MapKit.tube(
+						folder,
+						"VistaSulcus",
+						below - dir * length * 0.45,
+						below + dir * length * 0.45,
+						diameter * 0.5,
+						accent,
+						Enum.Material.Sand
+					)
+				)
 			end
 		end
 	end

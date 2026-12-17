@@ -258,16 +258,16 @@ function LungStage.build(parent: Instance)
 	}
 	for _, p in plugs do
 		local pos = at(p[1], p[2], 40)
-		local plug = MapKit.block(
+		MapKit.rounded(
 			props,
 			"MucusPlug",
 			Vector3.new(14, p[3], 5),
 			CFrame.new(pos + Vector3.new(0, p[3] / 2 - 0.4, 0)) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0),
 			Color3.fromRGB(206, 224, 140),
-			M.Glass
+			M.Glass,
+			2.4,
+			{ Attributes = { Surface = "Mucus" } }
 		)
-		plug.Transparency = 0.25
-		plug:SetAttribute("Surface", "Mucus")
 	end
 
 	-- Vines up the carina shelf from the junction floor.

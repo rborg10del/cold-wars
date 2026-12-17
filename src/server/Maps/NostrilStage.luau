@@ -511,15 +511,16 @@ function NostrilStage.build(parent: Instance)
 	for i = 0, 5 do
 		local a = i / 6 * math.pi * 2 + 0.3
 		local p = coreFloor + Vector3.new(math.cos(a) * 40, 3, math.sin(a) * 34)
-		local rib = MapKit.block(
+		MapKit.rounded(
 			props,
 			"GatewayRib",
 			Vector3.new(11, 6, 4),
 			CFrame.new(p) * CFrame.Angles(0, -a, 0),
 			Color3.fromRGB(226, 204, 184),
-			M.Limestone
+			M.Limestone,
+			1.6,
+			{ Attributes = { Surface = "Hard" } }
 		)
-		rib:SetAttribute("Surface", "Hard")
 	end
 
 	-- Spawns (rows on the generated floor).

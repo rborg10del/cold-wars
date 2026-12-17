@@ -209,16 +209,13 @@ function NoseStage.build(parent: Instance)
 			{ Name = "Boundary", Size = Vector3.new(4, 400, 1200), CFrame = CFrame.new(x, 150, -60), Transparency = 1 }
 		)
 	end
-	MapKit.part(
-		parent,
-		{
-			Name = "Ceiling",
-			Size = Vector3.new(700, 4, 1200),
-			CFrame = CFrame.new(0, 200, -60),
-			Transparency = 1,
-			CanQuery = false,
-		}
-	)
+	MapKit.part(parent, {
+		Name = "Ceiling",
+		Size = Vector3.new(700, 4, 1200),
+		CFrame = CFrame.new(0, 200, -60),
+		Transparency = 1,
+		CanQuery = false,
+	})
 
 	-- Moustache stubble near the lip: thick, colliding hairs (cover for the landing).
 	for _ = 1, 16 do
@@ -268,16 +265,17 @@ function NoseStage.build(parent: Instance)
 		}
 	do
 		local pos = at(p[1], p[2])
-		local flake = MapKit.block(
+		MapKit.rounded(
 			props,
 			"SkinFlake",
 			Vector3.new(rng:NextNumber(12, 18), p[3], 2.5),
 			CFrame.new(pos + Vector3.new(0, p[3] / 2 - 0.5, 0))
 				* CFrame.Angles(rng:NextNumber(-0.08, 0.08), rng:NextNumber(-0.6, 0.6), rng:NextNumber(-0.1, 0.1)),
 			Color3.fromRGB(240, 214, 196),
-			M.Salt
+			M.Salt,
+			1.2,
+			{ Attributes = { Surface = "Hard" } }
 		)
-		flake:SetAttribute("Surface", "Hard")
 	end
 	-- Sweat beads: glossy droplets (slowing puddle + glow) on the cheeks.
 	for _, p in { { -120, 200 }, { 140, 120 }, { -160, -150 } } do

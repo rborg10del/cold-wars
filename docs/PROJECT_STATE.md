@@ -171,6 +171,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 
 Spawns and teleports go through `CharacterService:Place` (RequestStreamAroundAsync first, then pivot, MarkTeleport, `PlacedAt` attribute for the client hold). Workspace.FallenPartsDestroyHeight = −1000.
 **Persistent lobby**: MapService builds the lobby map once into workspace.Lobby at `GameConfig.LobbyOffset` (0, 0, 9000); it stays during matches. Player attribute `Deployed` (false on join and at every lobby phase) decides where CharacterService spawns a player (stage vs lobby); RespawnAll only moves deployed players; lobby kills don't count. In the lobby phase workspace.Map is empty (MapName = lobby map) and MapService:GetCurrent() returns the lobby.
+Rounded edges: `MapKit.rounded` (box with rounded top + vertical edges, ≤15 primitives) replaces sharp blocks in the lobby course, Brain arena, Nose flakes, Nostril ribs and Lung plugs. Use it for anything players see up close.
 Lobby: 45 s (30 s in Studio quick test) with a physical vote area (LobbyVoteService, VesselHub `VoteArea` at (150, 0, −95)).
 Stage list: `GameConfig.Stages` = Invasion campaign (Nose → Nostril → Lungs; missing modules are skipped), `GameConfig.ArenaStages` = extra maps for single-map modes (Skin, Brain). Map vote offers both.
 Map data may return `Look = "<LookConfig id>"`; MapService clears `workspace.Terrain` on every load.

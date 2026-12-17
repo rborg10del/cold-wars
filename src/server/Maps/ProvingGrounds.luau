@@ -41,7 +41,14 @@ end
 
 -- Two-sided floating tutorial sign (no collision, bullets pass through).
 local function sign(parent: Instance, position: Vector3, width: number, text: string)
-	local panel = MapKit.block(parent, "Sign", Vector3.new(width, 3.2, 0.3), CFrame.new(position), Color3.fromRGB(14, 18, 26), Enum.Material.SmoothPlastic)
+	local panel = MapKit.block(
+		parent,
+		"Sign",
+		Vector3.new(width, 3.2, 0.3),
+		CFrame.new(position),
+		Color3.fromRGB(14, 18, 26),
+		Enum.Material.SmoothPlastic
+	)
 	panel.CanCollide = false
 	panel.CanQuery = false
 	panel.CastShadow = false
@@ -77,7 +84,14 @@ function ProvingGrounds.buildCourse(parent: Instance): { [string]: { CFrame } }
 
 	-- Spawn pads: Immune at +Z facing -Z, Pathogen at -Z facing +Z.
 	MapKit.block(parent, "ImmunePad", Vector3.new(60, 0.4, 20), CFrame.new(0, 0.2, 170), IMMUNE, Enum.Material.Neon)
-	MapKit.block(parent, "PathogenPad", Vector3.new(60, 0.4, 20), CFrame.new(0, 0.2, -170), PATHOGEN, Enum.Material.Neon)
+	MapKit.block(
+		parent,
+		"PathogenPad",
+		Vector3.new(60, 0.4, 20),
+		CFrame.new(0, 0.2, -170),
+		PATHOGEN,
+		Enum.Material.Neon
+	)
 	for i = -2, 2 do
 		table.insert(spawns.Immune, CFrame.lookAt(Vector3.new(i * 10, 1, 170), Vector3.new(i * 10, 1, 0)))
 		table.insert(spawns.Pathogen, CFrame.lookAt(Vector3.new(i * 10, 1, -170), Vector3.new(i * 10, 1, 0)))
@@ -86,48 +100,74 @@ function ProvingGrounds.buildCourse(parent: Instance): { [string]: { CFrame } }
 	-- Mantle walls: heights 2..8, west side.
 	for i, height in { 2, 3, 4, 5, 6, 7, 8 } do
 		local x = -150 + (i - 1) * 12
-		local wall = MapKit.block(
+		local _, wall = MapKit.rounded(
 			parent,
 			`Mantle{height}`,
 			Vector3.new(8, height, 10),
 			CFrame.new(x, height / 2, 100),
-			TRIM:Lerp(IMMUNE, i / 10)
+			TRIM:Lerp(IMMUNE, i / 10),
+			nil,
+			0.6
 		)
 		label(wall, `{height}`)
 	end
 
 	-- Vault rails: thin obstacles.
 	for i, height in { 2.5, 3.5, 4 } do
-		MapKit.block(parent, `Vault{height}`, Vector3.new(10, height, 1.5), CFrame.new(-150 + (i - 1) * 16, height / 2, 60), TRIM)
+		MapKit.rounded(
+			parent,
+			`Vault{height}`,
+			Vector3.new(10, height, 1.5),
+			CFrame.new(-150 + (i - 1) * 16, height / 2, 60),
+			TRIM,
+			nil,
+			0.6
+		)
 	end
 
 	-- Slide ramp: elevated deck with a long downhill slope toward -Z.
-	MapKit.block(parent, "RampDeck", Vector3.new(24, 16, 24), CFrame.new(100, 8, 110), TRIM)
+	MapKit.rounded(parent, "RampDeck", Vector3.new(24, 16, 24), CFrame.new(100, 8, 110), TRIM, nil, 1)
 	MapKit.ramp(parent, "SlideRamp", Vector3.new(100, 0, 18), Vector3.new(100, 16, 98), 24, TRIM:Lerp(FLOOR, 0.5))
 	-- Stairs up to the deck.
 	for step = 1, 8 do
-		MapKit.block(parent, "Stair", Vector3.new(6, step * 2, 3), CFrame.new(115, step, 123 - step * 3 + 3), TRIM)
+		MapKit.rounded(
+			parent,
+			"Stair",
+			Vector3.new(6, step * 2, 3),
+			CFrame.new(115, step, 123 - step * 3 + 3),
+			TRIM,
+			nil,
+			0.5
+		)
 	end
 
 	-- Crawl tunnels.
 	-- Heights match MovementConfig.HipOffset: prone body ≈ 2.5 tall, crouched ≈ 4.8, standing ≈ 5.6.
-	MapKit.block(parent, "ProneTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(60, 3.2 + 1, 0), TRIM)
+	MapKit.rounded(parent, "ProneTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(60, 3.2 + 1, 0), TRIM, nil, 0.8)
 	for _, x in { 52.5, 67.5 } do
-		MapKit.block(parent, "ProneTunnelWall", Vector3.new(1, 5.2, 30), CFrame.new(x, 2.6, 0), TRIM)
+		MapKit.rounded(parent, "ProneTunnelWall", Vector3.new(1, 5.2, 30), CFrame.new(x, 2.6, 0), TRIM, nil, 0.45)
 	end
-	MapKit.block(parent, "CrouchTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(95, 5.2 + 1, 0), TRIM)
+	MapKit.rounded(parent, "CrouchTunnelRoof", Vector3.new(14, 2, 30), CFrame.new(95, 5.2 + 1, 0), TRIM, nil, 0.8)
 	for _, x in { 87.5, 102.5 } do
-		MapKit.block(parent, "CrouchTunnelWall", Vector3.new(1, 7.2, 30), CFrame.new(x, 3.6, 0), TRIM)
+		MapKit.rounded(parent, "CrouchTunnelWall", Vector3.new(1, 7.2, 30), CFrame.new(x, 3.6, 0), TRIM, nil, 0.45)
 	end
 
 	-- Lean / cover walls in the middle lane.
 	for i = -3, 3 do
 		local height = if i % 2 == 0 then 4.5 else 10
-		MapKit.block(parent, "Cover", Vector3.new(8, height, 2), CFrame.new(i * 22, height / 2, -40 + (i % 3) * 18), TRIM)
+		MapKit.rounded(
+			parent,
+			"Cover",
+			Vector3.new(8, height, 2),
+			CFrame.new(i * 22, height / 2, -40 + (i % 3) * 18),
+			TRIM,
+			nil,
+			0.8
+		)
 	end
 
 	-- Climb tower: a vine on its +Z face, ledge on top to mantle onto.
-	MapKit.block(parent, "ClimbTower", Vector3.new(16, 24, 16), CFrame.new(-120, 12, -80), TRIM)
+	MapKit.rounded(parent, "ClimbTower", Vector3.new(16, 24, 16), CFrame.new(-120, 12, -80), TRIM, nil, 1.2)
 	MapKit.climbVine(parent, Vector3.new(-120, 0, -72), 24, Vector3.zAxis, 4, Color3.fromRGB(120, 170, 90))
 
 	-- Tutorial signs at each station.
