@@ -304,6 +304,7 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 
 ### Cross-area edits (weapons thread)
 - `Shared/Config/TouchConfig.luau`: added slots `Ultimate` (0.54, 0.72) and `Melee` (0.54, 0.60) for the ULT and MELEE touch buttons.
+- `DebugService`/`DebugController` (F4 panel): COMBAT section (refill ammo, full ultimate, reset ability cooldown, spawn 1 enemy close, bot tier Recruit/Regular/Veteran/Elite); the panel is now a ScrollingFrame so the longer list fits small screens.
 - `ProfileService`: profile fields `Counters` and `Achievements` (defaults + type). `ChallengeConfig`: 5 combat dailies (Headshots, DamageDealt, UltimatesUsed, Kills_Sniper, Kills_Shotgun); AchievementService feeds them through `ProfileService:Progress` (damage batched every 2 s).
 - Infection mode wiring: `MatchService.runInfection` + branch in `runMatch`, `GameConfig.Infection` + "Infection" appended to `ModeRotation`, and a generic `Notify "Banner"` handler in `HudController` ({ Title, Subtitle?, Color?, Duration? }).
 - **Ownership change (agreed with foundation, 2026-12-17):** `src/server/Characters/*` (CharacterVisuals, BodyKit, ImmuneBodies, PathogenBodies) and `src/client/Characters/*` now belong to the weapons thread. CharacterService still calls `CharacterVisuals.apply` at spawn; WeaponService re-applies after a mid-life class change.

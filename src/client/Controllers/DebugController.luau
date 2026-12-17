@@ -23,7 +23,7 @@ local DebugController = {
 	Priority = 95,
 }
 
-local panel: Frame? = nil
+local panel: ScrollingFrame? = nil
 
 local function send(command: string, arg: any?)
 	Remotes.event(Remotes.Names.DebugCommand):FireServer(command, arg)
@@ -36,11 +36,15 @@ local function build()
 	screen.DisplayOrder = 30
 	screen.Parent = player:WaitForChild("PlayerGui")
 
-	local frame = Instance.new("Frame")
+	-- scrolls when the button list is taller than the screen
+	local frame = Instance.new("ScrollingFrame")
 	frame.AnchorPoint = Vector2.new(0, 0.5)
 	frame.Position = UDim2.new(0, 12, 0.5, 0)
-	frame.Size = UDim2.fromOffset(220, 0)
-	frame.AutomaticSize = Enum.AutomaticSize.Y
+	frame.Size = UDim2.new(0, 232, 0.9, 0)
+	frame.CanvasSize = UDim2.new()
+	frame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	frame.ScrollBarThickness = 4
+	frame.BorderSizePixel = 0
 	frame.BackgroundColor3 = Color3.fromRGB(12, 14, 20)
 	frame.BackgroundTransparency = 0.1
 	frame.Visible = false
@@ -121,6 +125,25 @@ local function build()
 	button("Progress challenges", grey, function()
 		send("ProgressChallenges")
 	end)
+	-- Weapons thread (cross-area edit noted in PROJECT_STATE)
+	header("COMBAT")
+	button("Refill ammo", grey, function()
+		send("RefillAmmo")
+	end)
+	button("Full ultimate", grey, function()
+		send("FullUltimate")
+	end)
+	button("Reset ability cooldown", grey, function()
+		send("ResetAbility")
+	end)
+	button("Spawn 1 enemy close", Color3.fromRGB(120, 40, 50), function()
+		send("SpawnDummyEnemy")
+	end)
+	for _, tier in { "Recruit", "Regular", "Veteran", "Elite" } do
+		button(`Bot tier: {tier}`, grey, function()
+			send("BotTier", tier)
+		end)
+	end
 	panel = frame
 end
 

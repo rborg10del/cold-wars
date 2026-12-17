@@ -78,6 +78,38 @@ local commands: { [string]: (Player, any) -> () } = {
 			profiles:Progress(player, key, 5)
 		end
 	end,
+	-- Weapons thread (cross-area edit noted in PROJECT_STATE)
+	RefillAmmo = function(player)
+		Loader.get("WeaponService"):RefillAmmo(player, 1)
+	end,
+	FullUltimate = function(player)
+		Loader.get("UltimateService"):AddCharge(player, 100)
+	end,
+	ResetAbility = function(player)
+		Loader.get("AbilityService"):ResetCooldowns(player)
+	end,
+	BotTier = function(_, tier)
+		local CombatConfig = require(Shared.Weapons.CombatConfig)
+		if type(tier) == "string" and CombatConfig.Bots.Tiers[tier] then
+			local bots = Loader.get("BotService")
+			bots:SetDefaultTier("Immune", tier)
+			bots:SetDefaultTier("Pathogen", tier)
+		end
+	end,
+	SpawnDummyEnemy = function(player)
+		-- one enemy bot that stands 12 studs ahead: quick hit-reaction / melee checks
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local team = player:GetAttribute("Team")
+		if root then
+			Loader.get("BotService"):Spawn(
+				if team == "Pathogen" then "Immune" else "Pathogen",
+				root.CFrame * CFrame.new(0, 3, -12),
+				nil,
+				false
+			)
+		end
+	end,
 }
 
 function DebugService:Init()
