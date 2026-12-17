@@ -1,0 +1,54 @@
+# COLD WARS
+
+A Roblox multiplayer shooter set inside the human body: the **Immune System** (white blood cells) versus the **Pathogens** (viruses and bacteria), fought across a multi-stage invasion (Skin → Nose → Final Organ).
+
+All game code lives in this repository as Luau files and is synced into Roblox Studio with **Rojo**. You do not copy-paste scripts into Studio by hand.
+
+## One-time setup (about 10 minutes)
+
+1. **Install Roblox Studio** if you have not already.
+2. **Install Rokit** (the tool manager that installs Rojo for you):
+   - Windows (PowerShell): `Invoke-RestMethod https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.ps1 | Invoke-Expression`
+   - macOS / Linux (Terminal): `curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash`
+   - Close and reopen your terminal afterwards.
+3. **Get the code**: `git clone https://github.com/rborg10del/cold-wars.git` then `cd cold-wars`.
+   (No git? Use GitHub's green "Code" button → "Download ZIP", unzip, and open a terminal in that folder.)
+4. **Install the project tools** (Rojo, Selene, StyLua at the versions in `rokit.toml`): `rokit install`
+5. **Install the Rojo Studio plugin**: `rojo plugin install` (restart Studio afterwards). You should now see a **Rojo** button in Studio's Plugins tab.
+
+## Every time you work on the game
+
+### Option A: live sync (recommended)
+
+1. In a terminal inside the project folder: `git pull` then `rojo serve`
+2. Open Roblox Studio, create a new **Baseplate** place (or open your saved Cold Wars place).
+3. Plugins tab → **Rojo** → **Connect**. Studio now mirrors the repository. Any file change in the repo shows up in Studio instantly.
+4. Press **Play** (F5) to test with one player, or Test tab → **Clients and Servers** → 2–4 players to test teams and combat.
+
+Delete the default `Baseplate` part and `SpawnLocation` if they exist; the game builds its own maps and spawns from code.
+
+### Option B: build a place file
+
+`rojo build -o ColdWars.rbxlx`, then double-click `ColdWars.rbxlx` to open it in Studio.
+
+## Controls (current)
+
+| Input | Action |
+|---|---|
+| WASD | Move (momentum based) |
+| Shift (hold) | Sprint |
+| C / Ctrl | Crouch (tap) · Slide (while sprinting) |
+| Z | Prone (toggle) |
+| Space | Jump · Mantle/vault when facing a ledge |
+| Q / E | Lean left / right (hold) |
+| V | Toggle first/third person (debug) |
+
+## Where things live
+
+See `CLAUDE.md` for architecture rules and `docs/PROJECT_STATE.md` for the running record of every script, system, asset dependency and outstanding task. `TASKS.md` is the ordered roadmap. `docs/DECISIONS.md` lists design/technical decisions you can overturn.
+
+## Troubleshooting
+
+- **Rojo says "connection refused"**: `rojo serve` is not running, or it is running in a different folder.
+- **Nothing happens on Play**: open View → Output. Every system logs `[ColdWars]` / `[Loader]` lines; a red error names the failing file.
+- **"rokit: command not found"**: reopen your terminal after installing Rokit.
