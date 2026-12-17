@@ -199,7 +199,10 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Combat/AchievementService.luau` | MS (Service) | Bump(player, counter, n) combat counters (mirrored to daily challenges), unlocks achievements, GetCareer | ProfileService, DamageService, MatchService |
 | `src/client/Weapons/EnemyOutlineController.luau` | MS (Controller) | Accessibility enemy outline (setting EnemyOutline), 4 Hz | SettingsController, CombatFx |
 | `src/client/Weapons/GrenadeWarning.luau` | MS (helper) | Grenade danger markers, updated each frame by CombatFxController | — |
-| `src/client/Weapons/DamageNumbers.luau` | MS (helper) | Crosshair customization (settings: color White/Green/Cyan/Yellow/Magenta, size 0.5–2×, opacity, center dot) | Done | `CombatHudController` (readCrosshairSettings/applyCrosshairStyle), `SettingsConfig` |
+| `src/shared/Weapons/Medals.luau` | MS (data) | Medal list, chain window, long-shot distance, streak thresholds | — |
+| `src/server/Combat/MedalService.luau` | MS (Service) | Awards medals from KillCredited/Killed, XP via ProfileService, `Streak` attribute, ResetMatch() | DamageService, ProfileService, MatchService |
+| `src/client/Weapons/DamageNumbers.luau` | MS (helper) | Kill medals: Double/Triple/Outbreak chains (4 s), 5/10/15 streaks, Revenge, Shutdown (5+ streak), Long Shot (120+ studs), Backstab, First Infection; XP each; HUD medal stack under the kill notice; player attribute `Streak` | Done | `Shared/Weapons/Medals.luau`, `Combat/MedalService.luau`, `CombatHudController.showMedal` |
+| Crosshair customization (settings: color White/Green/Cyan/Yellow/Magenta, size 0.5–2×, opacity, center dot) | Done | `CombatHudController` (readCrosshairSettings/applyCrosshairStyle), `SettingsConfig` |
 | High-contrast enemy outline (setting, off by default): yellow outline on the nearest 16 enemies within 250 studs, never through walls, skips bodies with a reveal/buff highlight | Done | `EnemyOutlineController`, `CombatConfig.Feedback.EnemyOutline` |
 | Grenade danger markers: live thrown grenades whose blast can reach you get a pulsing "!" marker (on the grenade, or pinned to the screen edge), ring fills as the fuse runs out | Done | `client/Weapons/GrenadeWarning.luau` (helper), `CombatFxController` |
 | Floating damage numbers at hit points when the DamageNumbers setting is on | SettingsController |
@@ -285,6 +288,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 |---|---|---|---|
 | Player | Kills / Deaths / Assists | DamageService | Scoreboard stats |
 | Player | Skin_<weaponId> / WKills_<weaponId> | ArmoryService | Equipped finish id (nil = Standard) / lifetime kills with that weapon |
+| Player | Streak | MedalService | Kills since last death (reset on death and match end) |
 | Player | UltCharge | UltimateService | Ultimate meter 0..100 (kept through death, reset on team change / match end) |
 | Character | EquippedWeapon | WeaponService | Weapon id in hand |
 | Character | Aiming / Charging | WeaponService | ADS / cannon charging (third-person pose + fx) |
@@ -320,5 +324,5 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 - `src/shared/Net/Remotes.luau`: weapons remotes, including `RequestWeaponSkin` (RemoteFunction).
 
 ### Asset dependencies (weapons)
-- Sounds `MeleeSwing`, `MeleeHit` (SoundLibrary, ids empty).
+- Sounds `MeleeSwing`, `MeleeHit`, `Medal` (SoundLibrary, ids empty).
 All weapon models are code-built placeholders. Every `SoundLibrary` entry is empty until real sounds are chosen: fire per weapon class, reload/shell/bolt, explosion/splash, hitmarker/headshot/kill confirm, damage taken, ability cues. Optional later: weapon meshes (drop a model with Handle + Muzzle/Aim/LeftGrip attachments into ReplicatedStorage.Assets.Weapons.<WeaponId>), reload/inspect animations.

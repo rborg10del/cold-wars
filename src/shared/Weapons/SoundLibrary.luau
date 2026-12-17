@@ -45,6 +45,7 @@ SoundLibrary.Sounds = {
 	Hitmarker = { id = "", volume = 0.5 },
 	HeadshotMarker = { id = "", volume = 0.6 },
 	KillConfirm = { id = "", volume = 0.7 },
+	Medal = { id = "", volume = 0.6 },
 	DamageTaken = { id = "", volume = 0.4 },
 	-- Abilities
 	AbilityImmune = { id = "", volume = 0.6 },

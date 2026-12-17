@@ -60,6 +60,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [ ] [W] Final-kill replay on match end (deferred: wait for a playtest of the foundation's match-end cinematic so the two don't fight over the camera)
 - [x] [W] Colorblind-friendly enemy outline option
 - [x] [W] Crosshair customization (color, size, opacity, dot)
+- [x] [W] Kill medals (multi-kills, streaks, revenge, shutdown, long shot, backstab)
 
 ## Phase 4 — First battlefield and objectives
 - [x] [F] Round/stage state machine (Lobby → Stage 1 → 2 → 3 → End), timers, team scores

@@ -32,6 +32,7 @@ local StatusEffects = require(Shared.Weapons.StatusEffects)
 local Abilities = require(Shared.Weapons.Abilities)
 local Ultimates = require(Shared.Weapons.Ultimates)
 local Melee = require(Shared.Weapons.Melee)
+local Medals = require(Shared.Weapons.Medals)
 local DamageNumbers = require(script.Parent.DamageNumbers)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 
@@ -424,6 +425,20 @@ local function buildFeed(parent: Instance)
 		TextStrokeTransparency = 1,
 		Parent = parent,
 	})
+	-- kill medals stack under the notify line (MedalService)
+	ui.medals = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.5, 92),
+		Size = UDim2.fromOffset(420, 90),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	}, {
+		make("UIListLayout", {
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 3),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
 	ui.indicators = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = parent })
 	ui.flash = make("Frame", {
 		Size = UDim2.fromScale(1, 1),
@@ -482,6 +497,47 @@ local function notify(text: string, color: Color3)
 	task.delay(1.6, function()
 		if n.Text == text then
 			TweenService:Create(n, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end
+
+local medalOrder = 0
+local function showMedal(name: string, xp: number?, color: Color3)
+	local holder = ui.medals
+	if not holder then
+		return
+	end
+	medalOrder += 1
+	local rows = {}
+	for _, child in holder:GetChildren() do
+		if child:IsA("TextLabel") then
+			table.insert(rows, child)
+		end
+	end
+	if #rows >= 3 then
+		table.sort(rows, function(a, b)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		rows[1]:Destroy()
+	end
+	local row = label({
+		LayoutOrder = medalOrder,
+		Size = UDim2.fromOffset(420, 26),
+		Text = if xp then `{name}  +{xp}` else name,
+		TextSize = 22,
+		TextColor3 = color,
+		Font = Enum.Font.GothamBlack,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeTransparency = 0.4,
+		Parent = holder,
+	})
+	row.TextSize = 28
+	TweenService:Create(row, TweenInfo.new(0.2), { TextSize = 20 }):Play()
+	task.delay(2.2, function()
+		if row.Parent then
+			TweenService:Create(row, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			task.wait(0.45)
+			row:Destroy()
 		end
 	end)
 end
@@ -765,6 +821,10 @@ local function onFeedback(kind: string, data: any)
 	elseif kind == "unlock" then
 		notify(`UNLOCKED  {data.text}`, Color3.fromRGB(255, 210, 80))
 		SoundLibrary.play("KillConfirm", nil)
+	elseif kind == "medal" then
+		local medal = Medals.ById[data.id]
+		showMedal(tostring(data.name), data.xp, if medal then medal.Color else theme.accent)
+		SoundLibrary.play("Medal", nil)
 	elseif kind == "ult_ready" then
 		notify(`{string.upper(tostring(data.name))} READY  ·  PRESS X`, theme.accent)
 	elseif kind == "ammo_pickup" then
