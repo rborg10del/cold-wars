@@ -96,6 +96,9 @@ local CombatConfig = {
 		DeathRecapTime = 8,
 		-- Spectate-the-killer camera while dead (DeathCamController).
 		DeathCam = { Enabled = true, Delay = 1.4, Distance = 9, Shoulder = 2.2, Height = 1.6 }, -- seconds the "eliminated by" panel stays (cleared on respawn)
+		-- Accessibility outline (EnemyOutlineController; setting "EnemyOutline"). Yellow reads
+		-- against both faction palettes for red/green colour blindness.
+		EnemyOutline = { Range = 250, MaxOutlined = 16, Color = Color3.fromRGB(255, 214, 0) },
 		CrosshairBase = 10, -- pixels of gap at zero spread
 		CrosshairPerDegree = 9,
 		FovDefault = 80,

@@ -32,6 +32,7 @@ SettingsConfig.List = {
 	{ Id = "HeartbeatPulse", Label = "Heartbeat light pulse", Kind = "Toggle", Default = true },
 	-- weapons thread (client/Weapons/DamageNumbers)
 	{ Id = "DamageNumbers", Label = "Floating damage numbers", Kind = "Toggle", Default = false },
+	{ Id = "EnemyOutline", Label = "High-contrast enemy outline", Kind = "Toggle", Default = false },
 } :: { Setting }
 
 local byId: { [string]: Setting } = {}
