@@ -79,4 +79,4 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Performance pass: map part counts measured (Lune smoke test), CanTouch off on map geometry, env tag attributes cached, remote ground probes at 20 Hz, all client/server loops throttled
 - [x] [W] First-person viewmodel blending for sprint, slide, landing (weapons thread owns the viewmodel)
 - [x] [F] Touch controls: movement buttons (sprint toggle, crouch/slide, prone, lean) + AddButton API
-- [ ] [W] Touch buttons for fire/aim/reload/grenade/ability/swap via TouchControlsController:AddButton (slots reserved in TouchConfig)
+- [x] [W] Touch buttons for fire/aim/reload/grenade/ability/swap via TouchControlsController:AddButton (slots reserved in TouchConfig)

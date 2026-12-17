@@ -131,6 +131,8 @@ Toxic, Swarm, Spreader, Armored, Mutant) live in `Shared/Weapons/Loadouts.luau`;
 | Inspect | H | — |
 | Class menu | B | D-pad up |
 
+Touch: FIRE (hold), AIM (hold), R, G, F and ⇄ buttons, registered through the foundation's `TouchControlsController` (slots in `Shared/Config/TouchConfig`).
+
 ## 6. Testing in Studio
 1. `rojo serve`, connect the Rojo plugin, press **Play** (Studio's Play, not Play Here).
 2. Four training dummies spawn ~40–160 studs in front of the Immune spawn (Studio only;

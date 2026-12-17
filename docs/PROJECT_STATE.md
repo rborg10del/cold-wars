@@ -196,7 +196,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Combat/ProjectileService.luau` | MS (Service) | Server projectile sim, explosions, destructible objects; `LaunchFromBot` for NPC shooters | DamageService, StatusService, ZoneService |
 | `src/server/Combat/ZoneService.luau` | MS (Service) | Lingering area damage/heal/status zones | DamageService, StatusService |
 | `src/server/Combat/TrainingDummyService.luau` | MS (Service) | Studio-only R15 test dummies in workspace.CombatNPCs | MapService (optional) |
-| `src/client/Weapons/WeaponController.luau` | MS (Controller) | Input, client prediction, firing, ADS, recoil, HUD state API | CameraController, MovementController, Viewmodel, CombatFx, CombatFxController |
+| `src/client/Weapons/WeaponController.luau` | MS (Controller) | Input (keyboard, gamepad, touch buttons via TouchControlsController), client prediction, firing, ADS, recoil, HUD state API | CameraController, MovementController, Viewmodel, CombatFx, CombatFxController |
 | `src/client/Weapons/Viewmodel.luau` | MS (helper) | First-person weapon + arms, procedural animation layers | ModelBuilder, Spring |
 | `src/client/Weapons/CombatFx.luau` | MS (helper) | Cosmetic effects built from parts/default particles; styled `shot`, `explosionFor`, `elimination` | WeaponRegistry, VfxProfiles |
 | `src/shared/Weapons/VfxProfiles.luau` | MS (data) | Per-weapon VFX style names (muzzle, tracer, impact, explosion, tracerEvery) | — |

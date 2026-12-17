@@ -607,6 +607,27 @@ local function bindInput()
 	ContextActionService:BindAction("CW_Ability", handle, false, Enum.KeyCode.F, Enum.KeyCode.ButtonL1)
 	ContextActionService:BindAction("CW_Inspect", handle, false, Enum.KeyCode.H)
 
+	-- Touch: same handler through the foundation's TouchControlsController (reserved slots).
+	local okTouch, touch = pcall(Loader.get, "TouchControlsController")
+	if okTouch and touch then
+		local function touchButton(name: string, label: string, action: string, hold: boolean)
+			touch:AddButton(name, {
+				Label = label,
+				Slot = name,
+				Hold = hold,
+				Callback = function(began: boolean)
+					handle(action, if began then Enum.UserInputState.Begin else Enum.UserInputState.End, nil :: any)
+				end,
+			})
+		end
+		touchButton("Fire", "FIRE", "CW_Fire", true)
+		touchButton("Aim", "AIM", "CW_Aim", true)
+		touchButton("Reload", "R", "CW_Reload", false)
+		touchButton("Grenade", "G", "CW_Grenade", false)
+		touchButton("Ability", "F", "CW_Ability", false)
+		touchButton("Swap", "⇄", "CW_Swap", false)
+	end
+
 	UserInputService.InputChanged:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseMovement then
 			mouseDelta += Vector2.new(input.Delta.X, input.Delta.Y)
