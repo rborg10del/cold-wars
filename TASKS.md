@@ -129,6 +129,6 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Class roles (Assault, Recon, Support, ...) in the class menu + always-visible CLASS chip; unique sidearm per role group (4 new pistols)
 - [x] [F] Camera presentation pass: bob rides the gait phase (dips on footfalls), momentum pitch/roll, idle breathing (CameraConfig.FollowGait…)
 - [x] [F] Lungs stage on Terrain + backdrop
-- [ ] [F] Brain/Skin rebuilt on Terrain for arena modes (or retired)
+- [x] [F] Brain/Skin rebuilt on Terrain for arena modes (Skin fully sculpted; Brain cortex + gyri sculpted, props rounded)
 - [x] [F] Mesh pipeline: code-generated organic meshes (assets/meshes, tools/meshes) + automatic swap (MeshConfig/MeshLibrary); Risto imports per docs/MESHES.md. Weapon shells + wiring faction bodies left to the weapons thread
 - [ ] [F] Audio pass (needs sound ids)

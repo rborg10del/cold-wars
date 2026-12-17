@@ -90,7 +90,9 @@ Beyond the play space (client backdrop): cilia beating along the trachea roof, a
 chamber roof that swell with every breath, capillaries carrying red cells between them, oxygen
 motes drifting deeper on each inhale, and the larynx (vocal folds, pulsing throat) behind the mouth.
 
-## Arena map — The Brain (360 × 900)
+## Arena map — The Brain (360 × 900, Terrain cortex)
+
+The floor, the two lane gyri and the edge gyri are one sculpted Terrain surface with shallow sulci grooves; towers, bridges, nodules and the core are rounded parts.
 
 ![Brain](maps/BrainStage.png)
 

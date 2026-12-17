@@ -176,6 +176,22 @@ LookConfig.Looks = {
 			CrackedLava = Color3.fromRGB(170, 50, 70), -- capillary-rich patches
 		},
 	},
+	-- Brain arena: night-purple neural field (effects come from the map module), cortex terrain colours.
+	Brain = {
+		Lighting = {
+			Ambient = Color3.fromRGB(80, 66, 120),
+			OutdoorAmbient = Color3.fromRGB(70, 60, 110),
+			ClockTime = 0,
+			Brightness = 1.5,
+			FogEnd = 1000,
+			FogColor = Color3.fromRGB(50, 36, 90),
+		},
+		TerrainColors = {
+			Sand = Color3.fromRGB(196, 150, 170), -- grey-pink cortex
+			Ground = Color3.fromRGB(168, 122, 150), -- gyri
+			Mud = Color3.fromRGB(110, 76, 108), -- sulci grooves
+		},
+	},
 } :: { [string]: Look }
 
 function LookConfig.get(id: string?): Look?
