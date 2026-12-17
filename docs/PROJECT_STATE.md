@@ -14,11 +14,14 @@ Last updated: 2026-12-17 (foundation thread)
 | Map loading + spawn selection | Done | `src/server/Services/MapService.luau`, `src/server/Maps/*` |
 | Proving Grounds test map (mantle walls, vault rails, slide ramp, crawl tunnels, cover) | Done | `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
 | `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
+| `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
+| `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
 | `src/server/Maps/ProvingGrounds.luau` |
 | Server movement validation (stance, hip height, hitbox pose, lean/pitch replication, speed check) | Done | `src/server/Services/MovementService.luau` |
 | Procedural pose layer (stance/lean/pitch on R15 joints) | Done (server snap + client blend) | `src/shared/Movement/CharacterPose.luau`, `src/client/Controllers/CharacterPoseController.luau` |
 | Hybrid camera: scriptable first-person (bob, strafe tilt, landing spring, lean offset/roll, slide roll, sprint/slide FOV), death cam, debug third-person (V), recoil/FOV/sensitivity API | Done | `src/client/Controllers/CameraController.luau` |
+| Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
 | Movement: momentum accel/decel, sprint, crouch, slide (slope-aware, steerable), prone, jump (coyote, buffer, slide-jump carry), hard landing, mantle, vault, lean | Done | `src/client/Controllers/MovementController.luau` |
 
 ## Script inventory
@@ -45,6 +48,8 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/server/Maps/MapKit.luau` | ServerScriptService.Server.Maps.MapKit | MS (helper) | Part/wedge/tube/spawn helpers for code-built maps | — |
 | `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
 | `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
+| `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
+| `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
 | `src/server/Maps/ProvingGrounds.luau` | ServerScriptService.Server.Maps.ProvingGrounds | MS (map) | Movement test course / default map | MapKit |
 
@@ -79,7 +84,7 @@ Character visuals: all parts under `Character.FactionBody` are CanQuery=false; r
 ## Asset dependencies
 No external assets yet. Everything visual is built from primitives in code.
 Needed later (Risto to create/upload; never invent IDs):
-- Animations: idle/walk/run/crouch/prone/slide/mantle/land, per-weapon hold/reload/inspect, hit react, death.
+- Animations (paste ids into `AnimationConfig.Slots`; when all locomotion slots are filled the stock Animate script is disabled automatically): Idle, Walk, Run, Sprint, CrouchIdle, CrouchWalk, ProneIdle, ProneCrawl, Slide, Fall, Mantle, Vault, LandHard; per-weapon hold/reload/inspect, hit react, death.
 - Sounds: footsteps per surface, slide, land, every weapon fire/reload/impact, hit marker, kill confirm, UI.
 - Meshes (optional upgrade): faction bodies, weapon models.
 

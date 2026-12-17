@@ -17,8 +17,8 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Lean (Q/E) with replication to other players
 - [x] [F] Server-side stance validation + hitbox changes (crouch/prone/slide)
 - [x] [F] Procedural third-person pose (body pitch follows aim, stance lowering, lean tilt)
-- [ ] [F] Movement speed modifiers per equipped weapon (hook for [W])
-- [ ] [F] Animation system: AnimationController module that blends layered tracks once real animations exist
+- [x] [F] Movement speed modifiers per equipped weapon (hook for [W])
+- [x] [F] Animation system: AnimationController module that blends layered tracks once real animations exist
 
 ## Phase 3 — Weapons and combat
 - [ ] [W] Weapon framework: shared weapon definitions, client fire/ADS/recoil/sway, server validation
