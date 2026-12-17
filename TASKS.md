@@ -117,4 +117,4 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Tactical dive and contextual climbing (weapon inspect shipped by the weapons thread)
 - [ ] [F] Replicate the climb state so other players see a climbing pose (arms reaching, alternating legs)
 - [x] [F] Blood-vessel hub lobby world (The Artery: training course inside an artery)
-- [ ] [F] Client-side boot in the Lune simulator
+- [x] [F] Client-side boot in the Lune simulator (tools/smoke/client_boot.luau)
