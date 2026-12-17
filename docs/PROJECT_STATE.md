@@ -197,12 +197,14 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
 | Spectate-the-killer death cam (over the killer's shoulder until respawn; Stage phase only) | Done | `src/shared/Weapons/Achievements.luau` | MS (data) | Achievement list, kill-category counters, which counters are profile stats | — |
 | `src/server/Combat/AchievementService.luau` | MS (Service) | Bump(player, counter, n) combat counters (mirrored to daily challenges), unlocks achievements, GetCareer | ProfileService, DamageService, MatchService |
+| `src/client/Weapons/DamageNumbers.luau` | MS (helper) | Floating damage numbers at hit points when the DamageNumbers setting is on | SettingsController |
 | `src/shared/Weapons/Melee.luau` | MS (data) | Quick-melee definitions per faction | — |
 | `src/server/Combat/MeleeService.luau` | MS (Service) | Validates MeleeAttack, picks the target, Strike() for bots, IsLocked() fire lockout | CombatUtil, DamageService |
 | `src/client/Weapons/HitReactionController.luau` | MS (Controller) | Plays HitReaction broadcasts as Waist/Neck flinches within 180 studs; stagger camera jolt for the local victim | CombatConfig, CameraController |
 | `src/client/Weapons/DeathCamController.luau` |
 | Faction ultimates with a killstreak-style charge meter (Cytokine Storm / Outbreak), key X | Done | `Shared/Weapons/Ultimates.luau`, `UltimateService.luau`, HUD meter |
 | Infection mode (patient zero, the fallen turn Pathogen, survivors win on time; solo uses Pathogen bots) | Done | `src/server/Modes/InfectionService.luau`, `MatchService.runInfection` |
+| Floating damage numbers (setting "Floating damage numbers", off by default; nearby hits merge, gold headshots, red kills) | Done | `client/Weapons/DamageNumbers.luau` (helper), `CombatHudController` |
 | Bots use their class ability (after ~8 s, then 1.5× the player cooldown; heals only when hurt) and the faction ultimate (after ~110 s alive, target within 25 studs) | Done | `AbilityService:UseForBot`, `UltimateService:UseForBot`, `BotService.useAbilities`, `CombatConfig.Bots` |
 | Quick melee per faction (Membrane Bash / Spike Lunge): T / R3 / touch MELEE, 55 dmg, 100 from behind, 0.9 s cooldown, 0.45 s fire lockout; server picks the target (cone + range + LOS); bots melee at point blank | Done | `Shared/Weapons/Melee.luau`, `Combat/MeleeService.luau`, `WeaponController`, `CombatFx.melee` |
 | Hit reactions: every hit broadcasts a torso/head flinch (Waist/Neck `.Transform`, stacks with the pose layer's C0); a single hit ≥ 45 staggers (Staggered status: 0.45 s slow, then 2.5 s immunity) with a camera jolt for the victim | Done | `DamageService.hitReaction`, `HitReactionController`, `CombatConfig.HitReactions` |
@@ -304,6 +306,7 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 
 ### Cross-area edits (weapons thread)
 - `Shared/Config/TouchConfig.luau`: added slots `Ultimate` (0.54, 0.72) and `Melee` (0.54, 0.60) for the ULT and MELEE touch buttons.
+- `SettingsConfig`: toggle `DamageNumbers` (default off).
 - `DebugService`/`DebugController` (F4 panel): COMBAT section (refill ammo, full ultimate, reset ability cooldown, spawn 1 enemy close, bot tier Recruit/Regular/Veteran/Elite); the panel is now a ScrollingFrame so the longer list fits small screens.
 - `ProfileService`: profile fields `Counters` and `Achievements` (defaults + type). `ChallengeConfig`: 5 combat dailies (Headshots, DamageDealt, UltimatesUsed, Kills_Sniper, Kills_Shotgun); AchievementService feeds them through `ProfileService:Progress` (damage batched every 2 s).
 - Infection mode wiring: `MatchService.runInfection` + branch in `runMatch`, `GameConfig.Infection` + "Infection" appended to `ModeRotation`, and a generic `Notify "Banner"` handler in `HudController` ({ Title, Subtitle?, Color?, Duration? }).

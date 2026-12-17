@@ -55,7 +55,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Quick melee per faction (backstabs, bots melee at point blank)
 - [x] [W] Bots use their class ability and ultimate
 - [x] [W] Combat debug commands in the F4 panel (refill, full ult, reset ability, close enemy, bot tier)
-- [ ] [W] Floating damage numbers (setting, off by default)
+- [x] [W] Floating damage numbers (setting, off by default)
 - [ ] [W] Killcam-style final-kill replay on match end (cosmetic)
 
 ## Phase 4 — First battlefield and objectives

@@ -32,6 +32,7 @@ local StatusEffects = require(Shared.Weapons.StatusEffects)
 local Abilities = require(Shared.Weapons.Abilities)
 local Ultimates = require(Shared.Weapons.Ultimates)
 local Melee = require(Shared.Weapons.Melee)
+local DamageNumbers = require(script.Parent.DamageNumbers)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 
 local localPlayer = Players.LocalPlayer
@@ -694,6 +695,9 @@ local function onFeedback(kind: string, data: any)
 			else Color3.new(1, 1, 1)
 		showHitmarker(color, data.killed or headshot)
 		SoundLibrary.play(if headshot then "HeadshotMarker" else "Hitmarker", nil)
+		if typeof(data.position) == "Vector3" and type(data.damage) == "number" then
+			DamageNumbers.show(data.position, data.damage, headshot, data.killed == true)
+		end
 	elseif kind == "kill" then
 		notify(
 			if data.headshot then `ELIMINATED {data.victim}  ·  HEADSHOT` else `ELIMINATED {data.victim}`,
