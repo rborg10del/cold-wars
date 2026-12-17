@@ -43,6 +43,7 @@ type Track = {
 	strikes: number,
 	exemptUntil: number,
 	lastLookSend: number,
+	lastPoseWrite: number,
 }
 
 local tracks: { [Player]: Track } = {}
@@ -57,6 +58,7 @@ local function getTrack(player: Player): Track
 			strikes = 0,
 			exemptUntil = 0,
 			lastLookSend = 0,
+			lastPoseWrite = 0,
 		}
 		tracks[player] = track
 	end
@@ -170,7 +172,12 @@ local function onLookUpdate(player: Player, pitch: any, lean: any)
 	if character:GetAttribute("Lean") ~= lean then
 		character:SetAttribute("Lean", lean)
 	end
-	refreshPose(character)
+	-- Server-side hitbox pose for look/lean: capped at 4 Hz (each write replicates 9 joints).
+	-- Clients pose other players from the attributes anyway, so this only affects hit detection.
+	if now - track.lastPoseWrite >= 0.25 then
+		track.lastPoseWrite = now
+		refreshPose(character)
+	end
 end
 
 local accumulator = 0

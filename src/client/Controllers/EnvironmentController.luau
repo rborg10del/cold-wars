@@ -59,8 +59,15 @@ local function attr(part: BasePart, name: string, default: number): number
 	return if type(value) == "number" then value else default
 end
 
+local UPDATE_RATE = 30 -- Hz; environmental motion doesn't need every frame
+local lastStep = 0
+
 local function step()
 	local t = os.clock()
+	if t - lastStep < 1 / UPDATE_RATE then
+		return
+	end
+	lastStep = t
 	local cameraPosition = workspace.CurrentCamera.CFrame.Position
 	local radiusSq = ACTIVE_RADIUS * ACTIVE_RADIUS
 
