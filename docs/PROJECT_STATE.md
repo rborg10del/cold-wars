@@ -100,6 +100,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/HudController.luau` | StarterPlayerScripts.Client.Controllers.HudController | MS (Controller) | Builds PlayerGui.MatchHud, reads Match attributes, Notify banners, team menu | TeamConfig, Remotes, CameraController |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Stance + gait layers on every player/bot/decoy body (C0) | CharacterPose, AnimationConfig, MovementController, CameraController |
 | `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |
+| `src/server/Services/LobbyVoteService.luau` | ServerScriptService.Server.Services.LobbyVoteService | MS (service) | Physical map vote in the lobby: round pads on an arc at the lobby map's `VoteArea`, one per Match.VoteOptions; standing on one calls MatchService:CastVote; live counts, leader glows; Invasion shows the route sign. Tunables `GameConfig.LobbyVote` | MatchService, MapService, GameConfig |
 | `src/server/Services/ObjectiveService.luau` | ServerScriptService.Server.Services.ObjectiveService | MS (Service) | Capture zones + core health, rings/beacons, replicated objective attributes | GameConfig, TeamConfig |
 | `src/server/Maps/SkinStage.luau` | ServerScriptService.Server.Maps.SkinStage | MS (map) | Arena map (Terrain), spawns, objectives | MapKit, TerrainKit |
 | `src/server/Main.server.luau` | ServerScriptService.Server.Main | S | Loads all `*Service` modules | Loader |
@@ -164,6 +165,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Humanoid | BaseHipHeight | number | CharacterService | HipHeight before stance offsets |
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
 
+Lobby: 45 s (30 s in Studio quick test) with a physical vote area (LobbyVoteService, VesselHub `VoteArea` at (150, 0, −95)).
 Stage list: `GameConfig.Stages` = Invasion campaign (Nose → Nostril → Lungs; missing modules are skipped), `GameConfig.ArenaStages` = extra maps for single-map modes (Skin, Brain). Map vote offers both.
 Map data may return `Look = "<LookConfig id>"`; MapService clears `workspace.Terrain` on every load.
 

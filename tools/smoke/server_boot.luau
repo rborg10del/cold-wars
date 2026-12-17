@@ -220,6 +220,17 @@ sig(Players, "PlayerAdded"):Fire(player)
 
 local LoaderMod = load(game:GetService("ReplicatedStorage").Shared.Util.Loader)
 local matchFolder = game:GetService("ReplicatedStorage"):WaitForChild("Match")
+-- Lobby vote pads: switch the next mode to one with a map vote and look for the pads.
+task.wait(1)
+pcall(function() LoaderMod.get("MatchService"):SetNextMode("Domination") end)
+task.wait(0.5)
+do
+	local map = game:GetService("Workspace"):FindFirstChild("Map")
+	local area = map and map:FindFirstChild("VoteArea")
+	local count = 0
+	if area then for _, c in area:GetChildren() do if c.Name == "VotePad" then count += 1 end end end
+	print("LOBBY VOTE pads:", count, "options:", matchFolder:GetAttribute("VoteOptions"))
+end
 local lastKey = ""
 local deadline = os.clock() + (tonumber(process.args[2]) or 8)
 while os.clock() < deadline do

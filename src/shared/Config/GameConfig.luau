@@ -10,7 +10,7 @@ local GameConfig = {
 	RespawnTime = 4, -- seconds between death and respawn
 	SpawnProtectionTime = 3, -- seconds of damage immunity after spawning (ends early when the player fires)
 	MinPlayersToStart = 1, -- players needed before the match leaves the lobby (raise for live servers)
-	LobbyTime = 15, -- seconds in lobby before the match starts
+	LobbyTime = 45, -- seconds in lobby before the match starts (time to look around and vote)
 	StageIntroTime = 6, -- freeze/intro time at the start of each stage
 	StageTimeLimit = 8 * 60, -- seconds per stage; defenders win the stage if it expires
 	StageTransitionTime = 8, -- seconds between stages
@@ -102,9 +102,21 @@ GameConfig.TitleScreen = {
 	FadeTime = 0.6,
 }
 
+-- Physical map vote in the lobby (LobbyVoteService): pads on an arc at the lobby map's VoteArea.
+GameConfig.LobbyVote = {
+	Radius = 30, -- arc radius (studs)
+	ArcDegrees = 110, -- spread of the pads across the arc
+	PadDiameter = 16,
+	BeamHeight = 40,
+	SignHeight = 24,
+	SignWidth = 60, -- studs
+	LabelDistance = 260,
+	PollInterval = 0.25, -- seconds between "who is standing on a pad" checks
+}
+
 GameConfig.StudioQuickTest = true
 if GameConfig.StudioQuickTest and RunService:IsStudio() then
-	GameConfig.LobbyTime = 5
+	GameConfig.LobbyTime = 30
 	GameConfig.StageIntroTime = 3
 	GameConfig.StageTransitionTime = 4
 	GameConfig.CaptureTime = 8

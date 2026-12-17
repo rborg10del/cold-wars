@@ -162,6 +162,11 @@ local function onVote(player: Player, stageId: any)
 	end
 end
 
+-- Same rules as the HUD vote buttons (LobbyVoteService pads call this).
+function MatchService:CastVote(player: Player, stageId: string)
+	onVote(player, stageId)
+end
+
 -- Picks the most-voted stage from `pool` (ties and no votes: random among the leaders).
 local function pickVotedStage(pool: { any }): any
 	local best, leaders = -1, {}

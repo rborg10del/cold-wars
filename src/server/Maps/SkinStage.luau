@@ -86,14 +86,14 @@ local function rampZ(z0: number, h0: number, z1: number, h1: number): (number, n
 end
 
 -- Pimple hills: { x, z, radius, height, whitehead? } — rounded high ground across the lanes.
-local PIMPLES = {
-	{ 60, 330, 26, 11, true },
-	{ -50, 250, 20, 7, false },
-	{ 160, 110, 24, 12, true },
-	{ -40, -40, 22, 9, true },
-	{ 120, -110, 26, 10, false },
-	{ -150, -100, 24, 12, true },
-	{ 70, -250, 20, 8, true },
+local PIMPLES: { { x: number, z: number, r: number, h: number, head: boolean } } = {
+	{ x = 60, z = 330, r = 26, h = 11, head = true },
+	{ x = -50, z = 250, r = 20, h = 7, head = false },
+	{ x = 160, z = 110, r = 24, h = 12, head = true },
+	{ x = -40, z = -40, r = 22, h = 9, head = true },
+	{ x = 120, z = -110, r = 26, h = 10, head = false },
+	{ x = -150, z = -100, r = 24, h = 12, head = true },
+	{ x = 70, z = -250, r = 20, h = 8, head = true },
 }
 local MOLE = { -140, -250, 42, 16 }
 
@@ -102,14 +102,14 @@ local function buildTerrain(): TerrainKit.Sculpt
 
 	-- Pimples: a broad swollen base and a pale head.
 	for i, p in PIMPLES do
-		local c = Vector3.new(p[1], groundY(p[1], p[2]) - p[4] * 0.6, p[2])
+		local c = Vector3.new(p.x, groundY(p.x, p.z) - p.h * 0.6, p.z)
 		sculpt:add(
-			TerrainKit.noisy(TerrainKit.ellipsoid(c, Vector3.new(p[3], p[4] * 1.6, p[3])), 1.2, 0.06, i),
+			TerrainKit.noisy(TerrainKit.ellipsoid(c, Vector3.new(p.r, p.h * 1.6, p.r)), 1.2, 0.06, i),
 			M.Ground,
 			10
 		)
-		if p[5] then
-			sculpt:paint(TerrainKit.sphere(c + Vector3.new(0, p[4] * 1.6, 0), p[3] * 0.35), M.Glacier)
+		if p.head then
+			sculpt:paint(TerrainKit.sphere(c + Vector3.new(0, p.h * 1.6, 0), p.r * 0.35), M.Glacier)
 		end
 	end
 	-- The mole: a big dark rounded hill on the left, high ground over B's approach.
@@ -247,7 +247,6 @@ local function buildTerrain(): TerrainKit.Sculpt
 end
 
 function SkinStage.build(parent: Instance)
-	local rng = Random.new(1701)
 	local props = Instance.new("Folder")
 	props.Name = "Props"
 	props.Parent = parent
