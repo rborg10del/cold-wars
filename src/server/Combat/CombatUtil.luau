@@ -92,8 +92,26 @@ function CombatUtil.eyePosition(character: Model): Vector3?
 end
 
 -- World-only raycast params: ignores every character, NPC and cosmetic effect
--- (barriers in CombatObjects still block).
+-- (barriers in CombatObjects still block). The common no-extras case is cached for a few
+-- frames because it is used for every shot, claim and explosion.
+local cachedParams: RaycastParams? = nil
+local cachedAt = -math.huge
+local CACHE_TIME = 0.2
+
 function CombatUtil.worldParams(extraExclude: { Instance }?): RaycastParams
+	if not extraExclude then
+		local now = os.clock()
+		if cachedParams and now - cachedAt < CACHE_TIME then
+			return cachedParams
+		end
+		cachedAt = now
+		cachedParams = CombatUtil.buildWorldParams(nil)
+		return cachedParams :: RaycastParams
+	end
+	return CombatUtil.buildWorldParams(extraExclude)
+end
+
+function CombatUtil.buildWorldParams(extraExclude: { Instance }?): RaycastParams
 	local exclude: { Instance } = { folder("CombatFx") }
 	for _, player in Players:GetPlayers() do
 		if player.Character then

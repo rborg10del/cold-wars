@@ -501,12 +501,9 @@ local function endSpawnProtection(player: Player)
 	end
 end
 
+-- One broadcast per shot; the shooter's client ignores its own (it already drew them).
 local function broadcastShot(shooter: Player, weaponId: string, origin: Vector3, endpoints: { Vector3 })
-	for _, other in Players:GetPlayers() do
-		if other ~= shooter then
-			shotFxRemote:FireClient(other, shooter, weaponId, origin, endpoints)
-		end
-	end
+	shotFxRemote:FireAllClients(shooter, weaponId, origin, endpoints)
 end
 
 -- Validates a hit claim on a non-character target (objective core, barrier, trap) and damages it.

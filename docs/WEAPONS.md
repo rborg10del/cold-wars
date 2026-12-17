@@ -149,7 +149,14 @@ Toxic, Swarm, Spreader, Armored, Mutant) live in `Shared/Weapons/Loadouts.luau`;
    `[WeaponService] <name> exceeded N rejected shots` (anti-cheat false positives: raise tolerances in
    `CombatConfig.Validation`).
 
-## 7. Known limitations / next steps
+## 7. Performance notes
+- Server: world raycast params cached for 0.2 s; one ShotFx broadcast per shot (FireAllClients);
+  projectiles are pure data (no physics parts); statuses and zones tick at 4 Hz; position history 30 Hz.
+- Client: impacts skipped beyond 300 studs or when > 350 effect parts are alive; other players'
+  shots beyond 600 studs draw nothing; hit-flash Highlights capped at 6 (Roblox renders max 31).
+- Watch in the MicroProfiler: `ColdWarsWeapons` render step, Heartbeat of ProjectileService.
+
+## 8. Known limitations / next steps
 - Placeholder art: weapons and arms are built from parts (`ModelBuilder`). Real meshes drop in as
   `ReplicatedStorage.Assets.Weapons.<WeaponId>` with the same Handle + Muzzle/Aim/LeftGrip attachments.
 - All sounds are empty slots in `SoundLibrary` (no invented IDs).

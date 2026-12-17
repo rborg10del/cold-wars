@@ -119,6 +119,12 @@ local function onShotFx(shooter: Player, weaponId: string, origin: Vector3, endp
 	end
 	local muzzle = muzzleOf(shooter)
 	local from = if muzzle then muzzle.WorldPosition else origin
+	-- far-away fights: skip the per-pellet effects entirely (the sound/flash still plays when near)
+	local nearShooter = CombatFx.near(from, 600)
+	local nearImpact = CombatFx.near(endpoints[1] or from, 600)
+	if not nearShooter and not nearImpact then
+		return
+	end
 	if muzzle then
 		CombatFx.muzzleFlash(muzzle.WorldCFrame, def.visual.glow, if def.category == "Shotgun" then 1.6 else 1)
 		SoundLibrary.play(def.audio and def.audio.fire, muzzle.Parent)
@@ -258,7 +264,15 @@ local function updateGlow(character: Model)
 end
 
 -- Hit reaction (brief red flash) and team-specific death burst, visible to everyone.
+-- Roblox renders at most 31 Highlights, so flashes are capped and only for nearby targets.
+local activeFlashes = 0
+local MAX_FLASHES = 6
 local function flash(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if activeFlashes >= MAX_FLASHES or not root or not CombatFx.near(root.Position, 200) then
+		return
+	end
+	activeFlashes += 1
 	local h = Instance.new("Highlight")
 	h.FillColor = Color3.fromRGB(255, 60, 60)
 	h.FillTransparency = 0.55
@@ -268,6 +282,7 @@ local function flash(character: Model)
 	h.Parent = CombatFx.folder
 	task.delay(0.08, function()
 		h:Destroy()
+		activeFlashes -= 1
 	end)
 end
 

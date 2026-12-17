@@ -80,6 +80,18 @@ local function emitter(parent: Instance, color: Color3, props: { [string]: any }
 	return e
 end
 
+-- Budget guard: when many effects are alive, skip the optional ones (impacts, far tracers).
+local MAX_FX = 350
+function CombatFx.overBudget(): boolean
+	return #fxFolder:GetChildren() > MAX_FX
+end
+
+-- True when a world position is close enough to the camera to be worth drawing.
+function CombatFx.near(position: Vector3, maxDistance: number): boolean
+	local cam = Workspace.CurrentCamera
+	return cam ~= nil and (cam.CFrame.Position - position).Magnitude <= maxDistance
+end
+
 function CombatFx.tracer(from: Vector3, to: Vector3, color: Color3, width: number?)
 	local length = (to - from).Magnitude
 	if length < 0.5 then
@@ -116,6 +128,9 @@ function CombatFx.muzzleFlash(cf: CFrame, color: Color3, scale: number?)
 end
 
 function CombatFx.impact(position: Vector3, normal: Vector3, color: Color3, flesh: boolean?)
+	if CombatFx.overBudget() or not CombatFx.near(position, 300) then
+		return
+	end
 	local p = fxPart()
 	p.Size = Vector3.one * 0.1
 	p.Transparency = 1

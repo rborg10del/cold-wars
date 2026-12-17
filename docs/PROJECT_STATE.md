@@ -215,7 +215,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | WeaponState | RemoteEvent | S→C | inventory snapshot | — |
 | CombatFeedback | RemoteEvent | S→C | "hit"/"kill"/"assist"/"damaged"/"reject", data | — |
 | KillFeed | RemoteEvent | S→all | entry | — |
-| ShotFx | UnreliableRemoteEvent | S→others | shooter, weaponId, origin, endpoints | — |
+| ShotFx | UnreliableRemoteEvent | S→all (shooter ignores its own) | shooter, weaponId, origin, endpoints | — |
 | ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
 | RequestLoadout | RemoteFunction | C→S | className → (ok, message) | WeaponService (1/s, faction class list, SetLoadout validation) |
 | AbilityUse | RemoteEvent | C→S | abilityId | AbilityService (rate limit, loadout match, faction, cooldown) |
