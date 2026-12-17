@@ -79,8 +79,9 @@ local function addVeins(mapName: string)
 	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
 	for _, d in mapFolder:GetDescendants() do
 		if d:IsA("BasePart") and d.CanCollide then
-			lo = lo:Min(d.Position)
-			hi = hi:Max(d.Position)
+			local position = d.CFrame.Position
+			lo = lo:Min(position)
+			hi = hi:Max(position)
 		end
 	end
 	if lo.X > hi.X then

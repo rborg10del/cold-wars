@@ -108,3 +108,4 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Invasion route in the top HUD (SKIN ▸ NOSE ▸ BRAIN, current stage highlighted)
 - [x] [F] Giant out-of-bounds vistas to sell body scale (Skin hairs, Brain gyri)
 - [x] [F] F4 debug panel for play-testing (Studio / place owner)
+- [x] [F] Server boot simulation in Lune (tools/smoke/server_boot.luau): all modes cycle
