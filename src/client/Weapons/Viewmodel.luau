@@ -155,6 +155,58 @@ function Viewmodel.MuzzleCFrame(self: Viewmodel): CFrame
 	return if self.muzzle then self.muzzle.WorldCFrame else self.handle.CFrame
 end
 
+-- Inspect keyframes: { time 0..1, offset (studs), rotation (degrees pitch, yaw, roll) }.
+-- Rifles show the right side then roll to the left side; heavies heft and tilt to show
+-- the top; pistols do a full spin; snipers tilt up along the scope.
+type Pose = { number | Vector3 }
+local REST: Pose = { 0, Vector3.zero, Vector3.zero }
+local INSPECT_POSES: { [string]: { Pose } } = {
+	Default = {
+		REST,
+		{ 0.25, Vector3.new(-0.25, 0.1, 0.1), Vector3.new(10, 55, 25) },
+		{ 0.5, Vector3.new(-0.2, 0.15, 0.05), Vector3.new(15, 50, 25) },
+		{ 0.75, Vector3.new(0.1, 0.05, 0.1), Vector3.new(5, -35, -40) },
+		{ 1, Vector3.zero, Vector3.zero },
+	},
+	Heavy = {
+		REST,
+		{ 0.3, Vector3.new(-0.1, 0.25, 0.15), Vector3.new(25, 20, 10) },
+		{ 0.65, Vector3.new(-0.15, 0.2, 0.1), Vector3.new(20, 40, 30) },
+		{ 1, Vector3.zero, Vector3.zero },
+	},
+	Pistol = {
+		REST,
+		{ 0.25, Vector3.new(-0.15, 0.1, 0.1), Vector3.new(10, 45, 20) },
+		{ 0.55, Vector3.new(-0.1, 0.2, 0.1), Vector3.new(10, 45, 380) },
+		{ 0.8, Vector3.new(-0.05, 0.05, 0.05), Vector3.new(5, 15, 360) },
+		{ 1, Vector3.zero, Vector3.new(0, 0, 360) },
+	},
+	Sniper = {
+		REST,
+		{ 0.35, Vector3.new(-0.2, 0.2, 0.2), Vector3.new(30, 35, 15) },
+		{ 0.7, Vector3.new(-0.1, 0.1, 0.1), Vector3.new(5, 60, 30) },
+		{ 1, Vector3.zero, Vector3.zero },
+	},
+}
+local FAMILY = { LMG = "Heavy", Launcher = "Heavy", Cannon = "Heavy", Pistol = "Pistol", Sniper = "Sniper" }
+
+local function inspectPose(category: string?, t: number): CFrame
+	local poses = INSPECT_POSES[FAMILY[category or ""] or "Default"]
+	for i = 2, #poses do
+		local b = poses[i]
+		if t <= (b[1] :: number) or i == #poses then
+			local a = poses[i - 1]
+			local ta, tb = a[1] :: number, b[1] :: number
+			local u = math.clamp((t - ta) / math.max(tb - ta, 1e-3), 0, 1)
+			u = u * u * (3 - 2 * u) -- smoothstep
+			local pos = (a[2] :: Vector3):Lerp(b[2] :: Vector3, u)
+			local rot = (a[3] :: Vector3):Lerp(b[3] :: Vector3, u)
+			return CFrame.new(pos) * CFrame.Angles(math.rad(rot.X), math.rad(rot.Y), math.rad(rot.Z))
+		end
+	end
+	return CFrame.identity
+end
+
 local function placeArm(arm: BasePart, cuff: BasePart, shoulder: Vector3, hand: Vector3)
 	local length = (hand - shoulder).Magnitude
 	arm.Size = Vector3.new(arm.Size.X, arm.Size.Y, math.max(length, 0.1))
@@ -232,12 +284,9 @@ function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params
 			* CFrame.new(-0.35 * a, -0.1 * a, -0.9 * a)
 			* CFrame.Angles(math.rad(-15) * a, math.rad(35) * a, math.rad(-50) * a)
 	end
-	-- inspect: turn the weapon to show its side
+	-- inspect: keyframed per weapon family (INSPECT_POSES)
 	if p.inspect then
-		local a = math.sin(math.clamp(p.inspect, 0, 1) * math.pi)
-		cf = cf
-			* CFrame.new(-0.25 * a, 0.1 * a, 0.1 * a)
-			* CFrame.Angles(math.rad(10) * a, math.rad(55) * a, math.rad(25) * a)
+		cf = cf * inspectPose(self.def.category, math.clamp(p.inspect, 0, 1))
 	end
 	-- charge tremble
 	if p.charge > 0 then

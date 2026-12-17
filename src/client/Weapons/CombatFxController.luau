@@ -419,7 +419,7 @@ function CombatFxController:Start()
 
 	local dangers: { GrenadeWarning.Danger } = {}
 	local warningShown = false
-	RunService.RenderStepped:Connect(function(dt)
+	RunService.PreRender:Connect(function(dt)
 		if next(visuals) == nil and next(predicted) == nil then
 			if warningShown then
 				warningShown = false

@@ -1000,7 +1000,7 @@ function CombatHudController:Start()
 			addFeedEntry(entry)
 		end
 	end)
-	RunService.RenderStepped:Connect(update)
+	RunService.PreRender:Connect(update)
 	localPlayer.CharacterAdded:Connect(clearRecap)
 	readCrosshairSettings()
 	applyCrosshairStyle()

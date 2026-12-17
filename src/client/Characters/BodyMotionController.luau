@@ -51,7 +51,7 @@ function BodyMotionController:Start()
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(remove)
 
-	RunService.RenderStepped:Connect(function()
+	RunService.PreRender:Connect(function()
 		local camera = Workspace.CurrentCamera
 		if not camera then
 			return

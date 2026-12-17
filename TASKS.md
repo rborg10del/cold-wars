@@ -61,6 +61,8 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Colorblind-friendly enemy outline option
 - [x] [W] Crosshair customization (color, size, opacity, dot)
 - [x] [W] Kill medals (multi-kills, streaks, revenge, shutdown, long shot, backstab)
+- [x] [W] Keyframed weapon inspect per family (rifle, heavy, pistol spin, sniper)
+- [ ] [W] Code-quality review pass across combat folders
 
 ## Phase 4 — First battlefield and objectives
 - [x] [F] Round/stage state machine (Lobby → Stage 1 → 2 → 3 → End), timers, team scores
