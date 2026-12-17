@@ -130,5 +130,5 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [ ] [F] Camera presentation pass (head motion follows the body)
 - [x] [F] Lungs stage on Terrain + backdrop
 - [ ] [F] Brain/Skin rebuilt on Terrain for arena modes (or retired)
-- [ ] [F] Mesh pipeline (Blender via MCP → Risto imports) for faction bodies and weapon shells
+- [x] [F] Mesh pipeline: code-generated organic meshes (assets/meshes, tools/meshes) + automatic swap (MeshConfig/MeshLibrary); Risto imports per docs/MESHES.md. Weapon shells + wiring faction bodies left to the weapons thread
 - [ ] [F] Audio pass (needs sound ids)

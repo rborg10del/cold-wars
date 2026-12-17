@@ -12,6 +12,9 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MeshLibrary = require(ReplicatedStorage.Shared.World.MeshLibrary)
 
 local MapKit = {}
 
@@ -19,15 +22,24 @@ export type PartProps = { [string]: any }
 
 function MapKit.part(parent: Instance, props: PartProps): BasePart
 	local className = props.ClassName or "Part"
-	local part = Instance.new(className) :: BasePart
+	-- An imported mesh template (MeshConfig.Swaps) replaces the primitive when present.
+	local part = MeshLibrary.make(props.Name, className)
+	local isMesh = part:IsA("MeshPart")
+	local ownLook = isMesh and MeshLibrary.hasLook(part)
 	part.Anchored = true
 	part.CanTouch = false -- nothing in the game uses Touched on map geometry; skips touch broadphase
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
+	if not isMesh then
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+	end
 	for key, value in props do
-		if key ~= "ClassName" then
-			(part :: any)[key] = value
+		if key == "ClassName" or (isMesh and key == "Shape") then
+			continue
 		end
+		if ownLook and (key == "Color" or key == "Material") then
+			continue
+		end
+		(part :: any)[key] = value
 	end
 	part.Parent = parent
 	return part

@@ -19,12 +19,19 @@
 	Coordinates match the stage modules (src/server/Maps/*): +Z is the attackers' side.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MeshLibrary = require(ReplicatedStorage.Shared.World.MeshLibrary)
+
 local Backdrops = {}
 
 export type Item = { [string]: any }
 
 local function part(folder: Instance, props: { [string]: any }): BasePart
-	local p = Instance.new(props.ClassName or "Part") :: BasePart
+	-- An imported mesh template (MeshConfig.Swaps, by Name) replaces the primitive when present.
+	local p = MeshLibrary.make(props.Name, props.ClassName or "Part")
+	local isMesh = p:IsA("MeshPart")
+	local ownLook = isMesh and MeshLibrary.hasLook(p)
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
@@ -34,9 +41,13 @@ local function part(folder: Instance, props: { [string]: any }): BasePart
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Material = Enum.Material.SmoothPlastic
 	for key, value in props do
-		if key ~= "ClassName" then
-			(p :: any)[key] = value
+		if key == "ClassName" or (isMesh and key == "Shape") then
+			continue
 		end
+		if ownLook and (key == "Color" or key == "Material") then
+			continue
+		end
+		(p :: any)[key] = value
 	end
 	p.Parent = folder
 	return p
@@ -312,6 +323,7 @@ function Backdrops.NostrilStage(folder: Instance, rng: Random): { Item }
 		)
 		for c = 1, 14 do
 			local cell = part(folder, {
+				Name = "RedBloodCell",
 				Shape = Enum.PartType.Cylinder,
 				Size = Vector3.new(1.6, 6, 6),
 				Color = Color3.fromRGB(220, 30, 40),
@@ -475,19 +487,17 @@ function Backdrops.LungStage(folder: Instance, rng: Random): { Item }
 			links += 1
 			local vessel = rod(folder, a, b, 2.4, CAPILLARY, Enum.Material.Glass)
 			vessel.Transparency = 0.3
-			table.insert(
-				items,
-				{
-					kind = "pulse",
-					part = vessel,
-					size = vessel.Size,
-					heart = 0.15,
-					breath = 0,
-					axes = Vector3.new(0, 1, 1),
-				}
-			)
+			table.insert(items, {
+				kind = "pulse",
+				part = vessel,
+				size = vessel.Size,
+				heart = 0.15,
+				breath = 0,
+				axes = Vector3.new(0, 1, 1),
+			})
 			for c = 1, 4 do
 				local cell = part(folder, {
+					Name = "RedBloodCell",
 					Shape = Enum.PartType.Cylinder,
 					Size = Vector3.new(0.7, 1.9, 1.9),
 					Color = CELL,

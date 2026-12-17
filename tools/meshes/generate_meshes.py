@@ -1,11 +1,11 @@
 """Generate the organic meshes for COLD WARS as glTF (.glb) with PBR textures.
 
     pip install numpy pillow trimesh
-    python3 tools/meshes/generate_meshes.py assets/meshes
+    python3 tools/meshes/generate_meshes.py assets/meshes [--pngs]
 
 Every mesh is procedural (no external assets). Each .glb embeds a base colour, normal and
 metallic-roughness texture, so Studio's 3D Importer turns it into a MeshPart with a
-SurfaceAppearance. The same maps are also written as PNGs next to it.
+SurfaceAppearance. With --pngs the same maps are also written as loose PNGs.
 
 Orientation convention (matches Roblox cylinders, so a mesh drops into a part that the
 code sizes with Size = (length, width, width)): long axis = +X, centred on the origin.
@@ -20,6 +20,7 @@ import trimesh
 from PIL import Image
 
 RNG = np.random.default_rng(1337)
+WRITE_PNGS = "--pngs" in sys.argv
 TEX = 512
 
 
@@ -180,7 +181,8 @@ def normalise_x(verts):
 # ── meshes ───────────────────────────────────────────────────────────────────
 def cilium():
     path = lambda t: np.stack([t * 1.0, 0.06 * np.sin(t * 2.4) * t, 0 * t], -1)
-    return tube(path, lambda t: 0.045 * (1 - 0.55 * t) * np.sqrt(np.clip(1 - t**8, 0, 1)) + 0.004, 48, 12)
+    stalk = tube(path, lambda t: 0.045 * (1 - 0.55 * t) * np.sqrt(np.clip(1 - t**8, 0, 1)) + 0.004, 48, 12)
+    return merge([stalk, sphere((0.0, 0, 0), 0.047, 16)])  # rounded root
 
 
 def nasal_hair():
@@ -327,15 +329,17 @@ def build(name, out_dir, seed):
     )
     mesh.visual = trimesh.visual.TextureVisuals(uv=uv[: len(mesh.vertices)], material=material)
     mesh.export(os.path.join(out_dir, f"{name}.glb"))
-    for suffix, image in (("Color", colour), ("Normal", normal)):
-        png(image).save(os.path.join(out_dir, f"{name}_{suffix}.png"))
-    png(mr[..., 1]).save(os.path.join(out_dir, f"{name}_Roughness.png"))
+    if WRITE_PNGS:  # loose maps, for setting up a SurfaceAppearance by hand
+        for suffix, image in (("Color", colour), ("Normal", normal)):
+            png(image).save(os.path.join(out_dir, f"{name}_{suffix}.png"))
+        png(mr[..., 1]).save(os.path.join(out_dir, f"{name}_Roughness.png"))
     size = verts.max(0) - verts.min(0)
     return len(mesh.faces), size
 
 
 def main():
-    out_dir = sys.argv[1] if len(sys.argv) > 1 else "assets/meshes"
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    out_dir = args[0] if args else "assets/meshes"
     os.makedirs(out_dir, exist_ok=True)
     for i, name in enumerate(BUILDERS):
         tris, size = build(name, out_dir, 100 + i * 10)

@@ -124,6 +124,8 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/server/Services/MovementService.luau` | ServerScriptService.Server.Services.MovementService | MS (Service) | Stance validation, hip height, server pose, lean/pitch attrs, speed check | MovementConfig, CharacterPose, Remotes |
 | `src/server/Characters/CharacterVisuals.luau` | ServerScriptService.Server.Characters.CharacterVisuals | MS (helper) | Builds placeholder faction bodies from parts | TeamConfig |
 | `src/server/Maps/MapKit.luau` | ServerScriptService.Server.Maps.MapKit | MS (helper) | Part/wedge/tube/plank/ramp/spawn helpers, surface veins and vistas for code-built maps | — |
+| `src/shared/World/MeshLibrary.luau` | ReplicatedStorage.Shared.World.MeshLibrary | MS (helper) | Clones an imported MeshPart template for a named part (MeshConfig.Swaps) or falls back to a primitive; used by MapKit.part and client Backdrops | MeshConfig |
+| `src/shared/Config/MeshConfig.luau` | ReplicatedStorage.Shared.Config.MeshConfig | MS (config) | Template folder + part-name → mesh template map | — |
 | `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
 | `src/server/Maps/VesselHub.luau` | ServerScriptService.Server.Maps.VesselHub | MS (map) | Lobby: artery shell + ProvingGrounds course | MapKit, ProvingGrounds |
 | `src/server/Maps/ProvingGrounds.luau` | ServerScriptService.Server.Maps.ProvingGrounds | MS (map) | Movement test course (`buildCourse` reused by VesselHub) | MapKit |
@@ -187,7 +189,7 @@ No external assets yet. Everything visual is built from primitives in code.
 Needed later (Risto to create/upload; never invent IDs):
 - Animations (paste ids into `AnimationConfig.Slots`; each fills its state immediately; full list and how-to in docs/ANIMATION.md): Idle, Walk/Run/Crouch F/B/L/R, Sprint, CrouchIdle, ProneIdle, ProneCrawl, Slide, Jump, Fall, Climb, Mantle, Vault, Dive, LandHard; per-weapon hold/reload/inspect, hit react, death (weapons thread).
 - Sounds: footsteps per surface, slide, land, every weapon fire/reload/impact, hit marker, kill confirm, UI.
-- Meshes (optional upgrade): faction bodies, weapon models.
+- Meshes: 9 generated organic meshes in `assets/meshes/*.glb` (tools/meshes/generate_meshes.py). Risto imports them into `ReplicatedStorage.Assets.Meshes` (docs/MESHES.md); `MeshConfig.Swaps` + `Shared/World/MeshLibrary` then swap named map/backdrop parts automatically. Faction body meshes (VirusCapsid, Leukocyte, Bacterium) are generated but wiring them is the weapons thread's call (CharacterVisuals). Weapon models still optional.
 - Foundation sounds: every hook is wired; paste ids into `src/shared/Config/SoundConfig.luau` (FootstepTissue/Mucus/Hard, Land, SlideLoop, Mantle, StageStart, ObjectiveCaptured/Lost, WaveCleared, Victory, Defeat, XpGain, LevelUp, UIClick, HeartbeatThump, Flatline). Floor parts may set attribute `Surface` = Tissue/Mucus/Hard.
 
 ## Outstanding tasks
