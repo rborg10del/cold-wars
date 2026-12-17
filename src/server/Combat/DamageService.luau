@@ -7,6 +7,7 @@
 		DamageService:ApplyDamage(info) -> (dealt: number, killed: boolean)
 			info = {
 				attacker: Player?,        -- nil for world/environment damage
+				attackerModel: Model?,    -- NPC attacker (bots); used when attacker is nil
 				victim: Model,            -- character model with a Humanoid
 				amount: number,           -- already includes falloff + hit zone
 				weaponId: string,         -- weapon / ability / status id for the kill feed
@@ -17,6 +18,9 @@
 			}
 		DamageService:Heal(victim: Model, amount: number) -> healed
 		DamageService.Killed: Signal(victimPlayer: Player?, killerPlayer: Player?, weaponId, assisters: {Player}, victimModel)
+			-- fires when a PLAYER dies (killerPlayer is nil for bot/environment kills)
+		DamageService.NpcKilled: Signal(victimModel, killerPlayer: Player?, weaponId)
+			-- decoys / training dummies / bots (IsBot) dying; for modes that score NPC kills
 		DamageService.Damaged: Signal(victimModel, attacker: Player?, amount, weaponId)
 
 	Rules: spawn-protected targets take no damage; teammates take no damage unless
@@ -37,6 +41,7 @@ local CombatUtil = require(script.Parent.CombatUtil)
 local DamageService = {
 	Priority = 30,
 	Killed = Signal.new(),
+	NpcKilled = Signal.new(),
 	Damaged = Signal.new(),
 }
 
@@ -63,7 +68,7 @@ local function displayName(model: Model): string
 	return if type(name) == "string" then name else model.Name
 end
 
-local function handleDeath(victim: Model, killer: Player?, weaponId: string, zone: string?)
+local function handleDeath(victim: Model, killer: Player?, weaponId: string, zone: string?, killerModel: Model?)
 	if deadHandled[victim] then
 		return
 	end
@@ -94,9 +99,9 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 		bumpStat(p, "Assists")
 	end
 
-	local killerTeam = if killer then killer:GetAttribute("Team") else nil
+	local killerTeam = if killer then killer:GetAttribute("Team") elseif killerModel then CombatUtil.teamOf(killerModel) else nil
 	killFeedRemote:FireAllClients({
-		killer = if killer then killer.DisplayName else nil,
+		killer = if killer then killer.DisplayName elseif killerModel then displayName(killerModel) else nil,
 		killerTeam = killerTeam,
 		victim = displayName(victim),
 		victimTeam = CombatUtil.teamOf(victim),
@@ -111,8 +116,11 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 		feedbackRemote:FireClient(p, "assist", { victim = displayName(victim) })
 	end
 
-	if countsAsKill then
+	if victimPlayer then
 		DamageService.Killed:Fire(victimPlayer, killer, weaponId, assisters, victim)
+	end
+	if not victimPlayer then
+		DamageService.NpcKilled:Fire(victim, killer, weaponId)
 	end
 end
 
@@ -130,10 +138,15 @@ function DamageService:ApplyDamage(info: any): (number, boolean)
 	end
 
 	local attacker: Player? = info.attacker
-	local isSelf = attacker ~= nil and attacker.Character == victim
+	local attackerModel: Model? = if attacker then nil else info.attackerModel
+	local isSelf = (attacker ~= nil and attacker.Character == victim) or attackerModel == victim
 	if attacker and not isSelf then
 		local team = attacker:GetAttribute("Team")
 		if not CombatUtil.canDamage(if type(team) == "string" then team else nil, victim) then
+			return 0, false
+		end
+	elseif attackerModel and not isSelf then
+		if not CombatUtil.canDamage(CombatUtil.teamOf(attackerModel), victim) then
 			return 0, false
 		end
 	end
@@ -179,8 +192,9 @@ function DamageService:ApplyDamage(info: any): (number, boolean)
 	local victimPlayer = Players:GetPlayerFromCharacter(victim)
 	if victimPlayer then
 		local fromPos: Vector3? = nil
-		if attacker and attacker.Character then
-			local root = attacker.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local source = if attacker then attacker.Character else attackerModel
+		if source then
+			local root = source:FindFirstChild("HumanoidRootPart") :: BasePart?
 			fromPos = if root then root.Position else nil
 		end
 		feedbackRemote:FireClient(victimPlayer, "damaged", {
@@ -199,7 +213,7 @@ function DamageService:ApplyDamage(info: any): (number, boolean)
 			local lastId = victim:GetAttribute("LastAttacker")
 			killer = if type(lastId) == "number" then Players:GetPlayerByUserId(lastId) else nil
 		end
-		handleDeath(victim, killer, info.weaponId or "Unknown", info.zone)
+		handleDeath(victim, killer, info.weaponId or "Unknown", info.zone, if killer then nil else attackerModel)
 	end
 	return amount, killed
 end

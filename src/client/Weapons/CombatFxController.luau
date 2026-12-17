@@ -102,14 +102,20 @@ function CombatFxController:PredictProjectile(seq: number, weaponId: string, ori
 	end
 end
 
-local function muzzleOf(shooter: Player?): Attachment?
-	local character = shooter and shooter.Character
+-- shooter is a Player, or a bot Model (BotService)
+local function muzzleOf(shooter: Instance?): Attachment?
+	local character: Instance? = nil
+	if shooter and shooter:IsA("Player") then
+		character = shooter.Character
+	elseif shooter and shooter:IsA("Model") then
+		character = shooter
+	end
 	local model = character and character:FindFirstChild("WeaponWorldModel")
 	local handle = model and model:FindFirstChild("Handle")
 	return handle and handle:FindFirstChild("Muzzle") :: Attachment?
 end
 
-local function onShotFx(shooter: Player, weaponId: string, origin: Vector3, endpoints: { Vector3 })
+local function onShotFx(shooter: Instance, weaponId: string, origin: Vector3, endpoints: { Vector3 })
 	if shooter == localPlayer then
 		return
 	end

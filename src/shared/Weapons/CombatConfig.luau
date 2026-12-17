@@ -100,6 +100,25 @@ local CombatConfig = {
 		Cooldown = 15,
 	},
 
+	-- Combat bots (BotService)
+	Bots = {
+		FillInStudio = 3, -- bots spawned on the enemy team when play-testing in Studio (0 = off)
+		TickRate = 15, -- decisions per second
+		SightRange = 220,
+		ReactionTime = 0.45, -- seconds from spotting to first shot
+		AimErrorDeg = 1.6,
+		AimErrorPerStud = 0.02,
+		AimErrorPerSpeed = 0.08,
+		HeadshotChance = 0.15,
+		DamageMultiplier = 0.8, -- bots hit a bit softer than players
+		BurstMin = 3,
+		BurstMax = 7,
+		BurstPause = 0.35,
+		WalkSpeed = 16,
+		RespawnTime = 6,
+		CorpseTime = 4,
+	},
+
 	-- Test targets (TrainingDummyService). "Studio" = only when play-testing in Studio.
 	TrainingDummies = {
 		Enabled = "Studio" :: any,

@@ -33,6 +33,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Loadout/class selection menu (uses Loadouts.Classes + WeaponService:SetLoadout)
 - [x] [W] Third-person weapon polish: aim pose layer hook, muzzle flash on world model, reload gesture (Reloading attribute), hit flash, faction death burst, aim punch
 - [x] [W] Weapon pickups / resupply stations (WeaponService:RefillAmmo)
+- [x] [W] Combat bots (BotService) for solo testing and Survival waves
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
 
 ## Phase 4 — First battlefield and objectives

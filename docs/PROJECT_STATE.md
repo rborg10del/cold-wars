@@ -178,8 +178,10 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/client/Weapons/CombatHudController.luau` |
 | Class/loadout menu (key B) | Done | `src/client/Weapons/LoadoutMenuController.luau`, `WeaponService` RequestLoadout |
 | Ammo resupply stations (tag/attribute "AmmoResupply") | Done | `src/server/Combat/ResupplyService.luau` |
+| Combat bots (pathfinding, LOS targeting, real weapons; 3 enemy bots auto-spawn in Studio) | Done | `src/server/Combat/BotService.luau` |
 | Training dummies (Studio only) | Done | `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/status/barrier/trap/decoy effects | WeaponService, StatusService, DamageService, ZoneService, CharacterVisuals (optional) |
 | `src/server/Combat/ResupplyService.luau` | MS (Service) | Refills reserve ammo + grenades near tagged stations (15 s cooldown) | WeaponService |
+| `src/server/Combat/BotService.luau` | MS (Service) | NPC soldiers: Spawn/DespawnAll/SetGoal/Count, BotKilled signal | DamageService, StatusService, ProjectileService, MapService (optional), CharacterVisuals (optional) |
 | `src/server/Combat/TrainingDummyService.luau` |
 | Abilities (Healing Capsule, Antibody Shield, Immune Boost / Mutation, Infectious Trap, Replication Decoy) | Done | `src/server/Combat/AbilityService.luau`, `Shared/Weapons/Abilities.luau` |
 
@@ -200,7 +202,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Combat/CombatUtil.luau` | MS (helper) | Teams, targets, rate limiter, world raycast params, payload guards | CombatConfig |
 | `src/server/Combat/HitValidation.luau` | MS (helper) | Validates one hitscan claim (ray, range, rewound hitbox, LOS) | Ballistics, CombatUtil |
 | `src/server/Combat/PositionHistoryService.luau` | MS (Service) | 30 Hz root CFrame history for rewind | CombatUtil |
-| `src/server/Combat/DamageService.luau` | MS (Service) | ApplyDamage/Heal, deaths, Kills/Deaths/Assists, kill feed, `Killed` signal | Remotes, Signal |
+| `src/server/Combat/DamageService.luau` | MS (Service) | ApplyDamage/Heal (player or NPC attackers), deaths, Kills/Deaths/Assists, kill feed, `Killed` (player victims) + `NpcKilled` signals | Remotes, Signal |
 | `src/server/Combat/StatusService.luau` | MS (Service) | Applies/ticks statuses, publishes attributes | DamageService |
 | `src/server/Combat/WeaponService.luau` | MS (Service) | Loadouts, ammo, reload, equip, fire validation, world models, ShotFx | all of the above, CharacterService (optional) |
 | `src/server/Combat/ProjectileService.luau` | MS (Service) | Server projectile sim, explosions, destructible objects | DamageService, StatusService, ZoneService |
@@ -237,6 +239,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Character | Status_<Kind> | StatusService | Stacks of an active status |
 | Character | RevealedTo | StatusService | Team that sees this character outlined |
 | Character | LastAttacker | DamageService | UserId for DoT kill credit |
+| NPC model | IsBot | BotService | Combat bot (Kills count on scoreboard; never fires DamageService.Killed) |
 | NPC model | IsDecoy | AbilityService | Replication Decoy; its death never counts as a kill or fires Killed |
 | Player | Class | WeaponService | Selected class name (cleared on team change) |
 | Character | PathogenType | WeaponService | From Loadouts.ClassTags (Bacterium/Toxic/Armored = "Bacteria"); Antibiotic bonus |
