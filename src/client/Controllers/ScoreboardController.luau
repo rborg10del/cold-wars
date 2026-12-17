@@ -13,6 +13,7 @@
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -30,6 +31,7 @@ local ScoreboardController = {
 }
 
 local gui: ScreenGui
+local challengeBar: Frame? = nil
 local panel: Frame
 local title: TextLabel
 local subtitle: TextLabel
@@ -88,6 +90,56 @@ local function build()
 		layout.Padding = UDim.new(0, 3)
 		layout.Parent = col
 		columns[i] = col
+	end
+
+	-- Daily challenges (ProfileService publishes the "Challenges" JSON attribute).
+	local challenges = Instance.new("Frame")
+	challenges.Name = "Challenges"
+	challenges.AnchorPoint = Vector2.new(0.5, 0)
+	challenges.Position = UDim2.new(0.5, 0, 0.5, 238)
+	challenges.Size = UDim2.fromOffset(820, 34)
+	challenges.BackgroundColor3 = Color3.fromRGB(10, 12, 18)
+	challenges.BackgroundTransparency = 0.15
+	challenges.Parent = gui
+	Instance.new("UICorner").Parent = challenges
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 18)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = challenges
+	challengeBar = challenges
+end
+
+local function refreshChallenges()
+	if not challengeBar then
+		return
+	end
+	for _, child in challengeBar:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	local raw = player:GetAttribute("Challenges")
+	local ok, list = pcall(function()
+		return HttpService:JSONDecode(if type(raw) == "string" then raw else "[]")
+	end)
+	if not ok or type(list) ~= "table" then
+		return
+	end
+	local header = text(challengeBar, { Size = UDim2.fromOffset(130, 30), TextSize = 13, Font = Enum.Font.GothamBlack, Text = "DAILY CHALLENGES" })
+	header.LayoutOrder = 0
+	for i, c in list do
+		local done = c.Done == true
+		local l = text(challengeBar, {
+			Size = UDim2.fromOffset(200, 30),
+			TextSize = 12,
+			TextWrapped = true,
+			TextColor3 = if done then Color3.fromRGB(120, 230, 140) else Color3.fromRGB(225, 230, 238),
+			Text = if done then `✓ {c.Text}` else `{c.Text}  {c.Progress}/{c.Goal}  (+{c.Xp} XP)`,
+		})
+		l.LayoutOrder = i
 	end
 end
 
@@ -175,6 +227,8 @@ function ScoreboardController:Start()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	end)
 	build()
+	refreshChallenges()
+	player:GetAttributeChangedSignal("Challenges"):Connect(refreshChallenges)
 
 	ContextActionService:BindAction("ColdWarsScoreboard", function(_, state)
 		held = state == Enum.UserInputState.Begin

@@ -87,3 +87,4 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 ## Phase 9 — Foundation polish (foundation thread appends here)
 - [x] [F] Title screen on join (orbit camera, DEPLOY), GameConfig.TitleScreen
 - [x] [F] Compass strip with objective bearings
+- [x] [F] Daily challenges with XP rewards (ProfileService:Progress keys; Survival waves count)

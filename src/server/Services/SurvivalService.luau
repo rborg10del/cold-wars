@@ -112,6 +112,7 @@ function SurvivalService:Run(data: any): boolean
 
 		-- Fight until the wave is cleared, the host falls, or time runs out.
 		local waveEnds = os.clock() + config.WaveTimeLimit
+		local cleared = false
 		while running do
 			task.wait(0.5)
 			local remaining = bots:Count("Pathogen")
@@ -126,10 +127,17 @@ function SurvivalService:Run(data: any): boolean
 				return false
 			end
 			if remaining == 0 or os.clock() > waveEnds or #Players:GetPlayers() == 0 then
+				cleared = remaining == 0
 				break
 			end
 		end
 		bots:DespawnAll("Pathogen")
+		if cleared then
+			local profiles = Loader.get("ProfileService")
+			for _, player in Players:GetPlayers() do
+				profiles:Progress(player, "SurvivalWaves")
+			end
+		end
 
 		if wave < config.Waves then
 			notifyAll("ObjectiveCaptured", { Index = wave, Name = `Wave {wave} cleared`, Kind = "Wave" })

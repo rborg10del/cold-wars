@@ -24,12 +24,14 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local ProgressionConfig = require(Shared.Config.ProgressionConfig)
 local CosmeticsConfig = require(Shared.Config.CosmeticsConfig)
 local SettingsConfig = require(Shared.Config.SettingsConfig)
+local ChallengeConfig = require(Shared.Config.ChallengeConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local Remotes = require(Shared.Net.Remotes)
 local Loader = require(Shared.Util.Loader)
@@ -54,6 +56,7 @@ type Profile = {
 	WeaponSkins: { [string]: string }, -- weapons thread (ArmoryService): weaponId -> skin id
 	WeaponStats: { [string]: any }, -- weapons thread (ArmoryService): weaponId -> { K, H }
 	Settings: { [string]: any }, -- SettingsConfig id -> value (sanitized)
+	Challenges: { Day: number, Progress: { [string]: number }, Done: { [string]: boolean } }, -- daily (ChallengeConfig)
 }
 
 local profiles: { [Player]: Profile } = {}
@@ -78,7 +81,36 @@ local function defaultProfile(): Profile
 		WeaponSkins = {},
 		WeaponStats = {},
 		Settings = {},
+		Challenges = { Day = 0, Progress = {}, Done = {} },
 	}
+end
+
+-- Resets daily challenge progress when the UTC day changes.
+local function ensureChallengeDay(profile: Profile)
+	local today = ChallengeConfig.today()
+	local c = profile.Challenges
+	if type(c) ~= "table" or c.Day ~= today or type(c.Progress) ~= "table" or type(c.Done) ~= "table" then
+		profile.Challenges = { Day = today, Progress = {}, Done = {} }
+	end
+end
+
+-- Replicates today's challenges as a JSON string attribute "Challenges":
+-- [{ Id, Text, Goal, Progress, Done, Xp }].
+local function publishChallenges(player: Player, profile: Profile)
+	ensureChallengeDay(profile)
+	local list = {}
+	for _, id in ChallengeConfig.forDay(profile.Challenges.Day) do
+		local def = ChallengeConfig.ById[id]
+		table.insert(list, {
+			Id = id,
+			Text = def.Text,
+			Goal = def.Goal,
+			Xp = def.Xp,
+			Progress = math.min(profile.Challenges.Progress[id] or 0, def.Goal),
+			Done = profile.Challenges.Done[id] == true,
+		})
+	end
+	player:SetAttribute("Challenges", HttpService:JSONEncode(list))
 end
 
 local function keyFor(player: Player): string
@@ -98,6 +130,7 @@ local function publish(player: Player)
 			player:SetAttribute(`Setting_{setting.Id}`, if value ~= nil then value else setting.Default)
 		end
 		player:SetAttribute("SettingsLoaded", true)
+		publishChallenges(player, profile)
 	end
 end
 
@@ -177,6 +210,32 @@ function ProfileService:Increment(player: Player, stat: string, amount: number?)
 	local profile = profiles[player] :: any
 	if profile and type(profile[stat]) == "number" then
 		profile[stat] += amount or 1
+	end
+	self:Progress(player, stat, amount)
+end
+
+-- Advances today's challenges that count `key` (see ChallengeConfig) and awards XP on completion.
+function ProfileService:Progress(player: Player, key: string, amount: number?)
+	local profile = profiles[player]
+	if not profile then
+		return
+	end
+	ensureChallengeDay(profile)
+	local changed = false
+	for _, id in ChallengeConfig.forDay(profile.Challenges.Day) do
+		local def = ChallengeConfig.ById[id]
+		if def.Key == key and not profile.Challenges.Done[id] then
+			local value = (profile.Challenges.Progress[id] or 0) + (amount or 1)
+			profile.Challenges.Progress[id] = value
+			changed = true
+			if value >= def.Goal then
+				profile.Challenges.Done[id] = true
+				self:AddXp(player, def.Xp, `Challenge: {def.Text}`)
+			end
+		end
+	end
+	if changed then
+		publishChallenges(player, profile)
 	end
 end
 
@@ -275,6 +334,10 @@ function ProfileService:Start()
 			self:Increment(victim, "Deaths")
 			if killer and killer ~= victim then
 				self:Increment(killer, "Kills")
+				local killerTeam = killer:GetAttribute("Team")
+				if killerTeam == "Immune" or killerTeam == "Pathogen" then
+					self:Progress(killer, `Kills{killerTeam}`)
+				end
 				self:AddXp(killer, Xp.Kill, "Elimination")
 			end
 			if type(assisters) == "table" then
@@ -317,6 +380,7 @@ function ProfileService:Start()
 		for _, player in Players:GetPlayers() do
 			if player:GetAttribute("Team") == GameConfig.AttackingTeam then
 				self:AddXp(player, Xp.StageWin, "Stage breached")
+				self:Progress(player, "StagesWon")
 			end
 		end
 	end)
