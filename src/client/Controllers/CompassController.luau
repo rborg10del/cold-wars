@@ -147,14 +147,13 @@ function CompassController:Start()
 				local position = state:GetAttribute("Position")
 				if state:GetAttribute("Active") == true and typeof(position) == "Vector3" then
 					seen[state] = true
-					local l = objectiveLabels[state]
-					if not l then
-						l = makeLabel(tostring(state:GetAttribute("Id") or "?"), 18, objectiveColor(state))
-						l.Font = Enum.Font.GothamBlack
-						l.ZIndex = 2
-						objectiveLabels[state] = l
-					end
-					assert(l)
+					local l: TextLabel = objectiveLabels[state] or (function()
+						local created = makeLabel(tostring(state:GetAttribute("Id") or "?"), 18, objectiveColor(state))
+						created.Font = Enum.Font.GothamBlack
+						created.ZIndex = 2
+						objectiveLabels[state] = created
+						return created
+					end)()
 					l.TextColor3 = objectiveColor(state)
 					local offset = position - eye
 					local bearing = math.atan2(-offset.X, -offset.Z) -- same convention as camera yaw
