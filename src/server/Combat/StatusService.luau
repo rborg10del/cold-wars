@@ -56,7 +56,14 @@ local function publish(character: Model)
 	character:SetAttribute("RevealedTo", revealedTo)
 end
 
-function StatusService:Apply(character: Model, kind: string, duration: number, stacks: number?, source: Player?, sourceId: string?)
+function StatusService:Apply(
+	character: Model,
+	kind: string,
+	duration: number,
+	stacks: number?,
+	source: Player?,
+	sourceId: string?
+)
 	local def = StatusEffects[kind]
 	if not def or not CombatUtil.isAlive(character) then
 		return

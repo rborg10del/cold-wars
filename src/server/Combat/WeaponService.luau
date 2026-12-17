@@ -87,7 +87,8 @@ local shotFxRemote: UnreliableRemoteEvent
 local feedbackRemote: RemoteEvent
 
 local allowFire = CombatUtil.rateLimiter(CombatConfig.RateLimits.Fire.rate, CombatConfig.RateLimits.Fire.burst)
-local allowAction = CombatUtil.rateLimiter(CombatConfig.RateLimits.Equip.rate * 2, CombatConfig.RateLimits.Equip.burst * 2)
+local allowAction =
+	CombatUtil.rateLimiter(CombatConfig.RateLimits.Equip.rate * 2, CombatConfig.RateLimits.Equip.burst * 2)
 local allowThrow = CombatUtil.rateLimiter(CombatConfig.RateLimits.Throw.rate, CombatConfig.RateLimits.Throw.burst)
 
 local GUN_SLOTS = { Primary = true, Secondary = true }
@@ -508,7 +509,14 @@ end
 
 -- Validates a hit claim on a non-character target (objective core, barrier, trap) and damages it.
 -- Static targets: no rewind needed, just ray, range, bounds and line of sight.
-local function applyObjectHit(player: Player, shooterTeam: string?, def: WeaponDef, origin: Vector3, dir: Vector3, claim: any): boolean
+local function applyObjectHit(
+	player: Player,
+	shooterTeam: string?,
+	def: WeaponDef,
+	origin: Vector3,
+	dir: Vector3,
+	claim: any
+): boolean
 	local part, pos = claim.part, claim.pos
 	if typeof(part) ~= "Instance" or not part:IsA("BasePart") or not CombatUtil.isVector3(pos) then
 		return false
@@ -519,7 +527,11 @@ local function applyObjectHit(player: Player, shooterTeam: string?, def: WeaponD
 	end
 	local toPos = pos - origin
 	local along = toPos:Dot(dir)
-	if along < 0 or along > def.damage.maxRange + 5 or (toPos - dir * along).Magnitude > CombatConfig.Validation.RayTolerance then
+	if
+		along < 0
+		or along > def.damage.maxRange + 5
+		or (toPos - dir * along).Magnitude > CombatConfig.Validation.RayTolerance
+	then
 		return false
 	end
 	local localPoint = part.CFrame:PointToObjectSpace(pos)
@@ -536,11 +548,19 @@ local function applyObjectHit(player: Player, shooterTeam: string?, def: WeaponD
 		local ok, ObjectiveService = pcall(Loader.get, "ObjectiveService")
 		if ok and ObjectiveService then
 			ObjectiveService:DamageCore(player, amount)
-			feedbackRemote:FireClient(player, "hit", { damage = math.floor(amount + 0.5), zone = "Object", killed = false, position = pos })
+			feedbackRemote:FireClient(
+				player,
+				"hit",
+				{ damage = math.floor(amount + 0.5), zone = "Object", killed = false, position = pos }
+			)
 		end
 	else
 		if Loader.get("ProjectileService"):DamageObject(part, amount, shooterTeam) then
-			feedbackRemote:FireClient(player, "hit", { damage = math.floor(amount + 0.5), zone = "Object", killed = false, position = pos })
+			feedbackRemote:FireClient(
+				player,
+				"hit",
+				{ damage = math.floor(amount + 0.5), zone = "Object", killed = false, position = pos }
+			)
 		end
 	end
 	return true
@@ -559,7 +579,15 @@ local function onFire(player: Player, payload: any)
 		return
 	end
 	local origin, aim, spread, seed, seq = payload.origin, payload.aim, payload.spread, payload.seed, payload.seq
-	if not (CombatUtil.isVector3(origin) and CombatUtil.isUnit(aim) and CombatUtil.isFiniteNumber(spread) and CombatUtil.isFiniteNumber(seed) and CombatUtil.isFiniteNumber(seq)) then
+	if
+		not (
+			CombatUtil.isVector3(origin)
+			and CombatUtil.isUnit(aim)
+			and CombatUtil.isFiniteNumber(spread)
+			and CombatUtil.isFiniteNumber(seed)
+			and CombatUtil.isFiniteNumber(seq)
+		)
+	then
 		reject(player, "bad payload")
 		return
 	end
@@ -620,7 +648,8 @@ local function onFire(player: Player, payload: any)
 				end
 				continue
 			end
-			local result, why = HitValidation.validate(player, shooterTeam, def.damage.maxRange, origin, dirs[i], claim, history)
+			local result, why =
+				HitValidation.validate(player, shooterTeam, def.damage.maxRange, origin, dirs[i], claim, history)
 			if not result then
 				if why ~= "teammate" then
 					reject(player, `hit: {why}`)
@@ -628,7 +657,10 @@ local function onFire(player: Player, payload: any)
 				continue
 			end
 			endpoints[i] = result.position
-			local zoneMult = if result.zone == "Head" then def.damage.head elseif result.zone == "Limb" then def.damage.limb else 1
+			local zoneMult = if result.zone == "Head"
+				then def.damage.head
+				elseif result.zone == "Limb" then def.damage.limb
+				else 1
 			local amount = WeaponRegistry.damageAt(def, result.distance) * zoneMult
 			if def.bonusVsTag and result.character:GetAttribute("PathogenType") == def.bonusVsTag.tag then
 				amount *= def.bonusVsTag.multiplier
@@ -658,7 +690,14 @@ local function onFire(player: Player, payload: any)
 			position = entry.pos,
 		})
 		if not killed and def.statusOnHit then
-			StatusService:Apply(victim, def.statusOnHit.kind, def.statusOnHit.duration, def.statusOnHit.stacks, player, def.id)
+			StatusService:Apply(
+				victim,
+				def.statusOnHit.kind,
+				def.statusOnHit.duration,
+				def.statusOnHit.stacks,
+				player,
+				def.id
+			)
 		end
 	end
 

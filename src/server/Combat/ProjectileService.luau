@@ -171,7 +171,10 @@ function ProjectileService:Explode(
 	end
 	-- destructible objects in range
 	for _, object in CombatUtil.folder("CombatObjects"):GetChildren() do
-		local pivot = if object:IsA("Model") then object:GetPivot().Position elseif object:IsA("BasePart") then object.Position else nil
+		local pivot = if object:IsA("Model")
+			then object:GetPivot().Position
+			elseif object:IsA("BasePart") then object.Position
+			else nil
 		if pivot and (pivot - position).Magnitude <= spec.radius + 2 then
 			self:DamageObject(object, spec.damage * 0.6, ownerTeam)
 		end
@@ -233,7 +236,13 @@ local function spawnProjectile(
 	return p.id
 end
 
-function ProjectileService:Launch(owner: Player, def: WeaponDef, origin: Vector3, velocity: Vector3, seq: number?): number
+function ProjectileService:Launch(
+	owner: Player,
+	def: WeaponDef,
+	origin: Vector3,
+	velocity: Vector3,
+	seq: number?
+): number
 	local spec = def.projectile :: WeaponTypes.ProjectileSpec
 	-- Inherit a little of the thrower's velocity so grenades feel physical while moving.
 	local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -267,7 +276,15 @@ local function detonate(p: Projectile, position: Vector3, hit: RaycastResult?)
 	end
 
 	if p.explosion then
-		ProjectileService:Explode(p.owner, p.ownerTeam, p.weaponId, position, p.explosion, p.bonusVsTag, if p.isChild then nil else spec.unstable)
+		ProjectileService:Explode(
+			p.owner,
+			p.ownerTeam,
+			p.weaponId,
+			position,
+			p.explosion,
+			p.bonusVsTag,
+			if p.isChild then nil else spec.unstable
+		)
 	end
 
 	local normal = if hit then hit.Normal else Vector3.yAxis

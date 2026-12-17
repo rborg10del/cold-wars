@@ -238,7 +238,8 @@ Effects.Trap = function(player, character, def)
 				local root = target:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if root and target ~= player.Character and CombatUtil.canDamage(team, target) then
 					if (root.Position - core.Position).Magnitude <= (def.radius or 6) then
-						Loader.get("ZoneService"):Create(if player.Parent then player else nil, team, def.id, core.Position, def.zone)
+						Loader.get("ZoneService")
+							:Create(if player.Parent then player else nil, team, def.id, core.Position, def.zone)
 						pod:Destroy()
 						return
 					end
@@ -261,7 +262,8 @@ Effects.Decoy = function(player, character, def)
 		return false
 	end
 	local team = teamOf(player) or "Pathogen"
-	local model = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	local model =
+		Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
 	model.Name = player.Name .. "_Decoy"
 	model:SetAttribute("Team", team)
 	model:SetAttribute("DisplayName", player.DisplayName)

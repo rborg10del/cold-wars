@@ -56,7 +56,13 @@ local function refreshParams()
 	params.FilterDescendantsInstances = exclude
 end
 
-local function newVisual(weaponId: string, origin: Vector3, velocity: Vector3, child: boolean?, visualOrigin: Vector3?): Visual?
+local function newVisual(
+	weaponId: string,
+	origin: Vector3,
+	velocity: Vector3,
+	child: boolean?,
+	visualOrigin: Vector3?
+): Visual?
 	local def = WeaponRegistry.get(weaponId)
 	if not def or not def.projectile then
 		return nil
@@ -64,22 +70,24 @@ local function newVisual(weaponId: string, origin: Vector3, velocity: Vector3, c
 	local spec = def.projectile
 	local part = CombatFx.projectile(weaponId, child)
 	part.CFrame = CFrame.new(visualOrigin or origin)
-	return ({
-		part = part,
-		state = {
-			position = origin,
-			velocity = velocity,
-			gravityScale = spec.gravityScale,
-			radius = if child then 0.3 else spec.radius,
-			bouncesLeft = if child then 3 else spec.bounces or 0,
-			bounceDamping = spec.bounceDamping or 0.45,
-			explodeOnImpact = if child then false else spec.explodeOnImpact ~= false,
-			age = 0,
-		},
-		visualOffset = (visualOrigin or origin) - origin,
-		dieAt = os.clock() + (spec.lifetime or 6) + 1,
-		stuck = false,
-	} :: any) :: Visual
+	return (
+		{
+			part = part,
+			state = {
+				position = origin,
+				velocity = velocity,
+				gravityScale = spec.gravityScale,
+				radius = if child then 0.3 else spec.radius,
+				bouncesLeft = if child then 3 else spec.bounces or 0,
+				bounceDamping = spec.bounceDamping or 0.45,
+				explodeOnImpact = if child then false else spec.explodeOnImpact ~= false,
+				age = 0,
+			},
+			visualOffset = (visualOrigin or origin) - origin,
+			dieAt = os.clock() + (spec.lifetime or 6) + 1,
+			stuck = false,
+		} :: any
+	) :: Visual
 end
 
 local function removeVisual(v: Visual?)
@@ -88,7 +96,13 @@ local function removeVisual(v: Visual?)
 	end
 end
 
-function CombatFxController:PredictProjectile(seq: number, weaponId: string, origin: Vector3, velocity: Vector3, visualOrigin: Vector3)
+function CombatFxController:PredictProjectile(
+	seq: number,
+	weaponId: string,
+	origin: Vector3,
+	velocity: Vector3,
+	visualOrigin: Vector3
+)
 	local v = newVisual(weaponId, origin, velocity, false, visualOrigin)
 	if v then
 		predicted[seq] = v
@@ -115,6 +129,14 @@ local function muzzleOf(shooter: Instance?): Attachment?
 	return handle and handle:FindFirstChild("Muzzle") :: Attachment?
 end
 
+-- Per-shooter round counter so "tracer every Nth round" weapons stay consistent per gun.
+local roundCounts: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function roundCounter(shooter: any): number
+	local n = (roundCounts[shooter] or 0) + 1
+	roundCounts[shooter] = n
+	return n
+end
+
 local function onShotFx(shooter: Instance, weaponId: string, origin: Vector3, endpoints: { Vector3 })
 	if shooter == localPlayer then
 		return
@@ -131,16 +153,13 @@ local function onShotFx(shooter: Instance, weaponId: string, origin: Vector3, en
 	if not nearShooter and not nearImpact then
 		return
 	end
+	local muzzleCf = if muzzle
+		then muzzle.WorldCFrame
+		else CFrame.lookAt(origin, endpoints[1] or origin + Vector3.zAxis)
 	if muzzle then
-		CombatFx.muzzleFlash(muzzle.WorldCFrame, def.visual.glow, if def.category == "Shotgun" then 1.6 else 1)
 		SoundLibrary.play(def.audio and def.audio.fire, muzzle.Parent)
 	end
-	for _, endpoint in endpoints do
-		if def.visual.tracer ~= false then
-			CombatFx.tracer(from, endpoint, def.visual.glow, def.visual.tracerWidth)
-		end
-		CombatFx.impact(endpoint, (from - endpoint).Unit, def.visual.glow, false)
-	end
+	CombatFx.shot(weaponId, muzzleCf, endpoints, nil, nil, roundCounter(shooter))
 end
 
 local function onProjectileFx(action: string, data: any)
@@ -169,8 +188,7 @@ local function onProjectileFx(action: string, data: any)
 		local v = visuals[data.id]
 		visuals[data.id] = nil
 		removeVisual(v)
-		local palette = CombatFx.palette(data.weaponId)
-		CombatFx.explosion(data.position, data.radius, palette.glow, palette.accent)
+		CombatFx.explosionFor(data.weaponId, data.position, data.radius, data.child)
 		local def = WeaponRegistry.get(data.weaponId)
 		local anchor = Instance.new("Attachment")
 		anchor.WorldPosition = data.position
@@ -186,7 +204,11 @@ local function onProjectileFx(action: string, data: any)
 			local dist = (eye - data.position).Magnitude
 			local strength = math.clamp(1 - dist / (data.radius * 4), 0, 1) * (if data.child then 0.4 else 1)
 			if strength > 0 then
-				camera:Kick((math.random() - 0.3) * 4 * strength, (math.random() - 0.5) * 3 * strength, (math.random() - 0.5) * 4 * strength)
+				camera:Kick(
+					(math.random() - 0.3) * 4 * strength,
+					(math.random() - 0.5) * 3 * strength,
+					(math.random() - 0.5) * 4 * strength
+				)
 			end
 		end
 	elseif action == "end" then
@@ -292,18 +314,6 @@ local function flash(character: Model)
 	end)
 end
 
-local function deathBurst(character: Model)
-	local root = character:FindFirstChild("UpperTorso") or character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		return
-	end
-	local team = character:GetAttribute("Team")
-	-- Immune cells lyse into white/blue fragments; viruses burst their capsid into green/magenta spikes.
-	local color = if team == "Pathogen" then Color3.fromRGB(170, 255, 80) else Color3.fromRGB(200, 230, 255)
-	local accent = if team == "Pathogen" then Color3.fromRGB(230, 70, 200) else Color3.fromRGB(80, 150, 255)
-	CombatFx.explosion(root.Position, 4, color, accent)
-end
-
 local function watchHealth(character: Model)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
 	if not humanoid or not humanoid:IsA("Humanoid") then
@@ -317,7 +327,7 @@ local function watchHealth(character: Model)
 		last = health
 	end)
 	humanoid.Died:Once(function()
-		deathBurst(character)
+		CombatFx.elimination(character, character:GetAttribute("Team") :: string?)
 	end)
 end
 

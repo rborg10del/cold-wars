@@ -12,7 +12,16 @@ local Unlocks = {
 	-- Classes not listed are available from level 1.
 	ClassLevels = {
 		Immune = { Rifleman = 1, Neutrophil = 2, Macrophage = 3, TCell = 5, Lymphocyte = 7, BCell = 9, Heavy = 12 },
-		Pathogen = { Influenza = 1, Swarm = 2, Bacterium = 3, Corona = 5, Armored = 7, Toxic = 9, Spreader = 10, Mutant = 12 },
+		Pathogen = {
+			Influenza = 1,
+			Swarm = 2,
+			Bacterium = 3,
+			Corona = 5,
+			Armored = 7,
+			Toxic = 9,
+			Spreader = 10,
+			Mutant = 12,
+		},
 	} :: { [string]: { [string]: number } },
 
 	-- Play-testing convenience: everything unlocked when running in Studio.

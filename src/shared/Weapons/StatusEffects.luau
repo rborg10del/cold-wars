@@ -31,7 +31,12 @@ local StatusEffects: { [string]: StatusDef } = {
 	Corroded = { speedMultiplier = 0.8, color = Color3.fromRGB(160, 255, 40), label = "CORRODED" },
 	Opsonized = { revealed = true, color = Color3.fromRGB(120, 220, 255), label = "TAGGED" },
 	-- Ability-driven
-	Mutated = { damageTakenMultiplier = 0.7, speedMultiplier = 0.9, color = Color3.fromRGB(255, 80, 200), label = "MUTATED" },
+	Mutated = {
+		damageTakenMultiplier = 0.7,
+		speedMultiplier = 0.9,
+		color = Color3.fromRGB(255, 80, 200),
+		label = "MUTATED",
+	},
 	Boosted = { damageTakenMultiplier = 0.8, color = Color3.fromRGB(255, 220, 90), label = "BOOSTED" },
 }
 

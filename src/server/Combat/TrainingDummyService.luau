@@ -24,7 +24,12 @@ type DummySpec = { name: string, offset: Vector3, strafe: boolean, tags: { [stri
 local SPECS: { DummySpec } = {
 	{ name = "Dummy (static)", offset = Vector3.new(-12, 0, -40), strafe = false },
 	{ name = "Dummy (strafing)", offset = Vector3.new(0, 0, -55), strafe = true },
-	{ name = "Dummy (bacteria)", offset = Vector3.new(12, 0, -40), strafe = false, tags = { PathogenType = "Bacteria" } },
+	{
+		name = "Dummy (bacteria)",
+		offset = Vector3.new(12, 0, -40),
+		strafe = false,
+		tags = { PathogenType = "Bacteria" },
+	},
 	{ name = "Dummy (far)", offset = Vector3.new(0, 0, -160), strafe = false },
 }
 

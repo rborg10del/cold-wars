@@ -29,8 +29,16 @@ local status: TextLabel? = nil
 local requestRemote: RemoteFunction
 
 local THEME = {
-	Immune = { accent = Color3.fromRGB(60, 160, 255), panel = Color3.fromRGB(12, 22, 36), text = Color3.fromRGB(235, 242, 250) },
-	Pathogen = { accent = Color3.fromRGB(220, 70, 200), panel = Color3.fromRGB(22, 14, 26), text = Color3.fromRGB(205, 255, 150) },
+	Immune = {
+		accent = Color3.fromRGB(60, 160, 255),
+		panel = Color3.fromRGB(12, 22, 36),
+		text = Color3.fromRGB(235, 242, 250),
+	},
+	Pathogen = {
+		accent = Color3.fromRGB(220, 70, 200),
+		panel = Color3.fromRGB(22, 14, 26),
+		text = Color3.fromRGB(205, 255, 150),
+	},
 }
 
 local function setMouse(unlocked: boolean)
@@ -58,7 +66,15 @@ local function nameOf(id: string): string
 	return if ability then ability.displayName else id
 end
 
-local function textLabel(parent: Instance, text: string, size: number, color: Color3, y: number, height: number, bold: boolean?): TextLabel
+local function textLabel(
+	parent: Instance,
+	text: string,
+	size: number,
+	color: Color3,
+	y: number,
+	height: number,
+	bold: boolean?
+): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
 	l.Text = text
@@ -100,7 +116,14 @@ local function open()
 	title.Size = UDim2.fromOffset(900, 40)
 	title.TextXAlignment = Enum.TextXAlignment.Center
 
-	local hint = textLabel(screen, "Pick a class. It applies now if you just spawned, otherwise on your next spawn.  [B] close", 14, theme.text, 0, 20)
+	local hint = textLabel(
+		screen,
+		"Pick a class. It applies now if you just spawned, otherwise on your next spawn.  [B] close",
+		14,
+		theme.text,
+		0,
+		20
+	)
 	hint.AnchorPoint = Vector2.new(0.5, 0)
 	hint.Position = UDim2.new(0.5, 0, 0.12, 44)
 	hint.Size = UDim2.fromOffset(900, 20)
@@ -149,7 +172,15 @@ local function open()
 		if not Unlocks.isUnlocked(localPlayer, faction, className) then
 			card.AutoButtonColor = false
 			card.BackgroundTransparency = 0.5
-			local lock = textLabel(card, `LOCKED · LEVEL {Unlocks.requiredLevel(faction, className)}`, 13, Color3.fromRGB(255, 200, 80), 146, 18, true)
+			local lock = textLabel(
+				card,
+				`LOCKED · LEVEL {Unlocks.requiredLevel(faction, className)}`,
+				13,
+				Color3.fromRGB(255, 200, 80),
+				146,
+				18,
+				true
+			)
 			lock.TextXAlignment = Enum.TextXAlignment.Right
 		end
 
@@ -158,7 +189,9 @@ local function open()
 				return requestRemote:InvokeServer(className)
 			end)
 			if status then
-				status.Text = if ok and success then `{className}: {message}` else `Could not select {className}: {if ok then message else "network error"}`
+				status.Text = if ok and success
+					then `{className}: {message}`
+					else `Could not select {className}: {if ok then message else "network error"}`
 			end
 			if ok and success then
 				task.delay(0.6, close)

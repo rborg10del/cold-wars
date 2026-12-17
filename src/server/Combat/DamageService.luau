@@ -80,7 +80,12 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 	if rec then
 		local now = os.clock()
 		for player, entry in rec do
-			if player ~= killer and player.Parent and now - entry.time <= CombatConfig.AssistWindow and entry.amount >= CombatConfig.AssistMinDamage then
+			if
+				player ~= killer
+				and player.Parent
+				and now - entry.time <= CombatConfig.AssistWindow
+				and entry.amount >= CombatConfig.AssistMinDamage
+			then
 				table.insert(assisters, player)
 			end
 		end
@@ -99,7 +104,10 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 		bumpStat(p, "Assists")
 	end
 
-	local killerTeam = if killer then killer:GetAttribute("Team") elseif killerModel then CombatUtil.teamOf(killerModel) else nil
+	local killerTeam = if killer
+		then killer:GetAttribute("Team")
+		elseif killerModel then CombatUtil.teamOf(killerModel)
+		else nil
 	killFeedRemote:FireAllClients({
 		killer = if killer then killer.DisplayName elseif killerModel then displayName(killerModel) else nil,
 		killerTeam = killerTeam,
@@ -110,7 +118,11 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 		assists = #assisters,
 	})
 	if killer and killer ~= victimPlayer then
-		feedbackRemote:FireClient(killer, "kill", { victim = displayName(victim), headshot = zone == "Head", weaponId = weaponId })
+		feedbackRemote:FireClient(
+			killer,
+			"kill",
+			{ victim = displayName(victim), headshot = zone == "Head", weaponId = weaponId }
+		)
 	end
 	for _, p in assisters do
 		feedbackRemote:FireClient(p, "assist", { victim = displayName(victim) })

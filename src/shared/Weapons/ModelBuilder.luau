@@ -80,16 +80,62 @@ local ALONG_Z = CFrame.Angles(0, math.rad(90), 0)
 -- Cylinder along Y
 local ALONG_Y = CFrame.Angles(0, 0, math.rad(90))
 
-local function cylZ(b: Builder, name: string, length: number, diameter: number, z: number, y: number, color: Color3, material: Enum.Material?, transparency: number?, x: number?): BasePart
-	return add(b, name, Enum.PartType.Cylinder, Vector3.new(length, diameter, diameter), CFrame.new(x or 0, y, z) * ALONG_Z, color, material, transparency)
+local function cylZ(
+	b: Builder,
+	name: string,
+	length: number,
+	diameter: number,
+	z: number,
+	y: number,
+	color: Color3,
+	material: Enum.Material?,
+	transparency: number?,
+	x: number?
+): BasePart
+	return add(
+		b,
+		name,
+		Enum.PartType.Cylinder,
+		Vector3.new(length, diameter, diameter),
+		CFrame.new(x or 0, y, z) * ALONG_Z,
+		color,
+		material,
+		transparency
+	)
 end
 
-local function ball(b: Builder, name: string, diameter: number, pos: Vector3, color: Color3, material: Enum.Material?, transparency: number?): BasePart
+local function ball(
+	b: Builder,
+	name: string,
+	diameter: number,
+	pos: Vector3,
+	color: Color3,
+	material: Enum.Material?,
+	transparency: number?
+): BasePart
 	return add(b, name, Enum.PartType.Ball, Vector3.one * diameter, CFrame.new(pos), color, material, transparency)
 end
 
-local function box(b: Builder, name: string, size: Vector3, pos: Vector3, color: Color3, material: Enum.Material?, transparency: number?, rot: CFrame?): BasePart
-	return add(b, name, Enum.PartType.Block, size, CFrame.new(pos) * (rot or CFrame.identity), color, material, transparency)
+local function box(
+	b: Builder,
+	name: string,
+	size: Vector3,
+	pos: Vector3,
+	color: Color3,
+	material: Enum.Material?,
+	transparency: number?,
+	rot: CFrame?
+): BasePart
+	return add(
+		b,
+		name,
+		Enum.PartType.Block,
+		size,
+		CFrame.new(pos) * (rot or CFrame.identity),
+		color,
+		material,
+		transparency
+	)
 end
 
 local function attach(b: Builder, name: string, pos: Vector3)
@@ -108,7 +154,14 @@ local function flavour(b: Builder, length: number, height: number)
 		for i = 1, 5 do
 			local z = -length * (0.1 + 0.15 * i)
 			local x = (rng:NextNumber() - 0.5) * 0.25
-			ball(b, "Lump", 0.18 + rng:NextNumber() * 0.12, Vector3.new(x, height * 0.55, z), v.body:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.SmoothPlastic)
+			ball(
+				b,
+				"Lump",
+				0.18 + rng:NextNumber() * 0.12,
+				Vector3.new(x, height * 0.55, z),
+				v.body:Lerp(Color3.new(0, 0, 0), 0.2),
+				Enum.Material.SmoothPlastic
+			)
 		end
 		for i = 1, 4 do
 			local angle = (i / 4) * math.pi * 2
@@ -117,17 +170,39 @@ local function flavour(b: Builder, length: number, height: number)
 				"Spike",
 				Enum.PartType.Cylinder,
 				Vector3.new(0.28, 0.05, 0.05),
-				CFrame.new(math.cos(angle) * 0.14, height * 0.3 + math.sin(angle) * 0.14, -length * 0.45) * CFrame.Angles(0, 0, angle),
+				CFrame.new(math.cos(angle) * 0.14, height * 0.3 + math.sin(angle) * 0.14, -length * 0.45)
+					* CFrame.Angles(0, 0, angle),
 				v.accent
 			)
 			spike.Material = Enum.Material.SmoothPlastic
 		end
 		-- glowing vein
-		box(b, "Vein", Vector3.new(0.04, 0.04, length * 0.6), Vector3.new(0.13, height * 0.4, -length * 0.35), v.glow, Enum.Material.Neon)
+		box(
+			b,
+			"Vein",
+			Vector3.new(0.04, 0.04, length * 0.6),
+			Vector3.new(0.13, height * 0.4, -length * 0.35),
+			v.glow,
+			Enum.Material.Neon
+		)
 	else
 		-- clean light strips on both sides
-		box(b, "StripL", Vector3.new(0.02, 0.04, length * 0.4), Vector3.new(-0.13, height * 0.35, -length * 0.3), v.glow, Enum.Material.Neon)
-		box(b, "StripR", Vector3.new(0.02, 0.04, length * 0.4), Vector3.new(0.13, height * 0.35, -length * 0.3), v.glow, Enum.Material.Neon)
+		box(
+			b,
+			"StripL",
+			Vector3.new(0.02, 0.04, length * 0.4),
+			Vector3.new(-0.13, height * 0.35, -length * 0.3),
+			v.glow,
+			Enum.Material.Neon
+		)
+		box(
+			b,
+			"StripR",
+			Vector3.new(0.02, 0.04, length * 0.4),
+			Vector3.new(0.13, height * 0.35, -length * 0.3),
+			v.glow,
+			Enum.Material.Neon
+		)
 	end
 end
 
@@ -142,8 +217,26 @@ Archetypes.Syringe = function(b)
 	cylZ(b, "Needle", 0.35, 0.04, -2.0, 0.16, Color3.fromRGB(200, 205, 215), Enum.Material.Metal)
 	cylZ(b, "Plunger", 0.5, 0.16, 0.25, 0.2, v.body)
 	box(b, "Stock", Vector3.new(0.18, 0.34, 0.12), Vector3.new(0, 0.12, 0.52), v.accent)
-	box(b, "Grip", Vector3.new(0.16, 0.42, 0.18), Vector3.new(0, -0.18, 0.02), v.body:Lerp(Color3.new(0, 0, 0), 0.3), nil, nil, CFrame.Angles(math.rad(-15), 0, 0))
-	box(b, "Mag", Vector3.new(0.14, 0.45, 0.22), Vector3.new(0, -0.22, -0.5), v.accent, nil, nil, CFrame.Angles(math.rad(10), 0, 0))
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.16, 0.42, 0.18),
+		Vector3.new(0, -0.18, 0.02),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-15), 0, 0)
+	)
+	box(
+		b,
+		"Mag",
+		Vector3.new(0.14, 0.45, 0.22),
+		Vector3.new(0, -0.22, -0.5),
+		v.accent,
+		nil,
+		nil,
+		CFrame.Angles(math.rad(10), 0, 0)
+	)
 	attach(b, "Muzzle", Vector3.new(0, 0.16, -2.2))
 	attach(b, "Aim", Vector3.new(0, 0.62, -0.3))
 	attach(b, "LeftGrip", Vector3.new(0, 0.0, -1.0))
@@ -157,7 +250,16 @@ Archetypes.Organic = function(b)
 	ball(b, "Gland", 0.32, Vector3.new(0, 0.42, -0.55), v.glow, Enum.Material.Neon, 0.2)
 	cylZ(b, "Barrel", 1.0, 0.14, -1.6, 0.18, v.accent)
 	ball(b, "Tip", 0.2, Vector3.new(0, 0.18, -2.1), v.glow, Enum.Material.Neon)
-	box(b, "Grip", Vector3.new(0.16, 0.42, 0.18), Vector3.new(0, -0.18, 0.02), v.body:Lerp(Color3.new(0, 0, 0), 0.35), nil, nil, CFrame.Angles(math.rad(-15), 0, 0))
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.16, 0.42, 0.18),
+		Vector3.new(0, -0.18, 0.02),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.35),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-15), 0, 0)
+	)
 	ball(b, "Sac", 0.38, Vector3.new(0, -0.25, -0.6), v.accent)
 	cylZ(b, "Stock", 0.6, 0.22, 0.35, 0.12, v.body:Lerp(Color3.new(0, 0, 0), 0.2))
 	attach(b, "Muzzle", Vector3.new(0, 0.18, -2.25))
@@ -174,9 +276,36 @@ Archetypes.Shotgun = function(b)
 	box(b, "Pump", Vector3.new(0.26, 0.2, 0.5), Vector3.new(0, 0.04, -1.0), v.accent)
 	-- antibody "Y" emblem
 	box(b, "Y1", Vector3.new(0.03, 0.18, 0.04), Vector3.new(0.15, 0.2, -0.3), v.glow, Enum.Material.Neon)
-	box(b, "Y2", Vector3.new(0.03, 0.12, 0.04), Vector3.new(0.15, 0.32, -0.25), v.glow, Enum.Material.Neon, nil, CFrame.Angles(math.rad(35), 0, 0))
-	box(b, "Y3", Vector3.new(0.03, 0.12, 0.04), Vector3.new(0.15, 0.32, -0.35), v.glow, Enum.Material.Neon, nil, CFrame.Angles(math.rad(-35), 0, 0))
-	box(b, "Grip", Vector3.new(0.16, 0.42, 0.18), Vector3.new(0, -0.18, 0.02), v.body:Lerp(Color3.new(0, 0, 0), 0.3), nil, nil, CFrame.Angles(math.rad(-15), 0, 0))
+	box(
+		b,
+		"Y2",
+		Vector3.new(0.03, 0.12, 0.04),
+		Vector3.new(0.15, 0.32, -0.25),
+		v.glow,
+		Enum.Material.Neon,
+		nil,
+		CFrame.Angles(math.rad(35), 0, 0)
+	)
+	box(
+		b,
+		"Y3",
+		Vector3.new(0.03, 0.12, 0.04),
+		Vector3.new(0.15, 0.32, -0.35),
+		v.glow,
+		Enum.Material.Neon,
+		nil,
+		CFrame.Angles(math.rad(-35), 0, 0)
+	)
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.16, 0.42, 0.18),
+		Vector3.new(0, -0.18, 0.02),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-15), 0, 0)
+	)
 	box(b, "Stock", Vector3.new(0.2, 0.3, 0.6), Vector3.new(0, 0.05, 0.4), v.accent)
 	attach(b, "Muzzle", Vector3.new(0, 0.22, -1.95))
 	attach(b, "Aim", Vector3.new(0, 0.5, -0.3))
@@ -189,12 +318,30 @@ Archetypes.Drum = function(b)
 	ball(b, "Body", 0.6, Vector3.new(0, 0.12, -0.35), v.body)
 	cylZ(b, "Barrel", 1.2, 0.2, -1.2, 0.18, v.body:Lerp(Color3.new(0, 0, 0), 0.2))
 	-- drum full of rod-shaped bacteria
-	add(b, "Drum", Enum.PartType.Cylinder, Vector3.new(0.3, 0.7, 0.7), CFrame.new(0, -0.18, -0.65) * ALONG_Y, v.accent, Enum.Material.Glass, 0.35)
+	add(
+		b,
+		"Drum",
+		Enum.PartType.Cylinder,
+		Vector3.new(0.3, 0.7, 0.7),
+		CFrame.new(0, -0.18, -0.65) * ALONG_Y,
+		v.accent,
+		Enum.Material.Glass,
+		0.35
+	)
 	for i = 1, 6 do
 		local a = i / 6 * math.pi * 2
 		cylZ(b, "Rod", 0.18, 0.08, -0.65 + math.sin(a) * 0.2, -0.18, v.glow, Enum.Material.Neon, nil, math.cos(a) * 0.2)
 	end
-	box(b, "Grip", Vector3.new(0.16, 0.42, 0.18), Vector3.new(0, -0.18, 0.1), v.body:Lerp(Color3.new(0, 0, 0), 0.35), nil, nil, CFrame.Angles(math.rad(-15), 0, 0))
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.16, 0.42, 0.18),
+		Vector3.new(0, -0.18, 0.1),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.35),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-15), 0, 0)
+	)
 	attach(b, "Muzzle", Vector3.new(0, 0.18, -1.85))
 	attach(b, "Aim", Vector3.new(0, 0.55, -0.3))
 	attach(b, "LeftGrip", Vector3.new(0, 0.0, -1.1))
@@ -208,8 +355,24 @@ Archetypes.Sniper = function(b)
 	cylZ(b, "Suppressor", 0.45, 0.16, -3.1, 0.16, v.accent)
 	cylZ(b, "Scope", 0.9, 0.2, -0.45, 0.48, Color3.fromRGB(35, 38, 45), Enum.Material.Metal)
 	cylZ(b, "Lens", 0.02, 0.18, -0.92, 0.48, v.glow, Enum.Material.Neon, 0.3)
-	box(b, "Bolt", Vector3.new(0.18, 0.05, 0.05), Vector3.new(0.18, 0.22, -0.05), Color3.fromRGB(180, 185, 195), Enum.Material.Metal)
-	box(b, "Grip", Vector3.new(0.16, 0.42, 0.18), Vector3.new(0, -0.18, 0.02), v.body:Lerp(Color3.new(0, 0, 0), 0.3), nil, nil, CFrame.Angles(math.rad(-15), 0, 0))
+	box(
+		b,
+		"Bolt",
+		Vector3.new(0.18, 0.05, 0.05),
+		Vector3.new(0.18, 0.22, -0.05),
+		Color3.fromRGB(180, 185, 195),
+		Enum.Material.Metal
+	)
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.16, 0.42, 0.18),
+		Vector3.new(0, -0.18, 0.02),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-15), 0, 0)
+	)
 	box(b, "Stock", Vector3.new(0.18, 0.38, 0.8), Vector3.new(0, 0.05, 0.55), v.accent)
 	attach(b, "Muzzle", Vector3.new(0, 0.16, -3.35))
 	attach(b, "Aim", Vector3.new(0, 0.48, -0.2))
@@ -224,9 +387,36 @@ Archetypes.LMG = function(b)
 	for i = 1, 4 do
 		cylZ(b, "CoolRing", 0.06, 0.24, -1.3 - i * 0.22, 0.18, v.accent)
 	end
-	add(b, "Drum", Enum.PartType.Cylinder, Vector3.new(0.25, 0.75, 0.75), CFrame.new(-0.28, -0.1, -0.6), v.accent, Enum.Material.Glass, 0.3)
-	add(b, "DrumCore", Enum.PartType.Cylinder, Vector3.new(0.2, 0.55, 0.55), CFrame.new(-0.28, -0.1, -0.6), v.glow, Enum.Material.Neon, 0.25)
-	box(b, "Grip", Vector3.new(0.16, 0.42, 0.18), Vector3.new(0, -0.2, 0.02), v.body:Lerp(Color3.new(0, 0, 0), 0.3), nil, nil, CFrame.Angles(math.rad(-15), 0, 0))
+	add(
+		b,
+		"Drum",
+		Enum.PartType.Cylinder,
+		Vector3.new(0.25, 0.75, 0.75),
+		CFrame.new(-0.28, -0.1, -0.6),
+		v.accent,
+		Enum.Material.Glass,
+		0.3
+	)
+	add(
+		b,
+		"DrumCore",
+		Enum.PartType.Cylinder,
+		Vector3.new(0.2, 0.55, 0.55),
+		CFrame.new(-0.28, -0.1, -0.6),
+		v.glow,
+		Enum.Material.Neon,
+		0.25
+	)
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.16, 0.42, 0.18),
+		Vector3.new(0, -0.2, 0.02),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-15), 0, 0)
+	)
 	box(b, "Stock", Vector3.new(0.22, 0.36, 0.6), Vector3.new(0, 0.08, 0.45), v.accent)
 	box(b, "Handle2", Vector3.new(0.08, 0.08, 0.4), Vector3.new(0, 0.42, -0.5), Color3.fromRGB(50, 52, 60))
 	attach(b, "Muzzle", Vector3.new(0, 0.18, -2.55))
@@ -241,8 +431,23 @@ Archetypes.Launcher = function(b)
 	cylZ(b, "TubeMouth", 0.12, 0.5, -1.75, 0.22, v.accent)
 	cylZ(b, "Capsule", 0.5, 0.3, -1.5, 0.22, v.glow, Enum.Material.Neon, 0.2)
 	box(b, "Sight", Vector3.new(0.06, 0.2, 0.06), Vector3.new(0, 0.5, -0.9), v.accent)
-	box(b, "Grip", Vector3.new(0.16, 0.42, 0.18), Vector3.new(0, -0.18, 0.02), v.body:Lerp(Color3.new(0, 0, 0), 0.3), nil, nil, CFrame.Angles(math.rad(-15), 0, 0))
-	box(b, "ForeGrip", Vector3.new(0.14, 0.35, 0.16), Vector3.new(0, -0.15, -1.0), v.body:Lerp(Color3.new(0, 0, 0), 0.3))
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.16, 0.42, 0.18),
+		Vector3.new(0, -0.18, 0.02),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-15), 0, 0)
+	)
+	box(
+		b,
+		"ForeGrip",
+		Vector3.new(0.14, 0.35, 0.16),
+		Vector3.new(0, -0.15, -1.0),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3)
+	)
 	attach(b, "Muzzle", Vector3.new(0, 0.22, -1.85))
 	attach(b, "Aim", Vector3.new(0, 0.62, -0.3))
 	attach(b, "LeftGrip", Vector3.new(0, -0.15, -1.0))
@@ -258,8 +463,23 @@ Archetypes.Cannon = function(b)
 	end
 	cylZ(b, "Emitter", 0.8, 0.3, -1.6, 0.18, v.accent)
 	cylZ(b, "EmitterGlow", 0.05, 0.24, -2.02, 0.18, v.glow, Enum.Material.Neon)
-	box(b, "Grip", Vector3.new(0.16, 0.42, 0.18), Vector3.new(0, -0.2, 0.02), v.body:Lerp(Color3.new(0, 0, 0), 0.3), nil, nil, CFrame.Angles(math.rad(-15), 0, 0))
-	box(b, "ForeGrip", Vector3.new(0.14, 0.35, 0.16), Vector3.new(0, -0.18, -1.1), v.body:Lerp(Color3.new(0, 0, 0), 0.3))
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.16, 0.42, 0.18),
+		Vector3.new(0, -0.2, 0.02),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-15), 0, 0)
+	)
+	box(
+		b,
+		"ForeGrip",
+		Vector3.new(0.14, 0.35, 0.16),
+		Vector3.new(0, -0.18, -1.1),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3)
+	)
 	attach(b, "Muzzle", Vector3.new(0, 0.18, -2.1))
 	attach(b, "Aim", Vector3.new(0, 0.7, -0.3))
 	attach(b, "LeftGrip", Vector3.new(0, -0.18, -1.1))
@@ -270,8 +490,26 @@ Archetypes.SMG = function(b)
 	local v = b.def.visual
 	box(b, "Receiver", Vector3.new(0.22, 0.3, 0.8), Vector3.new(0, 0.12, -0.3), v.body)
 	cylZ(b, "Barrel", 0.5, 0.1, -0.95, 0.14, v.body:Lerp(Color3.new(0.5, 0.5, 0.55), 0.5), Enum.Material.Metal)
-	add(b, "Coil", Enum.PartType.Cylinder, Vector3.new(0.4, 0.2, 0.2), CFrame.new(0, 0.34, -0.4) * ALONG_Z, v.glow, Enum.Material.Neon, 0.2)
-	box(b, "Grip", Vector3.new(0.14, 0.4, 0.16), Vector3.new(0, -0.18, 0.02), v.body:Lerp(Color3.new(0, 0, 0), 0.3), nil, nil, CFrame.Angles(math.rad(-15), 0, 0))
+	add(
+		b,
+		"Coil",
+		Enum.PartType.Cylinder,
+		Vector3.new(0.4, 0.2, 0.2),
+		CFrame.new(0, 0.34, -0.4) * ALONG_Z,
+		v.glow,
+		Enum.Material.Neon,
+		0.2
+	)
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.14, 0.4, 0.16),
+		Vector3.new(0, -0.18, 0.02),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-15), 0, 0)
+	)
 	box(b, "Mag", Vector3.new(0.12, 0.55, 0.16), Vector3.new(0, -0.3, -0.4), v.accent)
 	box(b, "Stock", Vector3.new(0.06, 0.2, 0.45), Vector3.new(0, 0.1, 0.3), v.accent)
 	attach(b, "Muzzle", Vector3.new(0, 0.14, -1.22))
@@ -284,7 +522,16 @@ Archetypes.Pistol = function(b)
 	local v = b.def.visual
 	box(b, "Slide", Vector3.new(0.16, 0.18, 0.7), Vector3.new(0, 0.12, -0.25), v.body)
 	box(b, "Frame", Vector3.new(0.14, 0.1, 0.55), Vector3.new(0, 0.0, -0.2), v.accent)
-	box(b, "Grip", Vector3.new(0.14, 0.4, 0.18), Vector3.new(0, -0.16, 0.0), v.body:Lerp(Color3.new(0, 0, 0), 0.3), nil, nil, CFrame.Angles(math.rad(-12), 0, 0))
+	box(
+		b,
+		"Grip",
+		Vector3.new(0.14, 0.4, 0.18),
+		Vector3.new(0, -0.16, 0.0),
+		v.body:Lerp(Color3.new(0, 0, 0), 0.3),
+		nil,
+		nil,
+		CFrame.Angles(math.rad(-12), 0, 0)
+	)
 	box(b, "Glow", Vector3.new(0.02, 0.04, 0.4), Vector3.new(0.085, 0.14, -0.25), v.glow, Enum.Material.Neon)
 	attach(b, "Muzzle", Vector3.new(0, 0.12, -0.62))
 	attach(b, "Aim", Vector3.new(0, 0.3, -0.1))
@@ -293,10 +540,25 @@ end
 
 Archetypes.Grenade = function(b)
 	local v = b.def.visual
-	ball(b, "Shell", 0.5, Vector3.new(0, 0, -0.1), v.body, b.pathogen and Enum.Material.SmoothPlastic or Enum.Material.Glass, b.pathogen and 0 or 0.2)
+	ball(
+		b,
+		"Shell",
+		0.5,
+		Vector3.new(0, 0, -0.1),
+		v.body,
+		b.pathogen and Enum.Material.SmoothPlastic or Enum.Material.Glass,
+		b.pathogen and 0 or 0.2
+	)
 	ball(b, "Core", 0.34, Vector3.new(0, 0, -0.1), v.glow, Enum.Material.Neon, 0.1)
 	cylZ(b, "Band", 0.1, 0.52, -0.1, 0, v.accent)
-	box(b, "Pin", Vector3.new(0.06, 0.14, 0.06), Vector3.new(0, 0.28, -0.1), Color3.fromRGB(200, 200, 210), Enum.Material.Metal)
+	box(
+		b,
+		"Pin",
+		Vector3.new(0.06, 0.14, 0.06),
+		Vector3.new(0, 0.28, -0.1),
+		Color3.fromRGB(200, 200, 210),
+		Enum.Material.Metal
+	)
 	attach(b, "Muzzle", Vector3.new(0, 0, -0.1))
 	attach(b, "Aim", Vector3.new(0, 0.4, 0))
 	attach(b, "LeftGrip", Vector3.new(0, 0, 0))

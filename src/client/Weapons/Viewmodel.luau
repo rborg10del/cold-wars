@@ -153,8 +153,11 @@ function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params
 	local bobAmount = if p.grounded then p.speed else 0
 	self.bobTime += dt * (6 + p.speed * 6)
 	local bobScale = bobAmount * (1 - p.ads * 0.85) * (1 + p.sprint * 0.8)
-	local bob = CFrame.new(math.sin(self.bobTime) * 0.04 * bobScale, -math.abs(math.cos(self.bobTime)) * 0.035 * bobScale, 0)
-		* CFrame.Angles(0, 0, math.sin(self.bobTime) * 0.03 * bobScale)
+	local bob = CFrame.new(
+		math.sin(self.bobTime) * 0.04 * bobScale,
+		-math.abs(math.cos(self.bobTime)) * 0.035 * bobScale,
+		0
+	) * CFrame.Angles(0, 0, math.sin(self.bobTime) * 0.03 * bobScale)
 
 	local base = HIP_OFFSET:Lerp(self.adsOffset, p.ads)
 	local cf = base
@@ -166,7 +169,9 @@ function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params
 	-- reload: dip down, roll the weapon to expose the magazine, come back
 	if p.reload then
 		local a = math.sin(math.clamp(p.reload, 0, 1) * math.pi)
-		cf = cf * CFrame.new(0, -0.3 * a, 0.1 * a) * CFrame.Angles(math.rad(-25) * a, math.rad(10) * a, math.rad(35) * a)
+		cf = cf
+			* CFrame.new(0, -0.3 * a, 0.1 * a)
+			* CFrame.Angles(math.rad(-25) * a, math.rad(10) * a, math.rad(35) * a)
 	end
 	-- equip: rise from below
 	if p.equip < 1 then
@@ -176,7 +181,9 @@ function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params
 	-- inspect: turn the weapon to show its side
 	if p.inspect then
 		local a = math.sin(math.clamp(p.inspect, 0, 1) * math.pi)
-		cf = cf * CFrame.new(-0.25 * a, 0.1 * a, 0.1 * a) * CFrame.Angles(math.rad(10) * a, math.rad(55) * a, math.rad(25) * a)
+		cf = cf
+			* CFrame.new(-0.25 * a, 0.1 * a, 0.1 * a)
+			* CFrame.Angles(math.rad(10) * a, math.rad(55) * a, math.rad(25) * a)
 	end
 	-- charge tremble
 	if p.charge > 0 then
@@ -202,7 +209,12 @@ function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params
 	local rightCuff = self.arms:FindFirstChild("RightCuff") :: BasePart?
 	local leftCuff = self.arms:FindFirstChild("LeftCuff") :: BasePart?
 	if rightArm and rightCuff then
-		placeArm(rightArm, rightCuff, (camera * CFrame.new(0.85, -1.35, 0.35)).Position, (world * CFrame.new(0, -0.1, 0.12)).Position)
+		placeArm(
+			rightArm,
+			rightCuff,
+			(camera * CFrame.new(0.85, -1.35, 0.35)).Position,
+			(world * CFrame.new(0, -0.1, 0.12)).Position
+		)
 	end
 	if leftArm and leftCuff then
 		local grip = if self.leftGrip then self.leftGrip.WorldPosition else (world * CFrame.new(0, 0, -0.9)).Position

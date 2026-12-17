@@ -192,7 +192,11 @@ local function fire(bot: Bot, target: Model, now: number)
 		return
 	end
 	-- aim at torso, sometimes the head
-	local aimPart = (if math.random() < cfg.HeadshotChance then target:FindFirstChild("Head") else target:FindFirstChild("UpperTorso")) :: BasePart?
+	local aimPart = (
+		if math.random() < cfg.HeadshotChance
+			then target:FindFirstChild("Head")
+			else target:FindFirstChild("UpperTorso")
+	) :: BasePart?
 	local aimPos = if aimPart then aimPart.Position else targetRoot.Position
 	local origin = eye(bot)
 	local distance = (aimPos - origin).Magnitude
@@ -217,7 +221,9 @@ local function fire(bot: Bot, target: Model, now: number)
 			if victim and CombatUtil.canDamage(bot.team, victim) then
 				local zone = Ballistics.zoneForPart(result.Instance :: BasePart)
 				local mult = if zone == "Head" then def.damage.head elseif zone == "Limb" then def.damage.limb else 1
-				local amount = WeaponRegistry.damageAt(def, (result.Position - origin).Magnitude) * mult * cfg.DamageMultiplier
+				local amount = WeaponRegistry.damageAt(def, (result.Position - origin).Magnitude)
+					* mult
+					* cfg.DamageMultiplier
 				local entry = damageByVictim[victim]
 				if entry then
 					entry.amount += amount
@@ -225,7 +231,11 @@ local function fire(bot: Bot, target: Model, now: number)
 					damageByVictim[victim] = { amount = amount, zone = zone, pos = result.Position }
 				end
 			elseif not victim then
-				Loader.get("ProjectileService"):DamageObject(result.Instance, WeaponRegistry.damageAt(def, (result.Position - origin).Magnitude), bot.team)
+				Loader.get("ProjectileService"):DamageObject(
+					result.Instance,
+					WeaponRegistry.damageAt(def, (result.Position - origin).Magnitude),
+					bot.team
+				)
 			end
 		end
 	end
@@ -241,7 +251,14 @@ local function fire(bot: Bot, target: Model, now: number)
 			position = entry.pos,
 		})
 		if not killed and def.statusOnHit then
-			StatusService:Apply(victim, def.statusOnHit.kind, def.statusOnHit.duration, def.statusOnHit.stacks, nil, def.id)
+			StatusService:Apply(
+				victim,
+				def.statusOnHit.kind,
+				def.statusOnHit.duration,
+				def.statusOnHit.stacks,
+				nil,
+				def.id
+			)
 		end
 	end
 	shotFxRemote:FireAllClients(bot.model, def.id, origin, endpoints)
@@ -359,7 +376,12 @@ local function think(bot: Bot, now: number)
 	end
 	bot.humanoid:MoveTo(bot.root.Position + move * 8)
 
-	if now - bot.targetSince >= cfg.ReactionTime and now >= bot.nextShot and now >= bot.reloadingUntil and distance <= bot.def.damage.maxRange then
+	if
+		now - bot.targetSince >= cfg.ReactionTime
+		and now >= bot.nextShot
+		and now >= bot.reloadingUntil
+		and distance <= bot.def.damage.maxRange
+	then
 		fire(bot, target, now)
 	end
 end
@@ -368,7 +390,8 @@ end
 
 function BotService:Spawn(team: string, cframe: CFrame?, className: string?, respawn: boolean?): Model
 	counter += 1
-	local model = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	local model =
+		Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
 	local def = hitscanPrimary(team, className)
 	local label = className or (if team == "Immune" then "Rifleman" else "Influenza")
 	model.Name = `Bot_{team}_{counter}`

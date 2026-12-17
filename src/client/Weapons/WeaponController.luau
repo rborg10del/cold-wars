@@ -58,14 +58,22 @@ local WeaponController = {
 -- ===== state =====
 type SlotState = { id: string, mag: number, reserve: number, reloading: boolean }
 
-local inventory: { equipped: string, weapons: { [string]: SlotState }, grenades: number, grenadeId: string?, ability: string?, faction: string } = {
-	equipped = "Primary",
-	weapons = {},
-	grenades = 0,
-	grenadeId = nil,
-	ability = nil,
-	faction = "Immune",
-}
+local inventory: {
+	equipped: string,
+	weapons: { [string]: SlotState },
+	grenades: number,
+	grenadeId: string?,
+	ability: string?,
+	faction: string,
+} =
+	{
+		equipped = "Primary",
+		weapons = {},
+		grenades = 0,
+		grenadeId = nil,
+		ability = nil,
+		faction = "Immune",
+	}
 local pendingSnapshot: any = nil
 local lastSnapshot: any = nil
 local equipRequest: { slot: string, at: number }? = nil
@@ -120,7 +128,15 @@ local function movementState(): any
 	if movement then
 		return movement:GetState()
 	end
-	return { Stance = "Stand", IsSprinting = false, IsSliding = false, IsAirborne = false, IsMantling = false, Speed = 0, Lean = 0 }
+	return {
+		Stance = "Stand",
+		IsSprinting = false,
+		IsSliding = false,
+		IsAirborne = false,
+		IsMantling = false,
+		Speed = 0,
+		Lean = 0,
+	}
 end
 
 local function lookCFrame(): CFrame
@@ -189,7 +205,12 @@ local function applySnapshot(snapshot: any)
 	inventory.faction = snapshot.faction
 	local slot = snapshot.equipped
 	-- A snapshot sent before the server saw our switch request must not flip us back.
-	if equipRequest and os.clock() - equipRequest.at < 0.75 and slot ~= equipRequest.slot and snapshot.weapons[equipRequest.slot] then
+	if
+		equipRequest
+		and os.clock() - equipRequest.at < 0.75
+		and slot ~= equipRequest.slot
+		and snapshot.weapons[equipRequest.slot]
+	then
 		slot = equipRequest.slot
 	end
 	if not current or current.slot ~= slot or current.def.id ~= snapshot.weapons[slot].id then
@@ -261,7 +282,10 @@ local function startReload()
 	local ammo = current.def.ammo
 	s.reloading = true
 	reloadStart = os.clock()
-	reloadDuration = if ammo.shellReload then ammo.shellReload elseif s.mag == 0 then ammo.emptyReloadTime or ammo.reloadTime else ammo.reloadTime
+	reloadDuration = if ammo.shellReload
+		then ammo.shellReload
+		elseif s.mag == 0 then ammo.emptyReloadTime or ammo.reloadTime
+		else ammo.reloadTime
 	inspectStart = nil
 	chargeStart = nil
 	remotes.action:FireServer("reload")
@@ -340,29 +364,38 @@ local function fireOnce(now: number)
 		local dirs = Ballistics.pelletDirections(aim, spread, def.damage.pellets, seed)
 		local hits = {}
 		local reach = def.damage.maxRange
+		local endpoints, normals, flesh = {}, {}, {}
 		for i, dir in dirs do
 			local result = Workspace:Raycast(origin, dir * reach, rayParams)
 			local endpoint = if result then result.Position else origin + dir * math.min(reach, 1000)
+			endpoints[i] = endpoint
+			normals[i] = if result then result.Normal else -dir
+			flesh[i] = false
 			if result then
 				local hitCharacter = Ballistics.characterFromPart(result.Instance)
 				if hitCharacter then
 					table.insert(hits, { i = i, part = result.Instance, pos = result.Position })
-					CombatFx.impact(result.Position, result.Normal, Color3.fromRGB(255, 80, 80), true)
-				else
-					if Ballistics.objectKind(result.Instance) then
-						table.insert(hits, { i = i, part = result.Instance, pos = result.Position })
-					end
-					CombatFx.impact(result.Position, result.Normal, def.visual.glow, false)
+					flesh[i] = true
+				elseif Ballistics.objectKind(result.Instance) then
+					table.insert(hits, { i = i, part = result.Instance, pos = result.Position })
 				end
 			end
-			if def.visual.tracer ~= false then
-				CombatFx.tracer(muzzle.Position, endpoint, def.visual.glow, def.visual.tracerWidth)
-			end
 		end
-		remotes.fire:FireServer({ id = def.id, seq = seq, origin = origin, aim = aim, spread = spread, seed = seed, hits = hits })
+		CombatFx.shot(def.id, muzzle, endpoints, normals, flesh, seq)
+		remotes.fire:FireServer({
+			id = def.id,
+			seq = seq,
+			origin = origin,
+			aim = aim,
+			spread = spread,
+			seed = seed,
+			hits = hits,
+		})
 	end
 
-	CombatFx.muzzleFlash(muzzle, def.visual.glow, if def.category == "Shotgun" or def.category == "Cannon" then 1.6 else 1)
+	if def.kind == "Projectile" then
+		CombatFx.muzzleFlash(muzzle, def.visual.glow, if def.category == "Cannon" then 1.6 else 1)
+	end
 	SoundLibrary.play(def.audio and def.audio.fire, nil)
 	applyRecoil(def)
 	bloom = math.min(bloom + def.spread.perShot, def.spread.max)
@@ -513,7 +546,11 @@ end
 -- ===== input =====
 
 local function bindInput()
-	local function handle(actionName: string, inputState: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
+	local function handle(
+		actionName: string,
+		inputState: Enum.UserInputState,
+		_input: InputObject
+	): Enum.ContextActionResult
 		local began = inputState == Enum.UserInputState.Begin
 		local ended = inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel
 		if actionName == "CW_Fire" then
@@ -662,7 +699,9 @@ local function step(dt: number)
 			inspect = nil
 		end
 	end
-	local charge = if chargeStart then math.clamp((now - chargeStart) / math.max(def.fire.chargeTime or 1, 0.01), 0, 1) else 0
+	local charge = if chargeStart
+		then math.clamp((now - chargeStart) / math.max(def.fire.chargeTime or 1, 0.01), 0, 1)
+		else 0
 	local strafe = 0
 	local c = character()
 	local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -727,7 +766,9 @@ function WeaponController:GetHudState(): any
 		magSize = def.ammo.magazine,
 		reserve = s.reserve,
 		reloading = s.reloading,
-		reloadProgress = if s.reloading and reloadDuration > 0 then math.clamp((now - reloadStart) / reloadDuration, 0, 1) else nil,
+		reloadProgress = if s.reloading and reloadDuration > 0
+			then math.clamp((now - reloadStart) / reloadDuration, 0, 1)
+			else nil,
 		grenades = inventory.grenades,
 		grenadeName = if grenadeDef then grenadeDef.displayName else "",
 		abilityName = if abilityDef then abilityDef.displayName else "",
@@ -738,7 +779,9 @@ function WeaponController:GetHudState(): any
 		ads = adsAlpha,
 		scoped = def.ads.scoped == true and adsAlpha > 0.92,
 		sprinting = state.IsSprinting or sprintAlpha > 0.5,
-		charge = if chargeStart then math.clamp((now - chargeStart) / math.max(def.fire.chargeTime or 1, 0.01), 0, 1) else nil,
+		charge = if chargeStart
+			then math.clamp((now - chargeStart) / math.max(def.fire.chargeTime or 1, 0.01), 0, 1)
+			else nil,
 		glow = def.visual.glow,
 		fireMode = def.fire.mode,
 	}
@@ -768,7 +811,11 @@ function WeaponController:Start()
 		if kind == "damaged" and type(data) == "table" and camera and type(data.amount) == "number" then
 			-- aim punch / flinch, smaller while aiming so snipers can still contest
 			local punch = math.clamp(data.amount / 25, 0.2, 2) * (1 - adsAlpha * 0.5)
-			camera:Kick(punch * (0.6 + math.random() * 0.6), (math.random() - 0.5) * punch, (math.random() - 0.5) * punch * 1.5)
+			camera:Kick(
+				punch * (0.6 + math.random() * 0.6),
+				(math.random() - 0.5) * punch,
+				(math.random() - 0.5) * punch * 1.5
+			)
 		end
 		if kind == "ability" and type(data) == "table" and type(data.readyIn) == "number" then
 			abilityReadyAt = os.clock() + data.readyIn

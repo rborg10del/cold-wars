@@ -198,6 +198,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Client weapons (input, prediction, ADS, recoil, sprint-to-fire, speed multipliers) | Done | `src/client/Weapons/WeaponController.luau` |
 | First-person viewmodel from parts (sway, bob, kick, reload/equip/inspect curves) | Done | `src/client/Weapons/Viewmodel.luau` |
 | Combat VFX (tracers, flashes, impacts, explosions, zones, projectile copies, reveal outlines) | Done | `CombatFx.luau`, `CombatFxController.luau` |
+| Per-weapon VFX styles (muzzle/tracer/impact/explosion per weapon) + team elimination effects (Pathogen capsid burst, Immune cell lysis) | Done | `VfxProfiles.luau`, `CombatFx.shot/explosionFor/elimination` |
 | Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses) | Done | `src/client/Weapons/LoadoutMenuController.luau` | MS (Controller) | Class selection ScreenGui "LoadoutMenu" (B / D-pad up) | Loadouts, CameraController |
 | `src/client/Weapons/CombatHudController.luau` |
 | Class/loadout menu (key B) | Done | `src/client/Weapons/LoadoutMenuController.luau`, `WeaponService` RequestLoadout |
@@ -234,7 +235,8 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Combat/TrainingDummyService.luau` | MS (Service) | Studio-only R15 test dummies in workspace.CombatNPCs | MapService (optional) |
 | `src/client/Weapons/WeaponController.luau` | MS (Controller) | Input, client prediction, firing, ADS, recoil, HUD state API | CameraController, MovementController, Viewmodel, CombatFx, CombatFxController |
 | `src/client/Weapons/Viewmodel.luau` | MS (helper) | First-person weapon + arms, procedural animation layers | ModelBuilder, Spring |
-| `src/client/Weapons/CombatFx.luau` | MS (helper) | Cosmetic effects built from parts/default particles | WeaponRegistry |
+| `src/client/Weapons/CombatFx.luau` | MS (helper) | Cosmetic effects built from parts/default particles; styled `shot`, `explosionFor`, `elimination` | WeaponRegistry, VfxProfiles |
+| `src/shared/Weapons/VfxProfiles.luau` | MS (data) | Per-weapon VFX style names (muzzle, tracer, impact, explosion, tracerEvery) | — |
 | `src/client/Weapons/CombatFxController.luau` | MS (Controller) | Replicated shots/projectiles/explosions/zones, reveal highlights, projectile prediction | CombatFx, Ballistics |
 | `src/client/Weapons/CombatHudController.luau` | MS (Controller) | ScreenGui "CombatHud" (bottom corners, center, top-right; top-center left free for MatchHud) | WeaponController |
 

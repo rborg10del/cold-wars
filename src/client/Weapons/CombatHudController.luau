@@ -182,8 +182,10 @@ local function buildScope(parent: Instance)
 		return make("Frame", props)
 	end
 	-- side panels, resized per frame to the area outside the scope circle
-	local left = panel({ AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromScale(0, 0), Size = UDim2.new(0.2, 0, 1, 0) })
-	local right = panel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.2, 0, 1, 0) })
+	local left =
+		panel({ AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromScale(0, 0), Size = UDim2.new(0.2, 0, 1, 0) })
+	local right =
+		panel({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.2, 0, 1, 0) })
 	local ring = make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -195,9 +197,40 @@ local function buildScope(parent: Instance)
 		corner(10000),
 		make("UIStroke", { Thickness = 60, Color = Color3.new(0, 0, 0) }),
 	})
-	make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = ring })
-	make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Parent = ring })
-	make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = Color3.fromRGB(255, 60, 60), BorderSizePixel = 0, Parent = ring }, { corner(2) })
+	make(
+		"Frame",
+		{
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 0, 0, 1),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BorderSizePixel = 0,
+			Parent = ring,
+		}
+	)
+	make(
+		"Frame",
+		{
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(0, 1, 1, 0),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BorderSizePixel = 0,
+			Parent = ring,
+		}
+	)
+	make(
+		"Frame",
+		{
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(4, 4),
+			BackgroundColor3 = Color3.fromRGB(255, 60, 60),
+			BorderSizePixel = 0,
+			Parent = ring,
+		},
+		{ corner(2) }
+	)
 	ui.scope = scope
 	ui.scopeLeft = left
 	ui.scopeRight = right
@@ -215,15 +248,49 @@ local function buildAmmo(parent: Instance)
 		Parent = parent,
 	}, { corner(8) })
 	ui.ammoPanel = panel
-	ui.weaponName = label({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 18), TextSize = 14, Parent = panel })
-	ui.mag = label({ Position = UDim2.fromOffset(14, 26), Size = UDim2.fromOffset(110, 44), TextSize = 40, Parent = panel })
-	ui.reserve = label({ Position = UDim2.fromOffset(120, 42), Size = UDim2.fromOffset(80, 24), TextSize = 20, TextTransparency = 0.35, Parent = panel })
-	ui.fireMode = label({ Position = UDim2.new(1, -90, 0, 44), Size = UDim2.fromOffset(76, 20), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right, Parent = panel })
-	local bar = make("Frame", { Position = UDim2.fromOffset(14, 74), Size = UDim2.new(1, -28, 0, 3), BackgroundTransparency = 0.7, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = panel })
-	ui.reloadFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = theme.accent, BorderSizePixel = 0, Parent = bar })
+	ui.weaponName =
+		label({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 18), TextSize = 14, Parent = panel })
+	ui.mag =
+		label({ Position = UDim2.fromOffset(14, 26), Size = UDim2.fromOffset(110, 44), TextSize = 40, Parent = panel })
+	ui.reserve = label({
+		Position = UDim2.fromOffset(120, 42),
+		Size = UDim2.fromOffset(80, 24),
+		TextSize = 20,
+		TextTransparency = 0.35,
+		Parent = panel,
+	})
+	ui.fireMode = label({
+		Position = UDim2.new(1, -90, 0, 44),
+		Size = UDim2.fromOffset(76, 20),
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = panel,
+	})
+	local bar = make(
+		"Frame",
+		{
+			Position = UDim2.fromOffset(14, 74),
+			Size = UDim2.new(1, -28, 0, 3),
+			BackgroundTransparency = 0.7,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Parent = panel,
+		}
+	)
+	ui.reloadFill = make(
+		"Frame",
+		{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = theme.accent, BorderSizePixel = 0, Parent = bar }
+	)
 	ui.reloadBar = bar
-	ui.grenade = label({ Position = UDim2.fromOffset(14, 84), Size = UDim2.fromOffset(130, 18), TextSize = 13, Parent = panel })
-	ui.ability = label({ Position = UDim2.new(1, -144, 0, 84), Size = UDim2.fromOffset(130, 18), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Parent = panel })
+	ui.grenade =
+		label({ Position = UDim2.fromOffset(14, 84), Size = UDim2.fromOffset(130, 18), TextSize = 13, Parent = panel })
+	ui.ability = label({
+		Position = UDim2.new(1, -144, 0, 84),
+		Size = UDim2.fromOffset(130, 18),
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = panel,
+	})
 end
 
 local function buildHealth(parent: Instance)
@@ -236,10 +303,34 @@ local function buildHealth(parent: Instance)
 		BackgroundColor3 = theme.panel,
 		Parent = parent,
 	}, { corner(8) })
-	local back = make("Frame", { Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, 8), BackgroundColor3 = Color3.fromRGB(40, 40, 50), BorderSizePixel = 0, Parent = panel }, { corner(4) })
-	ui.healthTrail = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 120, 120), BorderSizePixel = 0, Parent = back }, { corner(4) })
-	ui.healthFill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = theme.accent, BorderSizePixel = 0, Parent = back }, { corner(4) })
-	ui.healthText = label({ Position = UDim2.fromOffset(12, 4), Size = UDim2.fromOffset(120, 20), TextSize = 16, Parent = panel })
+	local back = make(
+		"Frame",
+		{
+			Position = UDim2.fromOffset(12, 26),
+			Size = UDim2.new(1, -24, 0, 8),
+			BackgroundColor3 = Color3.fromRGB(40, 40, 50),
+			BorderSizePixel = 0,
+			Parent = panel,
+		},
+		{ corner(4) }
+	)
+	ui.healthTrail = make(
+		"Frame",
+		{
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(255, 120, 120),
+			BorderSizePixel = 0,
+			Parent = back,
+		},
+		{ corner(4) }
+	)
+	ui.healthFill = make(
+		"Frame",
+		{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = theme.accent, BorderSizePixel = 0, Parent = back },
+		{ corner(4) }
+	)
+	ui.healthText =
+		label({ Position = UDim2.fromOffset(12, 4), Size = UDim2.fromOffset(120, 20), TextSize = 16, Parent = panel })
 	ui.healthPanel = panel
 	ui.statusRow = make("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
@@ -251,14 +342,27 @@ local function buildHealth(parent: Instance)
 end
 
 local function buildFeed(parent: Instance)
-	ui.feed = make("Frame", {
-		Name = "KillFeed",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -24, 0, 24),
-		Size = UDim2.fromOffset(380, 200),
-		BackgroundTransparency = 1,
-		Parent = parent,
-	}, { make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	ui.feed = make(
+		"Frame",
+		{
+			Name = "KillFeed",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -24, 0, 24),
+			Size = UDim2.fromOffset(380, 200),
+			BackgroundTransparency = 1,
+			Parent = parent,
+		},
+		{
+			make(
+				"UIListLayout",
+				{
+					HorizontalAlignment = Enum.HorizontalAlignment.Right,
+					Padding = UDim.new(0, 4),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				}
+			),
+		}
+	)
 	ui.notify = label({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0.5, 60),
@@ -355,7 +459,13 @@ local function damageIndicator(from: Vector3?)
 	arc:SetAttribute("WorldX", from.X)
 	arc:SetAttribute("WorldZ", from.Z)
 	local life = CombatConfig.Feedback.DamageIndicatorLife
-	TweenService:Create(arc, TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
+	TweenService
+		:Create(
+			arc,
+			TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ BackgroundTransparency = 1 }
+		)
+		:Play()
 	task.delay(life, function()
 		arc:Destroy()
 	end)
@@ -363,7 +473,9 @@ end
 
 local function addFeedEntry(entry: any)
 	local def = WeaponRegistry.get(entry.weaponId)
-	local weaponName = if def then def.displayName else (Abilities[entry.weaponId] and Abilities[entry.weaponId].displayName or entry.weaponId)
+	local weaponName = if def
+		then def.displayName
+		else (Abilities[entry.weaponId] and Abilities[entry.weaponId].displayName or entry.weaponId)
 	local row = make("Frame", {
 		Size = UDim2.fromOffset(380, 24),
 		BackgroundTransparency = 0.45,
@@ -374,10 +486,24 @@ local function addFeedEntry(entry: any)
 	}, {
 		corner(4),
 		make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6) }),
+		make(
+			"UIListLayout",
+			{
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 6),
+			}
+		),
 	})
 	local function piece(text: string, color: Color3, size: number)
-		label({ Text = text, TextColor3 = color, TextSize = size, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 24), Parent = row })
+		label({
+			Text = text,
+			TextColor3 = color,
+			TextSize = size,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, 24),
+			Parent = row,
+		})
 	end
 	local involvesMe = entry.killer == localPlayer.DisplayName or entry.victim == localPlayer.DisplayName
 	if entry.killer then
@@ -420,11 +546,17 @@ local function onFeedback(kind: string, data: any)
 	end
 	if kind == "hit" then
 		local headshot = data.zone == "Head"
-		local color = if data.killed then ENEMY_COLOR elseif headshot then Color3.fromRGB(255, 210, 80) else Color3.new(1, 1, 1)
+		local color = if data.killed
+			then ENEMY_COLOR
+			elseif headshot then Color3.fromRGB(255, 210, 80)
+			else Color3.new(1, 1, 1)
 		showHitmarker(color, data.killed or headshot)
 		SoundLibrary.play(if headshot then "HeadshotMarker" else "Hitmarker", nil)
 	elseif kind == "kill" then
-		notify(if data.headshot then `ELIMINATED {data.victim}  ·  HEADSHOT` else `ELIMINATED {data.victim}`, if data.headshot then Color3.fromRGB(255, 210, 80) else theme.primary)
+		notify(
+			if data.headshot then `ELIMINATED {data.victim}  ·  HEADSHOT` else `ELIMINATED {data.victim}`,
+			if data.headshot then Color3.fromRGB(255, 210, 80) else theme.primary
+		)
 		SoundLibrary.play("KillConfirm", nil)
 	elseif kind == "assist" then
 		notify(`ASSIST  {data.victim}`, theme.accent)
@@ -508,7 +640,10 @@ local function update(dt: number)
 	-- ammo
 	ui.weaponName.Text = string.upper(state.weaponName)
 	ui.mag.Text = tostring(state.mag)
-	ui.mag.TextColor3 = if state.mag == 0 then ENEMY_COLOR elseif state.mag <= math.ceil(state.magSize * 0.25) then Color3.fromRGB(255, 200, 80) else theme.primary
+	ui.mag.TextColor3 = if state.mag == 0
+		then ENEMY_COLOR
+		elseif state.mag <= math.ceil(state.magSize * 0.25) then Color3.fromRGB(255, 200, 80)
+		else theme.primary
 	ui.reserve.Text = `/ {state.reserve}`
 	ui.fireMode.Text = string.upper(state.fireMode)
 	ui.reloadBar.Visible = state.reloading

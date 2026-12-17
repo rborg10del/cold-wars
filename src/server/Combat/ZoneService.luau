@@ -35,7 +35,13 @@ local zones: { [number]: Zone } = {}
 local nextId = 0
 local fxRemote: RemoteEvent
 
-function ZoneService:Create(owner: Player?, ownerTeam: string?, sourceId: string, position: Vector3, spec: WeaponTypes.ZoneSpec): number
+function ZoneService:Create(
+	owner: Player?,
+	ownerTeam: string?,
+	sourceId: string,
+	position: Vector3,
+	spec: WeaponTypes.ZoneSpec
+): number
 	nextId += 1
 	zones[nextId] = {
 		id = nextId,
@@ -92,10 +98,14 @@ function ZoneService:Start()
 				end
 				local offset = root.Position - zone.position
 				-- squashed cylinder test: generous vertically so pools still hit standing players
-				if Vector3.new(offset.X, 0, offset.Z).Magnitude > spec.radius or math.abs(offset.Y) > spec.radius * 0.75 then
+				if
+					Vector3.new(offset.X, 0, offset.Z).Magnitude > spec.radius
+					or math.abs(offset.Y) > spec.radius * 0.75
+				then
 					continue
 				end
-				local enemy = CombatUtil.canDamage(zone.team, character) and not (zone.owner and zone.owner.Character == character)
+				local enemy = CombatUtil.canDamage(zone.team, character)
+					and not (zone.owner and zone.owner.Character == character)
 				if enemy then
 					if spec.dps > 0 then
 						DamageService:ApplyDamage({
@@ -109,7 +119,14 @@ function ZoneService:Start()
 						})
 					end
 					if spec.status then
-						StatusService:Apply(character, spec.status.kind, spec.status.duration, spec.status.stacks, zone.owner, zone.sourceId)
+						StatusService:Apply(
+							character,
+							spec.status.kind,
+							spec.status.duration,
+							spec.status.stacks,
+							zone.owner,
+							zone.sourceId
+						)
 					end
 				elseif spec.healAllies and CombatUtil.teamOf(character) == zone.team then
 					DamageService:Heal(character, spec.healAllies * step)

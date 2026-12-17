@@ -152,6 +152,9 @@ Toxic, Swarm, Spreader, Armored, Mutant) live in `Shared/Weapons/Loadouts.luau`;
    `[WeaponService] <name> exceeded N rejected shots` (anti-cheat false positives: raise tolerances in
    `CombatConfig.Validation`).
 
+### Visual effects
+Each weapon has a style entry in `Shared/Weapons/VfxProfiles.luau` (muzzle: Spark/Burst/Squirt/Spores/Plasma/Glob; tracer: Line/Beam/Droplets/Wobble/None; impact: Spark/Splash/Ooze/Spore/Antibody; explosion: Citrus/Toxic/Plasma/Mutation/Antibiotic/Acid/Replicate). `CombatFx.shot` draws the whole shot from it, for the shooter and for everyone else. A new weapon with no entry falls back to Spark/Line/Spark. Deaths play `CombatFx.elimination`: Pathogens burst into green capsid spikes and goo, Immune cells lyse into pale glass shards.
+
 ## 7. Performance notes
 - Server: world raycast params cached for 0.2 s; one ShotFx broadcast per shot (FireAllClients);
   projectiles are pure data (no physics parts); statuses and zones tick at 4 Hz; position history 30 Hz.

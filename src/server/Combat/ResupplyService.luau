@@ -95,7 +95,11 @@ function ResupplyService:Start()
 		local now = os.clock()
 		for _, player in Players:GetPlayers() do
 			local character = player.Character
-			if not character or not CombatUtil.isAlive(character) or now - (lastUse[player] or -math.huge) < cfg.Cooldown then
+			if
+				not character
+				or not CombatUtil.isAlive(character)
+				or now - (lastUse[player] or -math.huge) < cfg.Cooldown
+			then
 				continue
 			end
 			local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?

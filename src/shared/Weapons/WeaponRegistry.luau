@@ -108,7 +108,10 @@ local function normalize(def: any, source: string): WeaponDef
 		check(type(def.projectile) == "table", "projectile/throwable weapon needs a projectile spec")
 		local p = def.projectile
 		check(p.speed > 0, "projectile.speed must be > 0")
-		fill(p, { gravityScale = 0, radius = 0.4, lifetime = 6, bounces = 0, bounceDamping = 0.45, explodeOnImpact = true })
+		fill(
+			p,
+			{ gravityScale = 0, radius = 0.4, lifetime = 6, bounces = 0, bounceDamping = 0.45, explodeOnImpact = true }
+		)
 		if p.explosion then
 			fill(p.explosion, { selfDamageMultiplier = 0.5, minDamage = 0 })
 		end
