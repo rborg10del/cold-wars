@@ -1,0 +1,483 @@
+--!strict
+--[[
+	HudController (ModuleScript, StarterPlayerScripts.Client.Controllers.HudController)
+
+	Match HUD (top-center strip + center banners + objective world markers),
+	themed per faction: Immune = clean medical (white/blue), Pathogen =
+	corrupted biological (green/magenta). Reads replicated attributes on
+	ReplicatedStorage.Match (see MatchService) and listens to the Notify remote.
+
+	Combat HUD (health, ammo, hit markers, kill feed) belongs to the weapons
+	system and must stay out of the top-center strip.
+
+	Also: team menu (M) in the lobby, using TeamService's RequestTeam.
+
+	ScreenGui: PlayerGui.MatchHud (built here; no Studio setup needed).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local TeamConfig = require(Shared.Config.TeamConfig)
+local Remotes = require(Shared.Net.Remotes)
+local Loader = require(Shared.Util.Loader)
+
+local player = Players.LocalPlayer
+
+local HudController = {
+	Priority = 50,
+}
+
+type Theme = { Font: Enum.Font, Primary: Color3, Accent: Color3, Panel: Color3 }
+
+local THEMES: { [string]: Theme } = {
+	Immune = {
+		Font = Enum.Font.GothamBold,
+		Primary = Color3.fromRGB(235, 244, 255),
+		Accent = TeamConfig.Teams.Immune.Accent,
+		Panel = Color3.fromRGB(14, 24, 38),
+	},
+	Pathogen = {
+		Font = Enum.Font.SciFi,
+		Primary = Color3.fromRGB(214, 255, 190),
+		Accent = TeamConfig.Teams.Pathogen.Accent,
+		Panel = Color3.fromRGB(26, 10, 24),
+	},
+}
+
+local gui: ScreenGui
+local stageLabel: TextLabel
+local timerLabel: TextLabel
+local leftScore: TextLabel
+local rightScore: TextLabel
+local objectiveRow: Frame
+local statusLabel: TextLabel
+local bannerTitle: TextLabel
+local bannerSubtitle: TextLabel
+local teamMenu: Frame
+local markers: { [Instance]: BillboardGui } = {}
+local pills: { [Instance]: Frame } = {}
+local match: Folder
+
+local function theme(): Theme
+	local team = player:GetAttribute("Team")
+	return THEMES[team :: string] or THEMES.Immune
+end
+
+local function label(parent: Instance, props: { [string]: any }): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.TextColor3 = Color3.new(1, 1, 1)
+	l.TextStrokeTransparency = 0.6
+	l.Font = Enum.Font.GothamBold
+	for k, v in props do
+		(l :: any)[k] = v
+	end
+	l.Parent = parent
+	return l
+end
+
+local function formatTime(seconds: number): string
+	seconds = math.max(0, math.floor(seconds))
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
+local function build()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "MatchHud"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	-- Top strip
+	local top = Instance.new("Frame")
+	top.Name = "TopStrip"
+	top.AnchorPoint = Vector2.new(0.5, 0)
+	top.Position = UDim2.new(0.5, 0, 0, 10)
+	top.Size = UDim2.fromOffset(460, 104)
+	top.BackgroundTransparency = 1
+	top.Parent = gui
+
+	stageLabel = label(top, {
+		Name = "Stage",
+		Size = UDim2.new(1, 0, 0, 16),
+		TextSize = 13,
+		Text = "",
+	})
+	timerLabel = label(top, {
+		Name = "Timer",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 16),
+		Size = UDim2.fromOffset(120, 34),
+		TextSize = 30,
+		Text = "0:00",
+	})
+	leftScore = label(top, {
+		Name = "Left",
+		Position = UDim2.new(0, 0, 0, 20),
+		Size = UDim2.fromOffset(160, 28),
+		TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	rightScore = label(top, {
+		Name = "Right",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 20),
+		Size = UDim2.fromOffset(160, 28),
+		TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+
+	objectiveRow = Instance.new("Frame")
+	objectiveRow.Name = "Objectives"
+	objectiveRow.AnchorPoint = Vector2.new(0.5, 0)
+	objectiveRow.Position = UDim2.new(0.5, 0, 0, 54)
+	objectiveRow.Size = UDim2.fromOffset(400, 26)
+	objectiveRow.BackgroundTransparency = 1
+	objectiveRow.Parent = top
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Padding = UDim.new(0, 8)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = objectiveRow
+
+	statusLabel = label(top, {
+		Name = "Status",
+		Position = UDim2.new(0, 0, 0, 84),
+		Size = UDim2.new(1, 0, 0, 18),
+		TextSize = 14,
+		Text = "",
+	})
+
+	-- Center banner
+	bannerTitle = label(gui, {
+		Name = "BannerTitle",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.3),
+		Size = UDim2.fromOffset(900, 60),
+		TextSize = 48,
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	})
+	bannerSubtitle = label(gui, {
+		Name = "BannerSubtitle",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.3, 44),
+		Size = UDim2.fromOffset(900, 30),
+		TextSize = 22,
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	})
+
+	-- Team menu (lobby only)
+	teamMenu = Instance.new("Frame")
+	teamMenu.Name = "TeamMenu"
+	teamMenu.AnchorPoint = Vector2.new(0.5, 0.5)
+	teamMenu.Position = UDim2.fromScale(0.5, 0.55)
+	teamMenu.Size = UDim2.fromOffset(440, 150)
+	teamMenu.BackgroundColor3 = Color3.fromRGB(12, 14, 20)
+	teamMenu.BackgroundTransparency = 0.2
+	teamMenu.Visible = false
+	teamMenu.Parent = gui
+	Instance.new("UICorner").Parent = teamMenu
+	label(teamMenu, { Size = UDim2.new(1, 0, 0, 36), Text = "CHOOSE YOUR SIDE  (M to close)", TextSize = 18 })
+	for i, id in TeamConfig.Order do
+		local def = TeamConfig.Teams[id]
+		local button = Instance.new("TextButton")
+		button.Name = id
+		button.Position = UDim2.new(if i == 1 then 0.04 else 0.52, 0, 0, 50)
+		button.Size = UDim2.new(0.44, 0, 0, 80)
+		button.BackgroundColor3 = def.Accent
+		button.TextColor3 = Color3.new(1, 1, 1)
+		button.Font = Enum.Font.GothamBlack
+		button.TextSize = 20
+		button.Text = def.ShortName
+		button.Parent = teamMenu
+		Instance.new("UICorner").Parent = button
+		button.Activated:Connect(function()
+			local ok, team = Remotes.func(Remotes.Names.RequestTeam):InvokeServer(id)
+			if not ok then
+				button.Text = "TEAM FULL"
+				task.delay(1.2, function()
+					button.Text = def.ShortName
+				end)
+			else
+				teamMenu.Visible = false
+				Loader.get("CameraController"):SetMouseUnlocked("TeamMenu", false)
+			end
+			local _ = team
+		end)
+	end
+end
+
+local function showBanner(title: string, subtitle: string?, color: Color3?, duration: number?)
+	local t = theme()
+	bannerTitle.Text = title
+	bannerTitle.Font = t.Font
+	bannerTitle.TextColor3 = color or t.Primary
+	bannerSubtitle.Text = subtitle or ""
+	bannerSubtitle.Font = t.Font
+	bannerSubtitle.TextColor3 = t.Primary
+	local fadeIn = TweenInfo.new(0.25)
+	for _, l in { bannerTitle, bannerSubtitle } do
+		TweenService:Create(l, fadeIn, { TextTransparency = 0, TextStrokeTransparency = 0.5 }):Play()
+	end
+	local token = {}
+	bannerTitle:SetAttribute("Token", tostring(token))
+	task.delay(duration or 3, function()
+		if bannerTitle:GetAttribute("Token") ~= tostring(token) then
+			return
+		end
+		for _, l in { bannerTitle, bannerSubtitle } do
+			TweenService:Create(l, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end
+
+local function objectiveColor(state: Instance): Color3
+	local attackers = match:GetAttribute("Attackers") :: string
+	local defenders = match:GetAttribute("Defenders") :: string
+	if state:GetAttribute("Captured") then
+		return TeamConfig.Teams[attackers].Accent
+	end
+	if state:GetAttribute("Contested") then
+		return Color3.fromRGB(255, 200, 40)
+	end
+	return TeamConfig.Teams[defenders].Accent
+end
+
+local function ensurePill(state: Instance): Frame
+	local pill = pills[state]
+	if pill then
+		return pill
+	end
+	local frame = Instance.new("Frame")
+	frame.Name = state.Name
+	frame.LayoutOrder = (state:GetAttribute("Order") or 0) :: number
+	frame.Size = UDim2.fromOffset(56, 24)
+	frame.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
+	frame.BackgroundTransparency = 0.25
+	frame.Parent = objectiveRow
+	Instance.new("UICorner").Parent = frame
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BorderSizePixel = 0
+	fill.Parent = frame
+	Instance.new("UICorner").Parent = fill
+	label(frame, { Name = "Letter", Size = UDim2.fromScale(1, 1), TextSize = 16, Text = state:GetAttribute("Id") or "?", ZIndex = 2 })
+	pills[state] = frame
+	return frame
+end
+
+local function ensureMarker(state: Instance): BillboardGui
+	local marker = markers[state]
+	if marker then
+		return marker
+	end
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = `Objective_{state.Name}`
+	billboard.AlwaysOnTop = true
+	billboard.Size = UDim2.fromOffset(60, 46)
+	billboard.LightInfluence = 0
+	billboard.MaxDistance = 2000
+	label(billboard, { Name = "Letter", Size = UDim2.new(1, 0, 0, 28), TextSize = 24, Text = state:GetAttribute("Id") or "?" })
+	label(billboard, { Name = "Distance", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 16), TextSize = 12 })
+	-- Client-only invisible anchor part the billboard sits on.
+	local anchor = Instance.new("Part")
+	anchor.Name = "ObjectiveMarkerAnchor"
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.one
+	anchor.Parent = workspace.CurrentCamera
+	billboard.Adornee = anchor
+	billboard.Destroying:Connect(function()
+		anchor:Destroy()
+	end)
+	billboard.Parent = gui
+	markers[state] = billboard
+	return billboard
+end
+
+local function clearObjectiveUi(alive: { [Instance]: boolean })
+	for state, pill in pills do
+		if not alive[state] then
+			pill:Destroy()
+			pills[state] = nil
+		end
+	end
+	for state, marker in markers do
+		if not alive[state] then
+			marker:Destroy()
+			markers[state] = nil
+		end
+	end
+end
+
+local function update()
+	local t = theme()
+	local phase = match:GetAttribute("Phase") :: string
+	local endsAt = match:GetAttribute("PhaseEndsAt") :: number
+	local remaining = if endsAt and endsAt > 0 then endsAt - workspace:GetServerTimeNow() else 0
+
+	stageLabel.Font = t.Font
+	stageLabel.TextColor3 = t.Accent
+	stageLabel.Text = (match:GetAttribute("StageTitle") or "") :: string
+	timerLabel.Font = t.Font
+	timerLabel.TextColor3 = if remaining < 30 and phase == "Stage" then Color3.fromRGB(255, 90, 90) else t.Primary
+
+	if phase == "Lobby" then
+		timerLabel.Text = if match:GetAttribute("WaitingForPlayers") then "--:--" else formatTime(remaining)
+	else
+		timerLabel.Text = formatTime(remaining)
+	end
+
+	local myTeam = (player:GetAttribute("Team") or "Immune") :: string
+	local enemyTeam = TeamConfig.opposite(myTeam :: any)
+	leftScore.Font = t.Font
+	rightScore.Font = t.Font
+	leftScore.TextColor3 = TeamConfig.Teams[myTeam].Accent
+	rightScore.TextColor3 = TeamConfig.Teams[enemyTeam].Accent
+	leftScore.Text = `{TeamConfig.Teams[myTeam].ShortName}  {match:GetAttribute(`Kills{myTeam}`) or 0}`
+	rightScore.Text = `{match:GetAttribute(`Kills{enemyTeam}`) or 0}  {TeamConfig.Teams[enemyTeam].ShortName}`
+
+	-- Objectives
+	local folder = match:FindFirstChild("Objectives")
+	local alive: { [Instance]: boolean } = {}
+	local statusText = ""
+	local camera = workspace.CurrentCamera
+	if folder then
+		for _, state in folder:GetChildren() do
+			alive[state] = true
+			local pill = ensurePill(state)
+			local fill = pill:FindFirstChild("Fill") :: Frame
+			local progress = (state:GetAttribute("Progress") or 0) :: number
+			local color = objectiveColor(state)
+			local active = state:GetAttribute("Active") == true
+			fill.BackgroundColor3 = TeamConfig.Teams[match:GetAttribute("Attackers") :: string].Accent
+			fill.Size = UDim2.fromScale(progress, 1)
+			pill.BackgroundColor3 = if active then color:Lerp(Color3.new(0, 0, 0), 0.6) else Color3.fromRGB(20, 20, 26)
+			local stroke = pill:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+			stroke.Color = color
+			stroke.Thickness = if active then 2 else 1
+			stroke.Parent = pill
+
+			local marker = ensureMarker(state)
+			marker.Enabled = active
+			local position = state:GetAttribute("Position") :: Vector3
+			if position then
+				local anchor = marker.Adornee :: any
+				if anchor then
+					anchor.CFrame = CFrame.new(position + Vector3.new(0, 18, 0))
+				end
+				local distance = (camera.CFrame.Position - position).Magnitude
+				local distanceLabel = marker:FindFirstChild("Distance") :: TextLabel
+				distanceLabel.Text = `{math.floor(distance)}m`
+				local letter = marker:FindFirstChild("Letter") :: TextLabel
+				letter.TextColor3 = color
+			end
+
+			if active then
+				local name = (state:GetAttribute("Name") or "") :: string
+				local attacking = myTeam == match:GetAttribute("Attackers")
+				if state:GetAttribute("Kind") == "Core" then
+					local health = (state:GetAttribute("Health") or 0) :: number
+					local maxHealth = (state:GetAttribute("MaxHealth") or 1) :: number
+					statusText = `{if attacking then "DESTROY" else "PROTECT"} {string.upper(name)} — {math.ceil(health / maxHealth * 100)}%`
+				elseif state:GetAttribute("Contested") then
+					statusText = `{string.upper(name)} — CONTESTED`
+				else
+					statusText = `{if attacking then "CAPTURE" else "DEFEND"} {string.upper(name)} — {math.floor(progress * 100)}%`
+				end
+			end
+		end
+	end
+	clearObjectiveUi(alive)
+
+	if phase == "Lobby" then
+		statusText = if match:GetAttribute("WaitingForPlayers") then "WAITING FOR PLAYERS" else "MATCH STARTING — press M to pick a side"
+	elseif phase == "StageIntro" then
+		statusText = (match:GetAttribute("StageSubtitle") or "") :: string
+	elseif phase == "StageTransition" then
+		statusText = "THE INFECTION SPREADS DEEPER…"
+	end
+	statusLabel.Font = t.Font
+	statusLabel.TextColor3 = t.Primary
+	statusLabel.Text = statusText
+
+	if phase ~= "Lobby" and teamMenu.Visible then
+		teamMenu.Visible = false
+		Loader.get("CameraController"):SetMouseUnlocked("TeamMenu", false)
+	end
+end
+
+local function onNotify(kind: string, payload: any)
+	if type(payload) ~= "table" then
+		return
+	end
+	local myTeam = player:GetAttribute("Team")
+	local attacking = myTeam == match:GetAttribute("Attackers")
+	if kind == "StageStart" then
+		showBanner(payload.Title or "", payload.Subtitle, nil, 4)
+	elseif kind == "ObjectiveCaptured" then
+		local verb = if payload.Kind == "Core" then "DESTROYED" else "CAPTURED"
+		showBanner(
+			`{string.upper(payload.Name or "OBJECTIVE")} {verb}`,
+			if attacking then "Push forward!" else "Fall back and regroup!",
+			if attacking then Color3.fromRGB(140, 255, 140) else Color3.fromRGB(255, 120, 120),
+			3
+		)
+	elseif kind == "StageWon" then
+		showBanner(
+			if attacking then "BREACH SUCCESSFUL" else "DEFENSES BREACHED",
+			"Moving to the next stage",
+			nil,
+			4
+		)
+	elseif kind == "MatchEnd" then
+		local won = payload.Winner == myTeam
+		showBanner(
+			if won then "VICTORY" else "DEFEAT",
+			payload.Reason,
+			if won then Color3.fromRGB(255, 230, 120) else Color3.fromRGB(255, 80, 80),
+			8
+		)
+	end
+end
+
+function HudController:Start()
+	match = ReplicatedStorage:WaitForChild("Match") :: Folder
+	build()
+	Remotes.event(Remotes.Names.Notify).OnClientEvent:Connect(onNotify)
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed or input.KeyCode ~= Enum.KeyCode.M then
+			return
+		end
+		if match:GetAttribute("Phase") ~= "Lobby" then
+			return
+		end
+		teamMenu.Visible = not teamMenu.Visible
+		Loader.get("CameraController"):SetMouseUnlocked("TeamMenu", teamMenu.Visible)
+	end)
+
+	local accumulator = 0
+	RunService.Heartbeat:Connect(function(dt)
+		accumulator += dt
+		if accumulator >= 0.1 then
+			accumulator = 0
+			update()
+		end
+	end)
+end
+
+return HudController
