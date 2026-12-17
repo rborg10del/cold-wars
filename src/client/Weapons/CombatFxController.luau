@@ -25,6 +25,7 @@ local Ballistics = require(Shared.Weapons.Ballistics)
 local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local Ultimates = require(Shared.Weapons.Ultimates)
 local Melee = require(Shared.Weapons.Melee)
+local GrenadeWarning = require(script.Parent.GrenadeWarning)
 local SoundLibrary = require(Shared.Weapons.SoundLibrary)
 local CombatFx = require(script.Parent.CombatFx)
 
@@ -38,6 +39,7 @@ type Visual = {
 	visualOffset: Vector3, -- shrinks to zero so a muzzle-spawned visual merges onto the true path
 	dieAt: number,
 	stuck: boolean,
+	danger: { radius: number, explodesAt: number, fuse: number }?, -- thrown grenades (GrenadeWarning)
 }
 
 local visuals: { [number]: Visual } = {} -- by server id
@@ -88,6 +90,12 @@ local function newVisual(
 			visualOffset = (visualOrigin or origin) - origin,
 			dieAt = os.clock() + (spec.lifetime or 6) + 1,
 			stuck = false,
+			danger = if def.kind == "Throwable"
+					and not child
+					and spec.explosion
+					and spec.fuse
+				then { radius = spec.explosion.radius, explodesAt = os.clock() + spec.fuse, fuse = spec.fuse }
+				else nil,
 		} :: any
 	) :: Visual
 end
@@ -409,8 +417,14 @@ function CombatFxController:Start()
 		end
 	end)
 
+	local dangers: { GrenadeWarning.Danger } = {}
+	local warningShown = false
 	RunService.RenderStepped:Connect(function(dt)
 		if next(visuals) == nil and next(predicted) == nil then
+			if warningShown then
+				warningShown = false
+				GrenadeWarning.update({})
+			end
 			return
 		end
 		refreshParams()
@@ -425,6 +439,24 @@ function CombatFxController:Start()
 				predicted[seq] = nil
 				removeVisual(v)
 			end
+		end
+		table.clear(dangers)
+		for _, group in { visuals, predicted } do
+			for _, v in group do
+				local d = v.danger
+				if d then
+					table.insert(dangers, {
+						position = v.part.Position,
+						radius = d.radius,
+						explodesAt = d.explodesAt,
+						fuse = d.fuse,
+					})
+				end
+			end
+		end
+		if #dangers > 0 or warningShown then
+			warningShown = #dangers > 0
+			GrenadeWarning.update(dangers)
 		end
 	end)
 

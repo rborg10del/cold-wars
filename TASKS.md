@@ -56,7 +56,10 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Bots use their class ability and ultimate
 - [x] [W] Combat debug commands in the F4 panel (refill, full ult, reset ability, close enemy, bot tier)
 - [x] [W] Floating damage numbers (setting, off by default)
-- [ ] [W] Killcam-style final-kill replay on match end (cosmetic)
+- [x] [W] Grenade danger markers (on-screen and edge-pinned)
+- [ ] [W] Final-kill replay on match end (deferred: wait for a playtest of the foundation's match-end cinematic so the two don't fight over the camera)
+- [ ] [W] Colorblind-friendly enemy outline option
+- [ ] [W] Hipfire/ADS crosshair customization (color, gap, dot)
 
 ## Phase 4 — First battlefield and objectives
 - [x] [F] Round/stage state machine (Lobby → Stage 1 → 2 → 3 → End), timers, team scores

@@ -197,7 +197,9 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
 | Spectate-the-killer death cam (over the killer's shoulder until respawn; Stage phase only) | Done | `src/shared/Weapons/Achievements.luau` | MS (data) | Achievement list, kill-category counters, which counters are profile stats | — |
 | `src/server/Combat/AchievementService.luau` | MS (Service) | Bump(player, counter, n) combat counters (mirrored to daily challenges), unlocks achievements, GetCareer | ProfileService, DamageService, MatchService |
-| `src/client/Weapons/DamageNumbers.luau` | MS (helper) | Floating damage numbers at hit points when the DamageNumbers setting is on | SettingsController |
+| `src/client/Weapons/GrenadeWarning.luau` | MS (helper) | Grenade danger markers, updated each frame by CombatFxController | — |
+| `src/client/Weapons/DamageNumbers.luau` | MS (helper) | Grenade danger markers: live thrown grenades whose blast can reach you get a pulsing "!" marker (on the grenade, or pinned to the screen edge), ring fills as the fuse runs out | Done | `client/Weapons/GrenadeWarning.luau` (helper), `CombatFxController` |
+| Floating damage numbers at hit points when the DamageNumbers setting is on | SettingsController |
 | `src/shared/Weapons/Melee.luau` | MS (data) | Quick-melee definitions per faction | — |
 | `src/server/Combat/MeleeService.luau` | MS (Service) | Validates MeleeAttack, picks the target, Strike() for bots, IsLocked() fire lockout | CombatUtil, DamageService |
 | `src/client/Weapons/HitReactionController.luau` | MS (Controller) | Plays HitReaction broadcasts as Waist/Neck flinches within 180 studs; stagger camera jolt for the local victim | CombatConfig, CameraController |
