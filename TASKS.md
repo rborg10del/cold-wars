@@ -122,11 +122,12 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 ## Phase 10 — Overhaul (docs/OVERHAUL_PLAN.md, in this order)
 - [x] [F] Audit + action plan (docs/OVERHAUL_PLAN.md)
 - [ ] [F] Visual foundation: per-stage Look presets (lighting, fog, grading), terrain material palette
-- [ ] [F] Nose stage rebuilt on Terrain (nostril → cavity, five height bands, three routes per half); Invasion = Nose → Lungs → Brain
+- [ ] [F] Stage 2 THE NOSTRIL on Terrain (nasal cavity, five height bands, three routes per half); Invasion = Nose (outside) → Nostril → Lungs
+- [ ] [F] Stage 1 THE NOSE (outside) on Terrain: face skin, upper lip, philtrum valley, nostril caves
 - [ ] [F] Living backdrop system (client-only, breathing + heartbeat) and the Nose chamber
 - [ ] [F] Animation rewrite: LocomotionState + CharacterAnimator (directional procedural gait, momentum, hip/torso split, clip blend tree ready for ids)
 - [ ] [F] Camera presentation pass (head motion follows the body)
 - [ ] [F] Lungs stage on Terrain + backdrop
-- [ ] [F] Brain stage rebuilt on Terrain + backdrop
+- [ ] [F] Brain/Skin rebuilt on Terrain for arena modes (or retired)
 - [ ] [F] Mesh pipeline (Blender via MCP → Risto imports) for faction bodies and weapon shells
 - [ ] [F] Audio pass (needs sound ids)

@@ -61,8 +61,10 @@ Audit of what's in the repo now:
 1. **Stage geometry → Terrain-based worlds.** Every stage is rebuilt on smooth Terrain sculpted from
    code (sections 6–7). Parts stay only for things that move, glow, or need exact gameplay shapes
    (objective cores, cover pieces with known vault heights, bridges).
-2. **Stage line-up.** Invasion becomes **NOSE → LUNGS → BRAIN**. The Skin stage leaves the
-   campaign (kept selectable for Domination/Elimination until it is retired).
+2. **Stage line-up (Risto's call).** Invasion becomes **1 THE NOSE (outside) → 2 THE NOSTRIL (inside the
+   nasal cavity) → 3 THE LUNGS**. Pathogens land on the giant face, fight across the upper lip into the
+   nostril, push up the nasal cavity, then down into the lungs. Skin and Brain leave the campaign
+   (kept selectable for Domination/Elimination until they're rebuilt or retired).
 3. **The surroundings.** A new client-side "living chamber" system replaces the static vistas
    (section 6).
 4. **Locomotion animation.** The current gait ignores direction (strafing plays the forward walk),
@@ -167,7 +169,19 @@ Dynamic behaviour (the "alive" part), all driven by one shared clock so it reads
 
 ## 7. How should the first-stage Nose map be redesigned?
 
-**Concept:** the invasion starts at the **nostril opening** and pushes up the nasal vestibule into
+**Stage order (Risto, 2026-12-17):** Stage 1 is *outside* the nose, travelling inside; Stage 2 is
+*in* the nostril; Stage 3 is the lungs.
+
+**Stage 1 — THE NOSE (outside):** the battlefield is the skin of the giant face: Pathogens land on
+the cheek/upper lip, push uphill across pores, fine facial hairs and skin ridges (the philtrum is a
+natural valley lane between two ridges), toward the huge dark nostril openings that loom over the
+whole map like caves. A = the Nasal Sill (the lip of skin under the nostril), B = the Vestibule
+gate just inside the nostril, guarded by the first nasal hairs. The sky is the rest of the face:
+the nose rising overhead like a mountain, the eye ridge and cheek in the distance.
+
+**Stage 2 — THE NOSTRIL (inside the nasal cavity):** the layout below.
+
+**Concept (Stage 2):** the fight starts just inside the **nostril** and pushes up the nasal vestibule into
 the nasal cavity. Pathogens enter from outside the nostril (bright, open, the "outside world"
 visible behind them), Immune defend the passage deeper in (darker, redder, wetter). The whole map
 is a tilted, curving tube of tissue that rises ~60 studs from the attackers' end to the defenders'
@@ -202,16 +216,15 @@ Layout (300 wide, ~900 long; full diagram in `docs/MAPS.md` once built):
   gold nerve light at the objective. Brighter toward the attackers, deeper red toward the
   defenders, so you always know which way is "in".
 
-**Stage 2 — The Lungs:** a trachea ring corridor opening into a bronchial fork (two big branching
+**Stage 3 — The Lungs:** a trachea ring corridor opening into a bronchial fork (two big branching
 tubes = two lanes joined by cross-bronchioles), ending in an alveolar field: clusters of huge
 translucent air sacs you can walk over and between, with capillary bridges. Cool, airy, pale
 pink-blue palette; breathing makes the alveoli swell visibly. Objectives: A Carina (the fork),
 B Alveolar Exchange core.
 
-**Stage 3 — The Brain:** cortex folds as canyons (gyri ridges you can run along, sulci as
-trenches), a massive neuron forest with axon bridges, a synapse cleft that sparks, ending at a
-neural core under the dome of the skull. Darkest, most dramatic: deep purple with electric
-cyan/gold impulses. Rebuilt on Terrain after the Lungs.
+The lungs are the final, most dramatic stage: the host's breathing is at its most visible (the
+whole chamber swells), with oxygen exchange as the critical objective. The Brain map stays for arena
+modes and can return later as a stage 4 or a separate mode.
 
 ## 8. Tools, assets, plugins, external software
 
@@ -270,12 +283,12 @@ or meshes from code or from my side; every upload goes through your account.
 |---|---|---|---|
 | 1 | This audit + plan | — | Done |
 | 2 | **Visual foundation:** per-stage "Look" presets (lighting, fog, grading, bloom, sun rays, depth of field), terrain material colours, shared palette rules | — | In progress |
-| 3 | **Nose stage rebuilt on Terrain** with the layout above; stage order Nose → Lungs → Brain | — | Next |
+| 3 | **Nostril stage (2) and Nose-outside stage (1) on Terrain**; stage order Nose → Nostril → Lungs | — | Next |
 | 4 | **Living backdrop system** + Nose chamber (breathing cycle, giant hairs, vessels, particles) | — | Next |
 | 5 | **Animation rewrite:** LocomotionState + CharacterAnimator with directional procedural gait, momentum, hip/torso split, and clip blend tree ready for ids | Clips later | Next |
 | 6 | Camera presentation pass (head motion follows body, landing, slide) | — | |
 | 7 | Lungs stage on Terrain + backdrop | — | |
-| 8 | Brain stage rebuilt on Terrain + backdrop | — | |
+| 8 | Brain and Skin rebuilt on Terrain for arena modes (or retired) | — | |
 | 9 | Mesh pipeline: Blender-modelled faction bodies + weapon shells, imported by you | Import + ids | |
 | 10 | Audio pass: ambience beds per stage, breathing/heart, surface footsteps | Sound ids | |
 | 11 | Performance pass with 16+ players | Live server test | |
