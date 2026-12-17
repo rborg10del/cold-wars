@@ -81,6 +81,7 @@ AnimationConfig.Procedural = {
 	LandMinSpeed = 18, -- falls slower than this don't squat
 	LandRecover = 5, -- 1/s decay of the landing squat
 	GroundProbe = 0.9, -- extra ray length below the feet for remote airborne checks
+	GroundProbeInterval = 1 / 20, -- seconds between remote ground probes per body
 	MaxPoseDistance = 220, -- beyond this, characters pose at a reduced rate
 	FarPoseInterval = 0.15,
 	GaitDistance = 160, -- beyond this, no gait (stance pose only)

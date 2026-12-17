@@ -13,7 +13,7 @@ All game code lives in this repository as Luau files and is synced into Roblox S
    - Close and reopen your terminal afterwards.
 3. **Get the code**: `git clone https://github.com/rborg10del/cold-wars.git` then `cd cold-wars`.
    (No git? Use GitHub's green "Code" button → "Download ZIP", unzip, and open a terminal in that folder.)
-4. **Install the project tools** (Rojo, Selene, StyLua at the versions in `rokit.toml`): `rokit install`
+4. **Install the project tools** (Rojo, Selene, StyLua, Lune at the versions in `rokit.toml`): `rokit install`
 5. **Install the Rojo Studio plugin**: `rojo plugin install` (restart Studio afterwards). You should now see a **Rojo** button in Studio's Plugins tab.
 
 ## Every time you work on the game

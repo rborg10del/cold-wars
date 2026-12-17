@@ -19,6 +19,7 @@ function MapKit.part(parent: Instance, props: PartProps): BasePart
 	local className = props.ClassName or "Part"
 	local part = Instance.new(className) :: BasePart
 	part.Anchored = true
+	part.CanTouch = false -- nothing in the game uses Touched on map geometry; skips touch broadphase
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	for key, value in props do

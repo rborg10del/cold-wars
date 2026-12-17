@@ -121,7 +121,7 @@ AmbienceConfig.CriticalTint = Color3.fromRGB(255, 120, 120)
 -- Veins: segment length range, segments per vessel, thickness, max slope (normal.Y).
 AmbienceConfig.Vein = {
 	SegmentLength = NumberRange.new(4, 9),
-	Segments = 6,
+	Segments = 5,
 	Thickness = 0.45,
 	Width = 0.9,
 	MinNormalY = 0.75,

@@ -74,5 +74,5 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Integration audit: require paths vs Rojo tree, remotes created at server start, Init yields, deprecated APIs, CharacterAdded races
 - [x] [F] Procedural locomotion: stance + gait layers on all bodies (players, bots, decoys); stock Animate removed so the default walk never shows
 - [x] [F] Map visual polish: per-map ambience (camera motes, heartbeat light pulse, heartbeat veins); stage Lighting/Atmosphere/Bloom/ColorCorrection already per map
-- [ ] [F] Performance pass: part counts, CanQuery/CanTouch/CastShadow on decoration, client loop budgets
+- [x] [F] Performance pass: map part counts measured (Lune smoke test), CanTouch off on map geometry, env tag attributes cached, remote ground probes at 20 Hz, all client/server loops throttled
 - [x] [W] First-person viewmodel blending for sprint, slide, landing (weapons thread owns the viewmodel)

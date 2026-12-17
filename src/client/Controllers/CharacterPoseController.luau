@@ -50,6 +50,8 @@ type Entry = {
 	lowestVy: number,
 	land: number,
 	sprint: number,
+	groundedAt: number, -- last remote ground probe time
+	grounded: boolean,
 }
 
 local entries: { [Model]: Entry } = {}
@@ -72,6 +74,8 @@ local function getEntry(character: Model, untagged: boolean): Entry?
 			lowestVy = 0,
 			land = 0,
 			sprint = 0,
+			groundedAt = 0,
+			grounded = true,
 		}
 		entry = fresh
 		entries[character] = fresh
@@ -140,7 +144,16 @@ local function poseOne(
 		stance = (character:GetAttribute("Stance") or "Stand") :: string
 		lean = (character:GetAttribute("Lean") or 0) :: number
 		pitch = (character:GetAttribute("LookPitch") or 0) :: number
-		airborne = if far then false else not isGroundedRemote(character, root, humanoid)
+		if far then
+			airborne = false
+		else
+			-- Ground probe at most every GroundProbeInterval per body.
+			if t - entry.groundedAt >= P.GroundProbeInterval then
+				entry.groundedAt = t
+				entry.grounded = isGroundedRemote(character, root, humanoid)
+			end
+			airborne = not entry.grounded
+		end
 	end
 
 	local equipped = character:GetAttribute("EquippedWeapon")
