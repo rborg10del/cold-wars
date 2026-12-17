@@ -1,0 +1,51 @@
+# First playtest guide
+
+Everything in COLD WARS was written without access to Roblox Studio, so the first session in Studio is where we find out what feels wrong. This page tells you what to try and which number to change for each problem.
+
+## 1. Get it running (5 min)
+
+1. Follow the README setup (Rokit → `rokit install` → `rojo plugin install`).
+2. `rojo serve` in the project folder, open a **Baseplate** in Studio, Plugins → Rojo → **Connect**.
+3. Press **Play**. Open View → **Output**. You should see `[ColdWars] server started`, `[ColdWars] client started` and `loaded map Proving Grounds`. Any red error names the file and line; paste it to Claude.
+
+`GameConfig.StudioQuickTest` is on, so in Studio the lobby is 5 s, captures take 8 s and cores have 800 HP. Turn it off to test real pacing.
+
+## 2. Movement (Proving Grounds)
+
+| Try | Expected | If it feels wrong, tune (in `src/shared/Config/MovementConfig.luau`) |
+|---|---|---|
+| WASD start/stop | Quick but not instant ramp up, short slide-out | `GroundAccel`, `GroundDecel` |
+| Hold Shift | Faster run after a beat, FOV widens slightly | `SprintSpeed`, `SprintAccel`, `CameraConfig.SprintFovAdd` |
+| Sprint then C | Slide with a speed burst, camera rolls | `SlideBoost`, `SlideFriction`, `SlideMaxDuration` |
+| Slide down the big ramp | Slide keeps going / speeds up | `SlideSlopeGain` |
+| C / Z | Crouch / prone; body and camera lower smoothly | `HipOffset`, `CameraConfig.StanceEyeOffset` |
+| Crawl tunnels | Crouch fits the 5.2-stud tunnel, prone fits the 3.2 one; you can't stand up inside | `HipOffset` + tunnel sizes in `ProvingGrounds.luau` |
+| Space at the numbered walls | Mantle up walls 2–7, jump only at 8 | `MantleMinHeight`, `MantleMaxHeight`, `MantleTime` |
+| Sprint at the thin rails + Space | Vault over without stopping | `VaultMaxHeight`, `VaultMaxThickness`, `VaultExitSpeed` |
+| Q / E behind cover | Camera peeks sideways and tilts | `LeanOffset`, `LeanAngle` |
+| Jump off the ramp deck | Camera dips on landing; big falls slow you briefly | `CameraConfig.LandKick*`, `LandingHardFall` |
+| Mouse look | Same sensitivity as normal Roblox | `MOUSE_BASE` in `CameraController.luau` |
+| V | Over-the-shoulder view to inspect your own body/poses | `CameraConfig.ThirdPerson*` |
+
+**Known risks to check first**
+- **Ramps upside-down?** All ramps come from `MapKit.ramp`. If they look reversed, fix the one line in that function.
+- **Crouch/prone/slide poses look broken** (legs through the floor, body twisted): angles are in `STANCE_POSES` in `src/shared/Movement/CharacterPose.luau`.
+- **Stuck after mantling**: report what wall height; `updateMantle` in `MovementController.luau`.
+
+## 3. Teams and bodies
+
+Test tab → Clients and Servers → **2 players**. One should be a white blood cell (translucent white blob, purple nucleus, blue visor), the other a green spiked virus. Press **M** in the lobby to switch sides. Other players should visibly crouch, lean and look up/down.
+
+## 4. The match
+
+After the lobby countdown the first mode in `GameConfig.ModeRotation` starts (Invasion).
+- **The Skin**: Pathogens capture **A** (hair follicle pit), then destroy **B** (purple node). Check the pore tunnel (right side), the fallen-hair bridge (left), the sweat-gland pool.
+- **The Nose**: mucus barriers, sticky yellow puddles (you slow down), the airflow tunnel behind the right wall, the shelves along both walls.
+- **The Brain**: walk the axon bridges between the white towers; impulses race along them.
+- Win all three as Pathogens → the **host-defeat cinematic** (X eyes, ragdoll), then VICTORY/DEFEAT and the scoreboard (Tab any time).
+
+Things to judge: are maps too big/small for your player count, do spawns feel safe, is the timer (`StageTimeLimit`) right.
+
+## 5. What to send back
+
+For each problem: what you did, what happened, and any red Output text. Claude can fix it from that.

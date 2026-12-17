@@ -55,6 +55,8 @@ Solo testing tip: in `src/shared/Config/GameConfig.luau` lower `LobbyTime` and `
 
 ## Where things live
 
+**First time testing? Read `docs/PLAYTEST.md`.**
+
 See `CLAUDE.md` for architecture rules and `docs/PROJECT_STATE.md` for the running record of every script, system, asset dependency and outstanding task. `TASKS.md` is the ordered roadmap. `docs/DECISIONS.md` lists design/technical decisions you can overturn.
 
 ## Saving progress (XP / levels)

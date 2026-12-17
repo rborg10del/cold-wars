@@ -4,6 +4,8 @@
 	Match-level tunables: respawn, spawn protection, round timings.
 ]]
 
+local RunService = game:GetService("RunService")
+
 local GameConfig = {
 	RespawnTime = 4, -- seconds between death and respawn
 	SpawnProtectionTime = 3, -- seconds of damage immunity after spawning (ends early when the player fires)
@@ -48,5 +50,17 @@ local GameConfig = {
 	CoreHealth = 4000,
 	CoreZoneDamagePerSecond = 40, -- per attacker standing in the core zone (weapons add more)
 }
+
+-- Faster timings when testing in Roblox Studio. Set to false to test real match pacing in Studio.
+GameConfig.StudioQuickTest = true
+if GameConfig.StudioQuickTest and RunService:IsStudio() then
+	GameConfig.LobbyTime = 5
+	GameConfig.StageIntroTime = 3
+	GameConfig.StageTransitionTime = 4
+	GameConfig.CaptureTime = 8
+	GameConfig.CoreHealth = 800
+	GameConfig.Domination.ScoreTarget = 60
+	GameConfig.Elimination.KillTarget = 5
+end
 
 return GameConfig
