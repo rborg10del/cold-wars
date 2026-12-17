@@ -16,6 +16,8 @@ Last updated: 2026-12-17 (foundation thread)
 | `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
+| `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/HudController.luau` | StarterPlayerScripts.Client.Controllers.HudController | MS (Controller) | Builds PlayerGui.MatchHud, reads Match attributes, Notify banners, team menu | TeamConfig, Remotes, CameraController |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
 | `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |
@@ -28,7 +30,12 @@ Last updated: 2026-12-17 (foundation thread)
 | Match state machine: Lobby → Stage intro → Stage (timer, objectives) → transition → … → End; replicated via ReplicatedStorage.Match attributes | Done | `src/server/Services/MatchService.luau` |
 | Objectives: ordered capture zones + destructible cores, forward spawns, bonus time | Done | `src/server/Services/ObjectiveService.luau` |
 | Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core) | Done | `src/server/Maps/SkinStage.luau` |
-| Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/HudController.luau` |
+| Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Maps/NoseStage.luau` |
+| Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only) | Done | `src/client/Controllers/EnvironmentController.luau` |
+| Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
+| Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
+| `src/client/Controllers/HudController.luau` |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
 | Movement: momentum accel/decel, sprint, crouch, slide (slope-aware, steerable), prone, jump (coyote, buffer, slide-jump carry), hard landing, mantle, vault, lean | Done | `src/client/Controllers/MovementController.luau` |
 
@@ -58,6 +65,8 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
+| `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/HudController.luau` | StarterPlayerScripts.Client.Controllers.HudController | MS (Controller) | Builds PlayerGui.MatchHud, reads Match attributes, Notify banners, team menu | TeamConfig, Remotes, CameraController |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
 | `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |
@@ -92,6 +101,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
 
 Match state: attributes on `ReplicatedStorage.Match` (Phase, PhaseEndsAt [server time], StageIndex, StageCount, StageId, StageTitle, StageSubtitle, Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers) and per objective on `ReplicatedStorage.Match.Objectives.<n>` (Id, Name, Kind, Order, Position, Radius, Progress, Contested, Captured, Active, Attackers, Defenders, Health, MaxHealth).
+Map tags/attributes: CollectionService tags `Sway` (SwayAngle, SwaySpeed), `Pulse` (PulseScale, PulseSpeed), `Flow` (FlowDistance, FlowSpeed); floor attribute `SpeedMultiplier`. Never tag colliding parts with Sway/Flow.
 Objective cores: the core's visual part has attribute `ObjectiveCore = true`; weapons should call `ObjectiveService:DamageCore(player, amount)` when hitting it.
 
 Character visuals: all parts under `Character.FactionBody` are CanQuery=false; raycast hits land on the real R15 parts (Head = headshot).

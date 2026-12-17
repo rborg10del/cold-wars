@@ -22,6 +22,8 @@
 	Objectives: A capture → spawns move forward → B core breach.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
+
 local MapKit = require(script.Parent.MapKit)
 
 local SkinStage = {}
@@ -336,6 +338,8 @@ function SkinStage.build(parent: Instance)
 	local coreCenter = Vector3.new(0, 22, -380)
 	local core = MapKit.ball(props, "MembraneNode", 30, coreCenter, MEMBRANE, Enum.Material.Neon)
 	core.CanCollide = true
+	core:SetAttribute("PulseScale", 0.04)
+	CollectionService:AddTag(core, "Pulse")
 	MapKit.light(core, MEMBRANE, 80, 3)
 	MapKit.block(props, "NodePedestal", Vector3.new(26, 8, 26), CFrame.new(0, 4, -380), SKIN_DARK, Enum.Material.Sand)
 	for _, x in { -150, -70, 70, 150 } do

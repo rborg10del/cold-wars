@@ -522,6 +522,14 @@ local function step(dt: number)
 		end
 	end
 
+	-- Surface effects: floor parts can carry a "SpeedMultiplier" attribute (e.g. mucus = 0.6).
+	if grounded then
+		raycastParams.FilterDescendantsInstances = { character }
+		local floorHit = workspace:Raycast(root.Position, Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2 + 1), 0), raycastParams)
+		local surface = floorHit and floorHit.Instance:GetAttribute("SpeedMultiplier")
+		MovementController:SetSpeedMultiplier("Surface", if type(surface) == "number" then surface else nil)
+	end
+
 	-- Sliding off a ledge ends the slide.
 	if stance == "Slide" and not grounded and t - slideStartedAt > 0.1 then
 		velocity = slideDirection * slideSpeed

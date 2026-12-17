@@ -36,7 +36,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Stage transition: teleport teams, rebuild/stream next map
 
 ## Phase 5 — Stages two and three
-- [ ] [F] Stage 2 "The Nose": nasal hairs, mucus barriers, cilia, airflow tunnels
+- [x] [F] Stage 2 "The Nose": nasal hairs, mucus barriers, cilia, airflow tunnels
 - [ ] [F] Stage 3 "The Brain": neurons as power lines, synapses, central neural core objective
 - [ ] [F] Environmental life: pulsing tissue, flowing particles, moving cilia, electrical impulses
 
