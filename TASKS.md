@@ -59,5 +59,5 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Class selection (Neutrophil, Macrophage, T-cell / Influenza, Corona, Bacterium) — key B, see docs/WEAPONS.md §4
 - [x] [F] Cosmetics: faction strains unlocked by level (weapon class unlocks: [W]) ([W] class unlocks by level done in Shared/Weapons/Unlocks; cosmetics open)
 - [x] [F] Additional modes: Elimination, Domination (rotation in GameConfig.ModeRotation)
-- [ ] [F] Survival mode: Immune players vs waves of Pathogen bots (needs weapons thread BotService)
+- [x] [F] Survival mode: Immune players vs waves of Pathogen bots
 - [ ] Performance pass with 16+ players

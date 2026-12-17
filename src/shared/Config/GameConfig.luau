@@ -27,7 +27,17 @@ local GameConfig = {
 	},
 
 	-- Game modes, rotated each match. "Invasion" = the multi-stage campaign above.
-	ModeRotation = { "Invasion", "Domination", "Invasion", "Elimination" },
+	ModeRotation = { "Invasion", "Domination", "Invasion", "Elimination", "Survival" },
+	Survival = {
+		Waves = 10,
+		BotsFirstWave = 4,
+		BotsPerWave = 2, -- added each wave
+		MaxBots = 24,
+		Intermission = 12, -- seconds between waves
+		HostVitality = 100,
+		DrainPerBotPerSecond = 2.5, -- while a bot stands in the core zone with no defender inside
+		WaveTimeLimit = 4 * 60,
+	},
 	Domination = {
 		ScoreTarget = 250, -- first team to this many points wins
 		PointsPerSecond = 1, -- per control point owned
@@ -61,6 +71,7 @@ if GameConfig.StudioQuickTest and RunService:IsStudio() then
 	GameConfig.CoreHealth = 800
 	GameConfig.Domination.ScoreTarget = 60
 	GameConfig.Elimination.KillTarget = 5
+	GameConfig.Survival.Waves = 3
 end
 
 return GameConfig

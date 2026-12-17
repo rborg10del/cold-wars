@@ -47,6 +47,10 @@ After the lobby countdown the first mode in `GameConfig.ModeRotation` starts (In
 
 Things to judge: are maps too big/small for your player count, do spawns feel safe, is the timer (`StageTimeLimit`) right.
 
-## 5. What to send back
+## 5. Other modes
+
+Modes rotate each match: Invasion → Domination → Invasion → Elimination → Survival (`GameConfig.ModeRotation`; reorder it to test a specific mode first). In Studio the weapons system adds a few enemy bots so objectives and Survival can be tested solo.
+
+## 6. What to send back
 
 For each problem: what you did, what happened, and any red Output text. Claude can fix it from that.

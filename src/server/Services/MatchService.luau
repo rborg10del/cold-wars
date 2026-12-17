@@ -281,20 +281,55 @@ local function runArena(mode: string): (string, string, boolean)
 	return winner, reason, false
 end
 
+-- Survival: all players defend the host against bot waves on a random stage map.
+local function runSurvival(): (string, string, boolean)
+	local MapService = Loader.get("MapService")
+	local CharacterService = Loader.get("CharacterService")
+	local SurvivalService = Loader.get("SurvivalService")
+
+	local pool = playableStages()
+	local stage = pool[math.random(1, #pool)]
+	local data = MapService:Load(stage.Map)
+	local mapTitle = string.match(stage.Title, "— (.+)$") or stage.Title
+	match:SetAttribute("Attackers", "Pathogen")
+	match:SetAttribute("Defenders", "Immune")
+	match:SetAttribute("StageIndex", 1)
+	match:SetAttribute("StageCount", 1)
+	match:SetAttribute("StageId", stage.Id)
+	match:SetAttribute("StageTitle", `SURVIVAL — {mapTitle}`)
+	match:SetAttribute("StageSubtitle", "Hold the host's core against the infection waves")
+
+	setPhase("StageIntro", GameConfig.StageIntroTime)
+	CharacterService:RespawnAll()
+	notifyAll("StageStart", { Index = 1, Count = 1, Title = match:GetAttribute("StageTitle"), Subtitle = match:GetAttribute("StageSubtitle") })
+	waitUntilPhaseEnds()
+
+	setPhase("Stage") -- no global timer; waves have their own limits
+	local won = SurvivalService:Run(data)
+	SurvivalService:Stop()
+	if won then
+		return "Immune", "The host fought off the infection", false
+	end
+	return "Pathogen", "The host has fallen", true
+end
+
 local modeIndex = 0
 
 local function runMatch()
 	local TeamService = Loader.get("TeamService")
-	TeamService.AllowTeamSwitch = false
-	TeamService:Rebalance()
-	resetScores()
-
 	modeIndex = modeIndex % #GameConfig.ModeRotation + 1
 	local mode = GameConfig.ModeRotation[modeIndex]
 	match:SetAttribute("Mode", mode)
 
+	TeamService.AllowTeamSwitch = false
+	TeamService.ForcedTeam = if mode == "Survival" then "Immune" else nil
+	TeamService:Rebalance()
+	resetScores()
+
 	local winner, reason, cinematic
-	if mode == "Domination" or mode == "Elimination" then
+	if mode == "Survival" then
+		winner, reason, cinematic = runSurvival()
+	elseif mode == "Domination" or mode == "Elimination" then
 		winner, reason, cinematic = runArena(mode)
 	else
 		winner, reason, cinematic = runInvasion()
@@ -306,6 +341,7 @@ local function runMatch()
 	MatchService.MatchEnded:Fire(winner, reason, mode)
 	waitUntilPhaseEnds()
 	match:SetAttribute("Mode", "")
+	TeamService.ForcedTeam = nil
 end
 
 function MatchService:Init()

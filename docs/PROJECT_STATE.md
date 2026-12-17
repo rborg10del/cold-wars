@@ -18,6 +18,8 @@ Last updated: 2026-12-17 (foundation thread)
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
+| `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
+| `src/server/Match/Zones.luau` | ServerScriptService.Server.Match.Zones | MS (helper) | Zone occupancy (players + bots), bot goal helper | BotService (optional) |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
@@ -38,12 +40,16 @@ Last updated: 2026-12-17 (foundation thread)
 | Objectives: ordered capture zones + destructible cores, forward spawns, bonus time | Done | `src/server/Services/ObjectiveService.luau` |
 | Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core) | Done | `src/server/Maps/SkinStage.luau` |
 | Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
+| `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
+| `src/server/Match/Zones.luau` | ServerScriptService.Server.Match.Zones | MS (helper) | Zone occupancy (players + bots), bot goal helper | BotService (optional) |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` |
 | Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
+| `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
+| `src/server/Match/Zones.luau` | ServerScriptService.Server.Match.Zones | MS (helper) | Zone occupancy (players + bots), bot goal helper | BotService (optional) |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
@@ -55,10 +61,14 @@ Last updated: 2026-12-17 (foundation thread)
 | Ammo resupply stations in every map (weapons ResupplyService hook) | Done | `MapKit.resupply` |
 | Game modes rotating per match: Invasion (3 stages), Domination (3 control points, score race), Elimination (kill race) on a random stage map | Done | MatchService, `src/server/Services/DominationService.luau`, map `ArenaSpawns` / `ControlPoints`, HUD |
 | Cosmetic strains (level-unlocked detail colors per faction, saved in profile, picker in M menu) | Done | `src/shared/Config/CosmeticsConfig.luau`, ProfileService, CharacterVisuals, HudController |
+| Survival mode: all players Immune vs waves of Pathogen bots marching on the map's core; host vitality drains; cinematic on loss | Done | `src/server/Services/SurvivalService.luau`, MatchService, TeamService.ForcedTeam, HUD |
+| Zones helper: players + combat bots counted in objective/control/survival zones; bots get goals from objectives | Done | `src/server/Match/Zones.luau` |
 | Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only) | Done | `src/client/Controllers/EnvironmentController.luau` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
+| `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
+| `src/server/Match/Zones.luau` | ServerScriptService.Server.Match.Zones | MS (helper) | Zone occupancy (players + bots), bot goal helper | BotService (optional) |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
@@ -98,6 +108,8 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
+| `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
+| `src/server/Match/Zones.luau` | ServerScriptService.Server.Match.Zones | MS (helper) | Zone occupancy (players + bots), bot goal helper | BotService (optional) |
 | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
 | `src/shared/Config/CosmeticsConfig.luau` | ReplicatedStorage.Shared.Config.CosmeticsConfig | MS | Strain definitions + unlock levels | — |
 | `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
@@ -141,7 +153,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Humanoid | BaseHipHeight | number | CharacterService | HipHeight before stance offsets |
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
 
-Match state: attributes on `ReplicatedStorage.Match` (Phase, PhaseEndsAt [server time], Mode, ScoreImmune, ScorePathogen, ScoreTarget, StageIndex, StageCount, StageId, StageTitle, StageSubtitle, Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers) and per objective on `ReplicatedStorage.Match.Objectives.<n>` (Id, Name, Kind, Order, Position, Radius, Progress, Contested, Captured, Active, Attackers, Defenders, Health, MaxHealth; Domination points: Kind="Control", Owner, Progress -1..1).
+Match state: attributes on `ReplicatedStorage.Match` (Phase, PhaseEndsAt [server time], Mode, ScoreImmune, ScorePathogen, ScoreTarget, Wave, WaveCount, HostVitality, HostVitalityMax, BotsRemaining, StageIndex, StageCount, StageId, StageTitle, StageSubtitle, Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers) and per objective on `ReplicatedStorage.Match.Objectives.<n>` (Id, Name, Kind, Order, Position, Radius, Progress, Contested, Captured, Active, Attackers, Defenders, Health, MaxHealth; Domination points: Kind="Control", Owner, Progress -1..1).
 Map tags/attributes: CollectionService tags `Sway` (SwayAngle, SwaySpeed), `Pulse` (PulseScale, PulseSpeed), `Flow` (FlowDistance, FlowSpeed); floor attribute `SpeedMultiplier`. Never tag colliding parts with Sway/Flow.
 Objective cores: the core's visual part has attribute `ObjectiveCore = true`; weapons should call `ObjectiveService:DamageCore(player, amount)` when hitting it.
 

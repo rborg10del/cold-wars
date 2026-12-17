@@ -417,11 +417,25 @@ local function update()
 	leftScore.TextColor3 = TeamConfig.Teams[myTeam].Accent
 	rightScore.TextColor3 = TeamConfig.Teams[enemyTeam].Accent
 	local mode = match:GetAttribute("Mode")
+	if mode == "Survival" and phase ~= "Lobby" then
+		local wave = match:GetAttribute("Wave") or 0
+		local waves = match:GetAttribute("WaveCount") or 0
+		local vitality = (match:GetAttribute("HostVitality") or 0) :: number
+		local vitalityMax = math.max((match:GetAttribute("HostVitalityMax") or 1) :: number, 1)
+		timerLabel.Text = `WAVE {wave}/{waves}`
+		timerLabel.TextColor3 = t.Primary
+		leftScore.Text = `HOST {math.floor(vitality / vitalityMax * 100)}%`
+		leftScore.TextColor3 = if vitality / vitalityMax < 0.3 then Color3.fromRGB(255, 90, 90) else TeamConfig.Teams.Immune.Accent
+		rightScore.Text = `{match:GetAttribute("BotsRemaining") or 0} PATHOGENS`
+		rightScore.TextColor3 = TeamConfig.Teams.Pathogen.Accent
+	end
 	local scoreKey = if mode == "Domination" then "Score" else "Kills"
 	local target = match:GetAttribute("ScoreTarget")
 	local suffix = if (mode == "Domination" or mode == "Elimination") and type(target) == "number" and target > 0 then `/{target}` else ""
-	leftScore.Text = `{TeamConfig.Teams[myTeam].ShortName}  {match:GetAttribute(`{scoreKey}{myTeam}`) or 0}{suffix}`
-	rightScore.Text = `{match:GetAttribute(`{scoreKey}{enemyTeam}`) or 0}{suffix}  {TeamConfig.Teams[enemyTeam].ShortName}`
+	if mode ~= "Survival" or phase == "Lobby" then
+		leftScore.Text = `{TeamConfig.Teams[myTeam].ShortName}  {match:GetAttribute(`{scoreKey}{myTeam}`) or 0}{suffix}`
+		rightScore.Text = `{match:GetAttribute(`{scoreKey}{enemyTeam}`) or 0}{suffix}  {TeamConfig.Teams[enemyTeam].ShortName}`
+	end
 
 	-- Objectives
 	local folder = match:FindFirstChild("Objectives")
@@ -503,6 +517,8 @@ local function update()
 		statusText = if match:GetAttribute("WaitingForPlayers") then "WAITING FOR PLAYERS" else "MATCH STARTING — press M to pick a side"
 	elseif phase == "StageIntro" then
 		statusText = (match:GetAttribute("StageSubtitle") or "") :: string
+	elseif phase == "Stage" and mode == "Survival" then
+		statusText = "DEFEND THE HOST — keep pathogens out of the core zone"
 	elseif phase == "StageTransition" then
 		statusText = "THE INFECTION SPREADS DEEPER…"
 	end
@@ -547,6 +563,8 @@ local function onNotify(kind: string, payload: any)
 	local attacking = myTeam == match:GetAttribute("Attackers")
 	if kind == "StageStart" then
 		showBanner(payload.Title or "", payload.Subtitle, nil, 4)
+	elseif kind == "ObjectiveCaptured" and payload.Kind == "Wave" then
+		showBanner(string.upper(payload.Name or "WAVE CLEARED"), "Resupply and regroup", Color3.fromRGB(140, 255, 140), 3)
 	elseif kind == "ObjectiveCaptured" then
 		local verb = if payload.Kind == "Core" then "DESTROYED" else "CAPTURED"
 		showBanner(

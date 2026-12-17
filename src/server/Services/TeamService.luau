@@ -33,6 +33,7 @@ local TeamService = {
 	Priority = 10,
 	TeamChanged = Signal.new(),
 	AllowTeamSwitch = true,
+	ForcedTeam = nil :: string?, -- when set (e.g. Survival), every player is put on this team
 }
 
 local teamObjects: { [string]: Team } = {}
@@ -75,6 +76,12 @@ function TeamService:GetSmallerTeam(): Faction
 end
 
 function TeamService:Rebalance()
+	if self.ForcedTeam then
+		for _, player in Players:GetPlayers() do
+			self:SetTeam(player, self.ForcedTeam :: any)
+		end
+		return
+	end
 	while true do
 		local immune = self:GetPlayers("Immune")
 		local pathogen = self:GetPlayers("Pathogen")
@@ -139,7 +146,8 @@ end
 
 function TeamService:Start()
 	local function onPlayer(player: Player)
-		self:SetTeam(player, self:GetSmallerTeam())
+		local forced = self.ForcedTeam
+		self:SetTeam(player, if forced and TeamConfig.isFaction(forced) then forced :: any else self:GetSmallerTeam())
 	end
 	Players.PlayerAdded:Connect(onPlayer)
 	for _, player in Players:GetPlayers() do

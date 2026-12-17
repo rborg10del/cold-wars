@@ -33,7 +33,6 @@
 ]]
 
 local Debris = game:GetService("Debris")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -41,6 +40,8 @@ local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
 local TeamConfig = require(Shared.Config.TeamConfig)
 local Signal = require(Shared.Util.Signal)
+
+local Zones = require(script.Parent.Parent.Match.Zones)
 
 local ObjectiveService = {
 	Priority = 30,
@@ -109,27 +110,21 @@ end
 local lastAttackersInZone: { Player } = {}
 
 local function countInZone(def: Def): (number, number)
-	local attack, defend = 0, 0
+	local occupants = Zones.occupants(def.Position, def.Radius, def.Height or 24)
 	table.clear(lastAttackersInZone)
-	local height = def.Height or 24
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if humanoid and root and humanoid.Health > 0 then
-			local offset = root.Position - def.Position
-			local horizontal = Vector3.new(offset.X, 0, offset.Z).Magnitude
-			if horizontal <= def.Radius and offset.Y >= -4 and offset.Y <= height then
-				if player:GetAttribute("Team") == attackers then
-					attack += 1
-					table.insert(lastAttackersInZone, player)
-				else
-					defend += 1
-				end
-			end
-		end
+	local attackPlayers: { Player } = if attackers == "Pathogen" then occupants.PathogenPlayers else occupants.ImmunePlayers
+	for _, player in attackPlayers do
+		table.insert(lastAttackersInZone, player)
 	end
+	local attack = if attackers == "Pathogen" then occupants.Pathogen else occupants.Immune
+	local defend = if attackers == "Pathogen" then occupants.Immune else occupants.Pathogen
 	return attack, defend
+end
+
+local function pointBotsAt(def: Def?)
+	local position = def and def.Position
+	Zones.setBotGoal("Pathogen", position)
+	Zones.setBotGoal("Immune", position)
 end
 
 local function explodeCore(def: Def)
@@ -188,6 +183,7 @@ local function complete(index: number)
 	else
 		activeIndex = index + 1
 		setAttr(states[activeIndex], "Active", true)
+		pointBotsAt(defs[activeIndex])
 	end
 end
 
@@ -311,6 +307,7 @@ function ObjectiveService:Begin(objectives: { any }, attackingTeam: string)
 	end
 	activeIndex = 1
 	running = #defs > 0
+	pointBotsAt(defs[1])
 end
 
 function ObjectiveService:Init()

@@ -19,7 +19,6 @@
 		DominationService.PointCaptured: Signal(def, team, playersInZone)
 ]]
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -27,6 +26,8 @@ local Shared = ReplicatedStorage.Shared
 local GameConfig = require(Shared.Config.GameConfig)
 local TeamConfig = require(Shared.Config.TeamConfig)
 local Signal = require(Shared.Util.Signal)
+
+local Zones = require(script.Parent.Parent.Match.Zones)
 
 local DominationService = {
 	Priority = 31,
@@ -68,26 +69,9 @@ local function makeRing(def: any): BasePart
 	return ring
 end
 
-local function playersIn(def: any): ({ Player }, { Player })
-	local immune, pathogen = {}, {}
-	local height = def.Height or 24
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if humanoid and root and humanoid.Health > 0 then
-			local offset = root.Position - def.Position
-			if Vector3.new(offset.X, 0, offset.Z).Magnitude <= def.Radius and offset.Y >= -4 and offset.Y <= height then
-				local team = player:GetAttribute("Team")
-				if team == "Immune" then
-					table.insert(immune, player)
-				elseif team == "Pathogen" then
-					table.insert(pathogen, player)
-				end
-			end
-		end
-	end
-	return immune, pathogen
+local function playersIn(def: any): (number, number, { Player }, { Player })
+	local o = Zones.occupants(def.Position, def.Radius, def.Height or 24)
+	return o.Immune, o.Pathogen, o.ImmunePlayers, o.PathogenPlayers
 end
 
 local function setAttr(instance: Instance, name: string, value: any)
@@ -100,14 +84,14 @@ local function tick(dt: number)
 	local config = GameConfig.Domination
 	local rate = 1 / config.CaptureTime
 	for _, point in points do
-		local immune, pathogen = playersIn(point.def)
-		local contested = #immune > 0 and #pathogen > 0
+		local immuneCount, pathogenCount, immune, pathogen = playersIn(point.def)
+		local contested = immuneCount > 0 and pathogenCount > 0
 		setAttr(point.state, "Contested", contested)
-		setAttr(point.state, "Attackers", #pathogen)
-		setAttr(point.state, "Defenders", #immune)
-		if not contested and (#immune > 0 or #pathogen > 0) then
-			local direction = if #pathogen > 0 then 1 else -1
-			local count = math.max(#immune, #pathogen)
+		setAttr(point.state, "Attackers", pathogenCount)
+		setAttr(point.state, "Defenders", immuneCount)
+		if not contested and (immuneCount > 0 or pathogenCount > 0) then
+			local direction = if pathogenCount > 0 then 1 else -1
+			local count = math.max(immuneCount, pathogenCount)
 			local multiplier = math.min(1 + (count - 1) * GameConfig.CaptureExtraPlayerBonus, GameConfig.CaptureMaxMultiplier)
 			point.progress = math.clamp(point.progress + direction * rate * multiplier * dt, -1, 1)
 
@@ -173,6 +157,7 @@ function DominationService:Begin(defs: { any })
 		table.insert(points, { def = def, state = state, ring = makeRing(def), progress = 0, owner = "" })
 	end
 	running = true
+	-- Bots spread out: each team heads for a random point, re-picked periodically in Start.
 end
 
 function DominationService:Start()
@@ -190,6 +175,19 @@ function DominationService:Start()
 		if scoreAccumulator >= 1 then
 			scoreAccumulator -= 1
 			score(match)
+			-- Every ~15 s, send bots toward a point their team doesn't own.
+			if math.random() < 1 / 15 and #points > 0 then
+				for _, team in { "Immune", "Pathogen" } do
+					local candidates = {}
+					for _, point in points do
+						if point.owner ~= team then
+							table.insert(candidates, point)
+						end
+					end
+					local pick = if #candidates > 0 then candidates[math.random(1, #candidates)] else points[math.random(1, #points)]
+					Zones.setBotGoal(team, pick.def.Position)
+				end
+			end
 		end
 	end)
 end
