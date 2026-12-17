@@ -18,6 +18,7 @@ local Loader = require(Shared.Util.Loader)
 local Loadouts = require(Shared.Weapons.Loadouts)
 local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local Abilities = require(Shared.Weapons.Abilities)
+local Unlocks = require(Shared.Weapons.Unlocks)
 
 local localPlayer = Players.LocalPlayer
 
@@ -145,6 +146,12 @@ local function open()
 		textLabel(card, "▸ " .. nameOf(loadout.Secondary), 12, theme.text, 86, 16)
 		textLabel(card, "▸ " .. nameOf(loadout.Grenade), 12, theme.text, 104, 16)
 		textLabel(card, "◆ " .. nameOf(loadout.Ability), 12, theme.accent, 124, 16, true)
+		if not Unlocks.isUnlocked(localPlayer, faction, className) then
+			card.AutoButtonColor = false
+			card.BackgroundTransparency = 0.5
+			local lock = textLabel(card, `LOCKED · LEVEL {Unlocks.requiredLevel(faction, className)}`, 13, Color3.fromRGB(255, 200, 80), 146, 18, true)
+			lock.TextXAlignment = Enum.TextXAlignment.Right
+		end
 
 		card.Activated:Connect(function()
 			local ok, success, message = pcall(function()

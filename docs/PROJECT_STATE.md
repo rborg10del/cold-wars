@@ -189,6 +189,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/shared/Weapons/StatusEffects.luau` | MS (data) | Status effect definitions | — |
 | `src/shared/Weapons/Loadouts.luau` | MS (data) | Default + per-class loadouts | — |
 | `src/shared/Weapons/Abilities.luau` | MS (data) | Ability definitions | — |
+| `src/shared/Weapons/Unlocks.luau` | MS (data) | Class unlock levels (reads player attribute Level from ProfileService); all unlocked in Studio | — |
 | `src/shared/Weapons/SoundLibrary.luau` | MS | Logical sound names → SoundIds (all empty until real assets exist) | — |
 | `src/server/Combat/CombatUtil.luau` | MS (helper) | Teams, targets, rate limiter, world raycast params, payload guards | CombatConfig |
 | `src/server/Combat/HitValidation.luau` | MS (helper) | Validates one hitscan claim (ray, range, rewound hitbox, LOS) | Ballistics, CombatUtil |

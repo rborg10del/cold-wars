@@ -37,6 +37,7 @@ local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local WeaponTypes = require(Shared.Weapons.WeaponTypes)
 local Ballistics = require(Shared.Weapons.Ballistics)
 local Loadouts = require(Shared.Weapons.Loadouts)
+local Unlocks = require(Shared.Weapons.Unlocks)
 local ModelBuilder = require(Shared.Weapons.ModelBuilder)
 
 local CombatUtil = require(script.Parent.CombatUtil)
@@ -719,6 +720,9 @@ local function onRequestLoadout(player: Player, className: any): (boolean, strin
 	local classes = Loadouts.Classes[fac]
 	if type(className) ~= "string" or not classes or not classes[className] then
 		return false, "Unknown class"
+	end
+	if not Unlocks.isUnlocked(player, fac, className) then
+		return false, `Unlocks at level {Unlocks.requiredLevel(fac, className)}`
 	end
 	local ok, err = WeaponService:SetLoadout(player, classes[className])
 	if not ok then

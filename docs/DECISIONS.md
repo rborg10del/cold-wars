@@ -23,3 +23,4 @@ Design and technical calls made while Risto was away. Each can be changed; say w
 | W7 | 2026-12-17 | Firing ends your own spawn protection | Standard anti spawn-camping rule | `WeaponService.endSpawnProtection` |
 | W8 | 2026-12-17 | Ability key **F** (Q/E are lean), inspect **H**, grenade **G** | Avoid clashing with movement binds | `WeaponController.bindInput` |
 | W9 | 2026-12-17 | Status effects as server-replicated character attributes (`Status_<Kind>`, `StatusSpeedMultiplier`, `DamageTakenMultiplier`, `RevealedTo`) | Any system/HUD can read them without new remotes | `Shared/Weapons/StatusEffects.luau` |
+| W10 | 2026-12-17 | **Classes unlock by level** (Rifleman/Influenza at 1 … Heavy/Mutant at 12); weapons themselves are not stat-upgraded; everything unlocked in Studio | Progression without pay-to-win or power creep | `Shared/Weapons/Unlocks.luau` |

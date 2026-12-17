@@ -56,6 +56,6 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 ## Phase 7 — Progression, balance, polish
 - [x] [F] DataStore profile: XP, levels, kills, wins
 - [x] [W] Class selection (Neutrophil, Macrophage, T-cell / Influenza, Corona, Bacterium) — key B, see docs/WEAPONS.md §4
-- [ ] Unlocks and cosmetics
+- [ ] Unlocks and cosmetics ([W] class unlocks by level done in Shared/Weapons/Unlocks; cosmetics open)
 - [ ] Additional modes: Elimination, Domination, Survival
 - [ ] Performance pass with 16+ players

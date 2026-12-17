@@ -114,7 +114,7 @@ TTK = time to kill a 100 HP target with body shots at close range (first shot at
 | Pathogen | Infectious Trap | Proximity pod (max 2): toxic burst + reveals victim | 18 s | Pods glow; shoot them (30 HP) |
 | Pathogen | Replication Decoy | Running copy of you, 6 s, 40 HP | 18 s | Decoys never shoot |
 
-Class presets (Neutrophil, Macrophage, Lymphocyte, T-cell, B-cell / Influenza, Corona, Bacterium,
+Classes unlock by player level (`Shared/Weapons/Unlocks.luau`; all unlocked in Studio). Class presets (Neutrophil, Macrophage, Lymphocyte, T-cell, B-cell / Influenza, Corona, Bacterium,
 Toxic, Swarm, Spreader, Armored, Mutant) live in `Shared/Weapons/Loadouts.luau`; apply one with
 `WeaponService:SetLoadout(player, Loadouts.Classes.Immune.Macrophage)` (takes effect next spawn).
 
