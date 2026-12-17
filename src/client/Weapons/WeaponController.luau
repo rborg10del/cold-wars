@@ -68,6 +68,7 @@ local inventory: { equipped: string, weapons: { [string]: SlotState }, grenades:
 }
 local pendingSnapshot: any = nil
 local lastSnapshot: any = nil
+local equipRequest: { slot: string, at: number }? = nil
 
 local current: { slot: string, def: WeaponDef, vm: any }? = nil
 local seq = 0
@@ -175,6 +176,7 @@ local function equip(slot: string, notifyServer: boolean)
 	s.reloading = false
 	SoundLibrary.play("Equip", nil)
 	if notifyServer then
+		equipRequest = { slot = slot, at = os.clock() }
 		remotes.action:FireServer("equip", slot)
 	end
 end
@@ -186,6 +188,10 @@ local function applySnapshot(snapshot: any)
 	inventory.ability = snapshot.ability
 	inventory.faction = snapshot.faction
 	local slot = snapshot.equipped
+	-- A snapshot sent before the server saw our switch request must not flip us back.
+	if equipRequest and os.clock() - equipRequest.at < 0.75 and slot ~= equipRequest.slot and snapshot.weapons[equipRequest.slot] then
+		slot = equipRequest.slot
+	end
 	if not current or current.slot ~= slot or current.def.id ~= snapshot.weapons[slot].id then
 		equip(slot, false)
 	end
