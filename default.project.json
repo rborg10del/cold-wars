@@ -27,7 +27,8 @@
     },
     "Workspace": {
       "$properties": {
-        "Gravity": 210
+        "Gravity": 210,
+        "FallenPartsDestroyHeight": -1000
       }
     },
     "Lighting": {

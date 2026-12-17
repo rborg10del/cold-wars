@@ -65,6 +65,85 @@ function MapKit.ball(parent: Instance, name: string, diameter: number, position:
 	})
 end
 
+-- A box with rounded vertical and top edges (radius `radius`, default 1, clamped to the
+-- box). Built from up to 15 primitives in a Model named `name`; the bottom stays square
+-- (it sits on the ground). `props` are applied to every piece (e.g. Transparency,
+-- CanCollide; key "Attributes" = table of attributes). Returns the model and its main
+-- piece (full Z depth, so a SurfaceGui on its Front/Back face spans the box).
+-- Use it instead of `block` for anything players see up close (Risto: sharp block edges).
+function MapKit.rounded(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material?,
+	radius: number?,
+	props: PartProps?
+): (Model, BasePart)
+	local model = Instance.new("Model")
+	model.Name = name
+	local r = math.max(0, math.min(radius or 1, size.X / 2 - 0.05, size.Z / 2 - 0.05, size.Y / 2))
+	local extra = props or {}
+	local function piece(shape: Enum.PartType, pieceSize: Vector3, offset: CFrame): BasePart
+		local p = MapKit.part(model, {
+			Name = name,
+			Shape = shape,
+			Size = pieceSize,
+			CFrame = cframe * offset,
+			Color = color,
+			Material = material or Enum.Material.SmoothPlastic,
+		})
+		for key, value in extra do
+			if key == "Attributes" then
+				for attribute, v in value do
+					p:SetAttribute(attribute, v)
+				end
+			else
+				(p :: any)[key] = value
+			end
+		end
+		return p
+	end
+	local X, Y, Z = size.X, size.Y, size.Z
+	if r < 0.15 then
+		local only = piece(Enum.PartType.Block, size, CFrame.identity)
+		model.Parent = parent
+		return model, only
+	end
+	local B = Enum.PartType.Block
+	local C = Enum.PartType.Cylinder
+	local bodyH = Y - r
+	local bodyY = -r / 2
+	local ix, iz = X / 2 - r, Z / 2 - r
+	-- Body (below the rounded top band): a cross of two boxes + four vertical edge cylinders.
+	local main = piece(B, Vector3.new(X - 2 * r, bodyH, Z), CFrame.new(0, bodyY, 0))
+	piece(B, Vector3.new(X, bodyH, Z - 2 * r), CFrame.new(0, bodyY, 0))
+	local upright = CFrame.Angles(0, 0, math.pi / 2)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			piece(C, Vector3.new(bodyH, 2 * r, 2 * r), CFrame.new(sx * ix, bodyY, sz * iz) * upright)
+		end
+	end
+	-- Top band: flat inner top, edge cylinders along X and Z, balls on the corners.
+	local topY = Y / 2 - r
+	piece(B, Vector3.new(X - 2 * r, r, Z - 2 * r), CFrame.new(0, Y / 2 - r / 2, 0))
+	for _, sz in { -1, 1 } do
+		piece(C, Vector3.new(X - 2 * r, 2 * r, 2 * r), CFrame.new(0, topY, sz * iz))
+	end
+	local alongZ = CFrame.Angles(0, math.pi / 2, 0)
+	for _, sx in { -1, 1 } do
+		piece(C, Vector3.new(Z - 2 * r, 2 * r, 2 * r), CFrame.new(sx * ix, topY, 0) * alongZ)
+	end
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			piece(Enum.PartType.Ball, Vector3.one * 2 * r, CFrame.new(sx * ix, topY, sz * iz))
+		end
+	end
+	model.Parent = parent
+	return model, main
+end
+
 -- Cylinder whose axis runs from `a` to `b`.
 function MapKit.tube(parent: Instance, name: string, a: Vector3, b: Vector3, diameter: number, color: Color3, material: Enum.Material?): BasePart
 	local length = (b - a).Magnitude

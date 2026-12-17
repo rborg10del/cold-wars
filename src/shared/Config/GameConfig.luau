@@ -114,6 +114,16 @@ GameConfig.LobbyVote = {
 	PollInterval = 0.25, -- seconds between "who is standing on a pad" checks
 }
 
+-- Spawn safety + out-of-world rescue (CharacterService:Place, RescueService, SpawnSafetyController).
+GameConfig.Rescue = {
+	StreamTimeout = 4, -- seconds RequestStreamAroundAsync may wait before a spawn/teleport
+	KillY = -160, -- below this (or the map's KillY) a body is rescued to its team spawn
+	CheckInterval = 0.5, -- seconds between server checks
+	StuckChecks = 4, -- consecutive checks with the torso inside solid terrain before unsticking
+	HoldMaxTime = 5, -- client: longest it holds a placed body waiting to see ground
+	GroundProbe = 40, -- client: studs to look down for ground before letting go
+}
+
 GameConfig.StudioQuickTest = true
 if GameConfig.StudioQuickTest and RunService:IsStudio() then
 	GameConfig.LobbyTime = 30

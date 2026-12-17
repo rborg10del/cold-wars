@@ -53,6 +53,7 @@ Last updated: 2026-12-17 (class thread: class roles, CLASS chip, 4 new sidearms)
 | Daily challenges (3 per UTC day from a pool, same for everyone; XP on completion; shown under the Tab scoreboard) | Done | `src/shared/Config/ChallengeConfig.luau`, ProfileService (`Progress`), ScoreboardController |
 | Map vote in the lobby for Domination/Elimination/Survival (M menu; most votes wins, ties random) | Done | MatchService (`VoteMap`), HudController |
 | Foundation sound hooks (3D footsteps by surface for every body, landing, slide loop, mantle; match stingers, XP/level-up, victory/defeat, Survival heartbeat thump, cinematic flatline); all ids empty until chosen | Done (no ids) | `src/shared/Config/SoundConfig.luau`, `src/client/Controllers/SoundController.luau` |
+| `src/client/Controllers/SpawnSafetyController.luau` | StarterPlayerScripts.Client.Controllers.SpawnSafetyController | MS (controller) | Holds the local root (anchored locally) after every spawn/teleport until ground under it has streamed in (StreamingEnabled fall-through fix) | GameConfig.Rescue |
 | Debug panel (F4, Studio or place owner only): skip phase, next mode, spawn/clear bots, +XP, respawn, progress challenges | Done | `src/server/Services/DebugService.luau`, `src/client/Controllers/DebugController.luau`, `MatchService:SkipPhase/SetNextMode` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title + Invasion route (SKIN ▸ NOSE ▸ BRAIN), timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
@@ -101,6 +102,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Stance + gait layers on every player/bot/decoy body (C0) | CharacterPose, AnimationConfig, MovementController, CameraController |
 | `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |
 | `src/server/Services/LobbyVoteService.luau` | ServerScriptService.Server.Services.LobbyVoteService | MS (service) | Physical map vote in the lobby: round pads on an arc at the lobby map's `VoteArea`, one per Match.VoteOptions; standing on one calls MatchService:CastVote; live counts, leader glows; Invasion shows the route sign. Tunables `GameConfig.LobbyVote` | MatchService, MapService, GameConfig |
+| `src/server/Services/RescueService.luau` | ServerScriptService.Server.Services.RescueService | MS (service) | Safety net: bodies below the map KillY go back to their spawn; torso stuck inside solid terrain for 4 checks is lifted onto the surface. Tunables `GameConfig.Rescue` | CharacterService (Place), MapService |
 | `src/server/Services/ObjectiveService.luau` | ServerScriptService.Server.Services.ObjectiveService | MS (Service) | Capture zones + core health, rings/beacons, replicated objective attributes | GameConfig, TeamConfig |
 | `src/server/Maps/SkinStage.luau` | ServerScriptService.Server.Maps.SkinStage | MS (map) | Arena map (Terrain), spawns, objectives | MapKit, TerrainKit |
 | `src/server/Main.server.luau` | ServerScriptService.Server.Main | S | Loads all `*Service` modules | Loader |
@@ -165,6 +167,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Humanoid | BaseHipHeight | number | CharacterService | HipHeight before stance offsets |
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
 
+Spawns and teleports go through `CharacterService:Place` (RequestStreamAroundAsync first, then pivot, MarkTeleport, `PlacedAt` attribute for the client hold). Workspace.FallenPartsDestroyHeight = −1000.
 Lobby: 45 s (30 s in Studio quick test) with a physical vote area (LobbyVoteService, VesselHub `VoteArea` at (150, 0, −95)).
 Stage list: `GameConfig.Stages` = Invasion campaign (Nose → Nostril → Lungs; missing modules are skipped), `GameConfig.ArenaStages` = extra maps for single-map modes (Skin, Brain). Map vote offers both.
 Map data may return `Look = "<LookConfig id>"`; MapService clears `workspace.Terrain` on every load.

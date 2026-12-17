@@ -96,7 +96,9 @@ local function setupCharacter(player: Player, character: Model, team: string)
 		return
 	end
 	if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
-		warn("[ColdWars] Characters must be R15: Home → Game Settings → Avatar → Avatar Type = R15. Poses and faction bodies need it.")
+		warn(
+			"[ColdWars] Characters must be R15: Home → Game Settings → Avatar → Avatar Type = R15. Poses and faction bodies need it."
+		)
 	end
 
 	humanoid.UseJumpPower = false
@@ -163,12 +165,36 @@ function CharacterService:Spawn(player: Player)
 	local spawnCFrame = Loader.get("MapService"):GetSpawnCFrame(team)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local height = if humanoid then humanoid.HipHeight + 1.5 else 3
-	character:PivotTo(spawnCFrame + Vector3.new(0, height + 0.5, 0))
-	local movement = Loader.get("MovementService")
-	movement:MarkTeleport(player)
+	CharacterService:Place(player, spawnCFrame + Vector3.new(0, height + 0.5, 0))
 
 	startSpawnProtection(player, character, team)
 	self.CharacterSpawned:Fire(player, character)
+end
+
+-- Moves a character safely: streams the destination to the client first (StreamingEnabled:
+-- otherwise the client simulates its own body over ground it hasn't received yet and
+-- falls out of the world), then pivots and tells the anti-cheat. SpawnSafetyController
+-- on the client also holds the body until it can see ground under it.
+function CharacterService:Place(player: Player, cframe: CFrame)
+	local character = player.Character
+	if not character then
+		return
+	end
+	if workspace.StreamingEnabled then
+		pcall(function()
+			player:RequestStreamAroundAsync(cframe.Position, GameConfig.Rescue.StreamTimeout)
+		end)
+	end
+	if player.Character ~= character or not character.Parent then
+		return
+	end
+	character:PivotTo(cframe)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+	Loader.get("MovementService"):MarkTeleport(player)
+	character:SetAttribute("PlacedAt", os.clock())
 end
 
 function CharacterService:RespawnAll()
