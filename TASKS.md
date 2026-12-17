@@ -29,7 +29,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Hit markers, headshots, kill feed, damage indicators
 - [x] [W] Heavy weapons: Antibody MG, Spore MG, Antibiotic/Acid/Replication launchers, cannons
 - [x] [W] Extra weapons: Cytokine SMG, Flagellum SMG, Interferon Pistol, Toxin Burst Pistol; status effects; Studio training dummies
-- [ ] [W] AbilityService + 6 abilities (Healing Capsule, Antibody Shield, Immune Boost / Mutation, Infectious Trap, Replication Decoy)
+- [x] [W] AbilityService + 6 abilities (Healing Capsule, Antibody Shield, Immune Boost / Mutation, Infectious Trap, Replication Decoy)
 - [ ] [W] Loadout/class selection menu (uses Loadouts.Classes + WeaponService:SetLoadout)
 - [ ] [W] Third-person weapon polish: aim pose layer hook, muzzle flash on world model, reload gesture
 - [ ] [W] Weapon pickups / resupply stations (WeaponService:RefillAmmo)
@@ -50,7 +50,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [ ] [F] HUD: health, ammo, abilities, objective bar, stage indicator, timer, team score (faction-themed)
 - [ ] [F] Scoreboard and match-end screen
 - [ ] [F] Defeat cinematic: core destroyed → human character, X eyes, ragdoll, victory/defeat text
-- [ ] [W] Abilities framework (cooldowns validated on server) + first ability per faction (weapons thread took this over)
+- [x] [W] Abilities framework (cooldowns validated on server) + first ability per faction (weapons thread took this over)
 - [ ] [ ] Audio pass (needs real sound assets — see PROJECT_STATE asset list)
 
 ## Phase 7 — Progression, balance, polish

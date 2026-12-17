@@ -82,7 +82,9 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 	end
 	records[victim] = nil
 
-	if killer and killer ~= victimPlayer then
+	-- decoys and training dummies show in the kill feed but never count as kills
+	local countsAsKill = not victim:GetAttribute("IsDecoy") and victim:GetAttribute("Team") ~= "Dummy"
+	if killer and killer ~= victimPlayer and countsAsKill then
 		bumpStat(killer, "Kills")
 	end
 	if victimPlayer then
@@ -109,7 +111,9 @@ local function handleDeath(victim: Model, killer: Player?, weaponId: string, zon
 		feedbackRemote:FireClient(p, "assist", { victim = displayName(victim) })
 	end
 
-	DamageService.Killed:Fire(victimPlayer, killer, weaponId, assisters, victim)
+	if countsAsKill then
+		DamageService.Killed:Fire(victimPlayer, killer, weaponId, assisters, victim)
+	end
 end
 
 function DamageService:ApplyDamage(info: any): (number, boolean)

@@ -147,8 +147,9 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | First-person viewmodel from parts (sway, bob, kick, reload/equip/inspect curves) | Done | `src/client/Weapons/Viewmodel.luau` |
 | Combat VFX (tracers, flashes, impacts, explosions, zones, projectile copies, reveal outlines) | Done | `CombatFx.luau`, `CombatFxController.luau` |
 | Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses) | Done | `src/client/Weapons/CombatHudController.luau` |
-| Training dummies (Studio only) | Done | `src/server/Combat/TrainingDummyService.luau` |
-| Abilities | Data done, service pending | `Shared/Weapons/Abilities.luau` |
+| Training dummies (Studio only) | Done | `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/status/barrier/trap/decoy effects | WeaponService, StatusService, DamageService, ZoneService, CharacterVisuals (optional) |
+| `src/server/Combat/TrainingDummyService.luau` |
+| Abilities (Healing Capsule, Antibody Shield, Immune Boost / Mutation, Infectious Trap, Replication Decoy) | Done | `src/server/Combat/AbilityService.luau`, `Shared/Weapons/Abilities.luau` |
 
 ### Script inventory (weapons)
 | Path (repo) | Type | Purpose | Depends on |
@@ -189,7 +190,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | KillFeed | RemoteEvent | S→all | entry | — |
 | ShotFx | UnreliableRemoteEvent | S→others | shooter, weaponId, origin, endpoints | — |
 | ProjectileFx | RemoteEvent | S→all | "spawn"/"explode"/"end"/"zone", data | — |
-| AbilityUse | RemoteEvent | C→S | abilityId | AbilityService (pending) |
+| AbilityUse | RemoteEvent | C→S | abilityId | AbilityService (rate limit, loadout match, faction, cooldown) |
 
 ### Attributes (weapons)
 | On | Attribute | Set by | Meaning |
@@ -202,6 +203,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Character | Status_<Kind> | StatusService | Stacks of an active status |
 | Character | RevealedTo | StatusService | Team that sees this character outlined |
 | Character | LastAttacker | DamageService | UserId for DoT kill credit |
+| NPC model | IsDecoy | AbilityService | Replication Decoy; its death never counts as a kill or fires Killed |
 | Character | PathogenType | (class system, later) | "Bacteria" etc. for Antibiotic bonus |
 | Any part | Hitzone | (optional, rigs) | Override "Head"/"Body"/"Limb" |
 | Any part | ObjectiveCore | ObjectiveService | Weapon hits/explosions call ObjectiveService:DamageCore |

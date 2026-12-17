@@ -761,6 +761,12 @@ function WeaponController:Start()
 	Remotes.event(Remotes.Names.CombatFeedback).OnClientEvent:Connect(function(kind, data)
 		if kind == "ability" and type(data) == "table" and type(data.readyIn) == "number" then
 			abilityReadyAt = os.clock() + data.readyIn
+			if data.used then
+				SoundLibrary.play(if inventory.faction == "Pathogen" then "AbilityPathogen" else "AbilityImmune", nil)
+				if camera then
+					camera:Kick(-1.5, 0, 0)
+				end
+			end
 		end
 	end)
 

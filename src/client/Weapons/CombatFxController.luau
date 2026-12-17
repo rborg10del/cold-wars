@@ -225,7 +225,44 @@ local function updateReveal(character: Model)
 	end
 end
 
+-- Self-buff glow (Mutated / Boosted) is visible to everyone: it is the counterplay cue.
+local glows: { [Model]: Highlight } = {}
+local GLOW_STATUSES = { "Status_Mutated", "Status_Boosted" }
+
+local function updateGlow(character: Model)
+	local color: Color3? = nil
+	if character:GetAttribute("Status_Mutated") then
+		color = Color3.fromRGB(255, 80, 200)
+	elseif character:GetAttribute("Status_Boosted") then
+		color = Color3.fromRGB(255, 220, 90)
+	end
+	local existing = glows[character]
+	if color and not existing then
+		local h = Instance.new("Highlight")
+		h.Name = "StatusGlow"
+		h.FillColor = color
+		h.OutlineColor = color
+		h.FillTransparency = 0.7
+		h.OutlineTransparency = 0.3
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Adornee = character
+		h.Parent = CombatFx.folder
+		glows[character] = h
+	elseif color and existing then
+		existing.FillColor = color
+		existing.OutlineColor = color
+	elseif not color and existing then
+		existing:Destroy()
+		glows[character] = nil
+	end
+end
+
 local function watchCharacter(character: Model)
+	for _, attr in GLOW_STATUSES do
+		character:GetAttributeChangedSignal(attr):Connect(function()
+			updateGlow(character)
+		end)
+	end
 	character:GetAttributeChangedSignal("RevealedTo"):Connect(function()
 		updateReveal(character)
 	end)
@@ -233,6 +270,10 @@ local function watchCharacter(character: Model)
 		if not character.Parent and highlights[character] then
 			highlights[character]:Destroy()
 			highlights[character] = nil
+		end
+		if not character.Parent and glows[character] then
+			glows[character]:Destroy()
+			glows[character] = nil
 		end
 	end)
 	updateReveal(character)
