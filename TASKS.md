@@ -95,3 +95,4 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Compass strip with objective bearings
 - [x] [F] Daily challenges with XP rewards (ProfileService:Progress keys; Survival waves count)
 - [x] [F] Lobby map vote for single-map modes
+- [x] [F] Foundation sound hooks wired (ids empty; paste into SoundConfig)

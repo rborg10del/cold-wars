@@ -31,6 +31,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AnimationConfig = require(Shared.Config.AnimationConfig)
 local CharacterPose = require(Shared.Movement.CharacterPose)
 local MovementConfig = require(Shared.Config.MovementConfig)
+local SoundConfig = require(Shared.Config.SoundConfig)
 local Loader = require(Shared.Util.Loader)
 
 local player = Players.LocalPlayer
@@ -52,6 +53,8 @@ type Entry = {
 	sprint: number,
 	groundedAt: number, -- last remote ground probe time
 	grounded: boolean,
+	floor: BasePart?, -- last probed floor part (footstep surface)
+	slideSound: Sound?,
 }
 
 local entries: { [Model]: Entry } = {}
@@ -76,6 +79,8 @@ local function getEntry(character: Model, untagged: boolean): Entry?
 			sprint = 0,
 			groundedAt = 0,
 			grounded = true,
+			floor = nil,
+			slideSound = nil,
 		}
 		entry = fresh
 		entries[character] = fresh
@@ -102,10 +107,12 @@ local function getEntry(character: Model, untagged: boolean): Entry?
 	return entry
 end
 
-local function isGroundedRemote(character: Model, root: BasePart, humanoid: Humanoid): boolean
+-- Returns the floor part under the body, or nil when airborne.
+local function probeFloor(character: Model, root: BasePart, humanoid: Humanoid): BasePart?
 	rayParams.FilterDescendantsInstances = { character }
 	local length = humanoid.HipHeight + root.Size.Y * 0.5 + P.GroundProbe
-	return workspace:Raycast(root.Position, Vector3.new(0, -length, 0), rayParams) ~= nil
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, -length, 0), rayParams)
+	return if hit and hit.Instance:IsA("BasePart") then hit.Instance else nil
 end
 
 local function poseOne(
@@ -150,7 +157,8 @@ local function poseOne(
 			-- Ground probe at most every GroundProbeInterval per body.
 			if t - entry.groundedAt >= P.GroundProbeInterval then
 				entry.groundedAt = t
-				entry.grounded = isGroundedRemote(character, root, humanoid)
+				entry.floor = probeFloor(character, root, humanoid)
+				entry.grounded = entry.floor ~= nil
 			end
 			airborne = not entry.grounded
 		end
@@ -177,19 +185,47 @@ local function poseOne(
 	end
 	entry.sprint += ((if sprinting then 1 else 0) - entry.sprint) * (1 - math.exp(-8 * elapsed))
 
+	local sounds = Loader.get("SoundController")
+	local audible = distance <= SoundConfig.FootstepRange
 	if airborne then
 		entry.lowestVy = math.min(entry.lowestVy, velocity.Y)
 	elseif entry.airborne then
 		local impact = -entry.lowestVy
 		if impact > P.LandMinSpeed then
 			entry.land = math.max(entry.land, math.clamp(impact / P.LandFullSpeed, 0.25, 1))
+			if audible then
+				sounds:Play("Land", root, math.clamp(impact / P.LandFullSpeed, 0.4, 1))
+			end
 		end
 		entry.lowestVy = 0
+	end
+
+	-- Slide loop (3D) while sliding on the ground.
+	local sliding = stance == "Slide" and not airborne and audible
+	if sliding and not entry.slideSound then
+		entry.slideSound = sounds:Loop("SlideLoop", root)
+	elseif not sliding and entry.slideSound then
+		(entry.slideSound :: Sound):Destroy()
+		entry.slideSound = nil
 	end
 	entry.airborne = airborne
 	entry.land = math.max(0, entry.land - P.LandRecover * elapsed * math.max(entry.land, 0.3))
 
+	local previousPhase = entry.phase
 	entry.phase = CharacterPose.advancePhase(entry.phase, speed, elapsed, P)
+	-- A foot lands each time the stride crosses 0 or pi.
+	if
+		audible
+		and not airborne
+		and speed >= SoundConfig.FootstepMinSpeed
+		and math.floor(previousPhase / math.pi) ~= math.floor(entry.phase / math.pi)
+	then
+		local floor = entry.floor
+		if isLocal then
+			floor = probeFloor(character, root, humanoid)
+		end
+		sounds:Footstep(root, floor, stance, math.clamp(speed / MovementConfig.WalkSpeed, 0.6, 1.3))
+	end
 	if speed < 0.5 then
 		-- Settle feet back together when stopping.
 		local settle = math.sin(entry.phase)

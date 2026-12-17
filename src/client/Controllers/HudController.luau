@@ -628,18 +628,23 @@ local function onNotify(kind: string, payload: any)
 	if type(payload) ~= "table" then
 		return
 	end
+	local sounds = Loader.get("SoundController")
 	if kind == "XP" then
 		showXp(payload)
+		sounds:Play(if payload.LeveledUp then "LevelUp" else "XpGain")
 		return
 	end
 	local myTeam = player:GetAttribute("Team")
 	local attacking = myTeam == match:GetAttribute("Attackers")
 	if kind == "StageStart" then
+		sounds:Play("StageStart")
 		showBanner(payload.Title or "", payload.Subtitle, nil, 4)
 	elseif kind == "ObjectiveCaptured" and payload.Kind == "Wave" then
+		sounds:Play("WaveCleared")
 		showBanner(string.upper(payload.Name or "WAVE CLEARED"), "Resupply and regroup", Color3.fromRGB(140, 255, 140), 3)
 	elseif kind == "ObjectiveCaptured" then
 		local verb = if payload.Kind == "Core" then "DESTROYED" else "CAPTURED"
+		sounds:Play(if attacking then "ObjectiveCaptured" else "ObjectiveLost")
 		showBanner(
 			`{string.upper(payload.Name or "OBJECTIVE")} {verb}`,
 			if attacking then "Push forward!" else "Fall back and regroup!",
@@ -660,6 +665,7 @@ local function onNotify(kind: string, payload: any)
 			local cinematic = Loader.get("CinematicController")
 			task.wait(cinematic.Duration - 0.6)
 		end
+		sounds:Play(if won then "Victory" else "Defeat")
 		showBanner(
 			if payload.Winner == "Draw" then "DRAW" elseif won then "VICTORY" else "DEFEAT",
 			payload.Reason,

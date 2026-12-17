@@ -291,12 +291,18 @@ function CinematicController:PlayHostDefeat(): number
 		TweenService:Create(fade, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 
 		local connection
+		local flatlined = false
+		local sounds = Loader.get("SoundController")
 		connection = RunService.RenderStepped:Connect(function()
 			local t = os.clock() - start
 
 			-- Vitals readout.
 			local bpm = if t < sickAt then 90 + t * 12 elseif t < xAt then 140 + (t - sickAt) * 40 else 0
 			if t >= xAt then
+				if not flatlined then
+					flatlined = true
+					sounds:Play("Flatline")
+				end
 				monitor.TextColor3 = Color3.fromRGB(255, 70, 70)
 				monitor.Text = "♥ 0 BPM  ———— FLATLINE"
 			else

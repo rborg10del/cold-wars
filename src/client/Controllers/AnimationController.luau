@@ -130,6 +130,10 @@ local function step()
 	local actionKey = if state.IsMantling then "Mantle" else ""
 	if actionKey ~= lastActionState and actionKey ~= "" then
 		AnimationController:PlayAction(actionKey)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			Loader.get("SoundController"):Play(actionKey, root)
+		end
 	end
 	lastActionState = actionKey
 

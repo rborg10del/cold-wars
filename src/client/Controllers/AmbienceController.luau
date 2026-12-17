@@ -22,6 +22,8 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AmbienceConfig = require(Shared.Config.AmbienceConfig)
+local SoundConfig = require(Shared.Config.SoundConfig)
+local Loader = require(Shared.Util.Loader)
 
 local AmbienceController = {
 	Priority = 58,
@@ -95,7 +97,11 @@ local function step(dt: number)
 	moteBox.CFrame = CFrame.new(camera.CFrame.Position)
 
 	local bpm, danger = currentBpm()
-	beatPhase = (beatPhase + dt * bpm / 60) % 1
+	local nextPhase = beatPhase + dt * bpm / 60
+	if nextPhase >= 1 and bpm >= SoundConfig.HeartbeatThumpMinBpm then
+		Loader.get("SoundController"):Play("HeartbeatThump", nil, 0.5 + danger * 0.5)
+	end
+	beatPhase = nextPhase % 1
 	envelope = AmbienceConfig.beat(beatPhase)
 
 	local tintAmount = current.PulseTintAmount * envelope
