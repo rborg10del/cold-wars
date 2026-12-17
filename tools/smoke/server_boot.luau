@@ -230,6 +230,11 @@ do
 	local count = 0
 	if area then for _, c in area:GetChildren() do if c.Name == "VotePad" then count += 1 end end end
 	print("LOBBY VOTE pads:", count, "options:", matchFolder:GetAttribute("VoteOptions"))
+	local lobby = game:GetService("Workspace"):FindFirstChild("Lobby")
+	local deployArea = lobby and lobby:FindFirstChild("DeployArea")
+	local joins = 0
+	if deployArea then for _, c in deployArea:GetChildren() do if c.Name == "DeployPad" then joins += 1 end end end
+	print("LOBBY JOIN pads:", joins, "persistent lobby:", lobby ~= nil, "Deployed:", player:GetAttribute("Deployed"))
 end
 local lastKey = ""
 local deadline = os.clock() + (tonumber(process.args[2]) or 8)

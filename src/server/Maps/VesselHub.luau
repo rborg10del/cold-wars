@@ -238,6 +238,8 @@ function VesselHub.build(parent: Instance)
 		Objectives = {},
 		-- LobbyVoteService builds the vote pads here (open floor on the east side, facing west).
 		VoteArea = CFrame.lookAt(Vector3.new(150, 0, -95), Vector3.new(0, 0, -95)),
+		-- DeployService JOIN pads (east side, north of the vote pads).
+		DeployArea = CFrame.lookAt(Vector3.new(160, 0, 45), Vector3.new(0, 0, 45)),
 		Lighting = {
 			Ambient = Color3.fromRGB(110, 50, 60),
 			OutdoorAmbient = Color3.fromRGB(120, 60, 70),

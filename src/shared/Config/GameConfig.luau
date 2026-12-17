@@ -17,6 +17,7 @@ local GameConfig = {
 	EndScreenTime = 18, -- seconds the end screen shows (includes the ~9 s host-defeat cinematic)
 	AttackingTeam = "Pathogen", -- invaders; the other team defends
 	LobbyMap = "VesselHub", -- the training course inside an artery; "ProvingGrounds" is the plain version
+	LobbyOffset = Vector3.new(0, 0, 9000), -- the persistent lobby sits here, far from the stage maps
 
 	-- The invasion: stages in order (D19: outside the nose → inside the nostril → the lungs).
 	-- `Map` is a module in src/server/Maps. Stages whose map module doesn't exist yet are skipped.
@@ -122,6 +123,14 @@ GameConfig.Rescue = {
 	StuckChecks = 4, -- consecutive checks with the torso inside solid terrain before unsticking
 	HoldMaxTime = 5, -- client: longest it holds a placed body waiting to see ground
 	GroundProbe = 40, -- client: studs to look down for ground before letting go
+}
+
+-- Lobby JOIN pads (DeployService) and leaving the fight (key L).
+GameConfig.Deploy = {
+	PadDiameter = 14,
+	Spacing = 24, -- studs between pads
+	Cooldown = 2, -- seconds between deploy / return actions per player
+	PollInterval = 0.25,
 }
 
 GameConfig.StudioQuickTest = true

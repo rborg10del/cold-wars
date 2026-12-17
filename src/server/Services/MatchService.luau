@@ -216,7 +216,11 @@ local function runLobby()
 	local CharacterService = Loader.get("CharacterService")
 
 	TeamService.AllowTeamSwitch = true
-	MapService:Load(GameConfig.LobbyMap)
+	MapService:EnterLobby()
+	-- Everyone goes back to the lobby; they choose when to join the next fight (DeployService).
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute("Deployed", false)
+	end
 	match:SetAttribute("StageIndex", 0)
 	match:SetAttribute("StageId", "Lobby")
 	match:SetAttribute("StageTitle", "PROVING GROUNDS")
@@ -550,6 +554,10 @@ function MatchService:Start()
 				return -- training dummies / NPCs don't count
 			end
 			local team = killer and killer:GetAttribute("Team")
+			-- Lobby practice kills don't count toward the match.
+			if killer and killer:GetAttribute("Deployed") ~= true then
+				return
+			end
 			if team == "Immune" or team == "Pathogen" then
 				local key = `Kills{team}`
 				match:SetAttribute(key, (match:GetAttribute(key) :: number) + 1)

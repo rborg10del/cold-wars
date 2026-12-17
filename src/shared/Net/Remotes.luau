@@ -32,6 +32,7 @@ Remotes.Names = {
 	RequestStrain = "RequestStrain", -- RemoteFunction C->S: (team, strainId) -> (ok, message); cosmetic, level-gated
 	DebugCommand = "DebugCommand", -- C->S: (command, arg?); Studio or place owner only (DebugService)
 	VoteMap = "VoteMap", -- C->S: stageId; lobby only, for the next non-Invasion match
+	ReturnToLobby = "ReturnToLobby", -- C->S: (); leave the match and wait in the lobby (DeployService)
 	SaveSettings = "SaveSettings", -- C->S: { [settingId]: value }; sanitized by SettingsConfig, saved in the profile
 	MatchState = "MatchState", -- server -> client: (state table)
 	Notify = "Notify", -- server -> client: (kind, payload)

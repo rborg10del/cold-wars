@@ -11,6 +11,12 @@
 
 	API:
 		MapService:Load(mapName)            -- destroys the current map, builds the new one
+		MapService:EnterLobby()             -- unloads the stage; the lobby becomes current
+		MapService:GetLobbySpawnCFrame(team) -- spawn in the persistent lobby (any phase)
+
+	The lobby (GameConfig.LobbyMap) is built once into workspace.Lobby at
+	GameConfig.LobbyOffset and stays loaded during matches, so players can wait there and
+	join the fight when they choose (CharacterService: Player attribute "Deployed").
 		MapService:GetCurrent(): (string, data)
 		MapService:GetSpawnCFrame(team)     -- safest team spawn (farthest from enemies)
 		MapService:SetSpawns(team, {CFrame}) -- move a team's spawns (forward spawns)
@@ -35,6 +41,7 @@ local MapService = {
 }
 
 local currentName: string? = nil
+local lobbyData: any = nil
 local currentData: any = nil
 local mapFolder: Folder
 
@@ -60,8 +67,10 @@ local function applyLighting(overrides: { [string]: any }?)
 		for key, value in overrides do
 			if key == "Effects" then
 				for _, effect in value do
-					effect:SetAttribute("MapEffect", true)
-					effect.Parent = Lighting
+					-- Clone: the persistent lobby re-applies its effects every time it returns.
+					local copy = effect:Clone()
+					copy:SetAttribute("MapEffect", true)
+					copy.Parent = Lighting
 				end
 			else
 				(Lighting :: any)[key] = value
@@ -247,6 +256,73 @@ function MapService:GetSpawnCFrame(team: string): CFrame
 	return best
 end
 
+-- Builds the persistent lobby once (offset away from the stage maps).
+local function ensureLobby(): any
+	if lobbyData then
+		return lobbyData
+	end
+	local module = Maps:FindFirstChild(GameConfig.LobbyMap)
+	assert(module and module:IsA("ModuleScript"), `[MapService] unknown lobby map '{GameConfig.LobbyMap}'`)
+	local folder = Instance.new("Folder")
+	folder.Name = "Lobby"
+	folder:SetAttribute("MapName", GameConfig.LobbyMap)
+	local data = (require(module) :: any).build(folder)
+	local offset: Vector3 = GameConfig.LobbyOffset
+	for _, d in folder:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CFrame += offset
+		end
+	end
+	local function shift(list: { CFrame }?): { CFrame }
+		local out = {}
+		for _, cf in list or {} do
+			table.insert(out, cf + offset)
+		end
+		return out
+	end
+	if data.Spawns then
+		for team, list in data.Spawns do
+			data.Spawns[team] = shift(list)
+		end
+	end
+	for _, key in { "VoteArea", "DeployArea" } do
+		if typeof(data[key]) == "CFrame" then
+			data[key] += offset
+		end
+	end
+	folder.Parent = workspace
+	lobbyData = data
+	return data
+end
+
+function MapService:EnterLobby()
+	local data = ensureLobby()
+	mapFolder:ClearAllChildren()
+	workspace.Terrain:Clear()
+	applyLighting(data.Lighting)
+	applyLook(data.Look)
+	mapFolder:SetAttribute("MapName", GameConfig.LobbyMap)
+	mapFolder:SetAttribute("Focus", nil)
+	currentName = GameConfig.LobbyMap
+	currentData = data
+	self.MapLoaded:Fire(GameConfig.LobbyMap, data)
+	print("[ColdWars] lobby")
+	return data
+end
+
+function MapService:GetLobby(): any
+	return ensureLobby()
+end
+
+function MapService:GetLobbySpawnCFrame(team: string): CFrame
+	local data = ensureLobby()
+	local spawns = data.Spawns and (data.Spawns[team] or data.Spawns.Immune)
+	if not spawns or #spawns == 0 then
+		return CFrame.new(GameConfig.LobbyOffset + Vector3.new(0, 10, 0))
+	end
+	return spawns[math.random(1, #spawns)]
+end
+
 function MapService:Init()
 	mapFolder = Instance.new("Folder")
 	mapFolder.Name = "Map"
@@ -273,7 +349,7 @@ function MapService:Start()
 	-- MatchService loads the lobby map; this is a fallback if it isn't present.
 	task.delay(2, function()
 		if not currentName then
-			self:Load(GameConfig.LobbyMap)
+			self:EnterLobby()
 		end
 	end)
 end

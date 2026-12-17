@@ -50,11 +50,23 @@ local function canSpawn(player: Player): boolean
 	if not TeamConfig.isFaction(player:GetAttribute("Team")) then
 		return false
 	end
+	-- Players waiting in the lobby can always (re)spawn there.
+	if not CharacterService:IsInMatch(player) then
+		return true
+	end
 	local gate = CharacterService.SpawnGate
 	if gate then
 		return gate(player)
 	end
 	return true
+end
+
+-- True when the player is fighting in the current match (spawns on the stage map);
+-- false while they wait in the persistent lobby (Player attribute "Deployed").
+function CharacterService:IsInMatch(player: Player): boolean
+	local match = ReplicatedStorage:FindFirstChild("Match")
+	local phase = match and match:GetAttribute("Phase")
+	return phase ~= nil and phase ~= "Lobby" and player:GetAttribute("Deployed") == true
 end
 
 function CharacterService:EndSpawnProtection(player: Player)
@@ -162,7 +174,10 @@ function CharacterService:Spawn(player: Player)
 	end
 	setupCharacter(player, character, team)
 
-	local spawnCFrame = Loader.get("MapService"):GetSpawnCFrame(team)
+	local mapService = Loader.get("MapService")
+	local spawnCFrame = if self:IsInMatch(player)
+		then mapService:GetSpawnCFrame(team)
+		else mapService:GetLobbySpawnCFrame(team)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local height = if humanoid then humanoid.HipHeight + 1.5 else 3
 	CharacterService:Place(player, spawnCFrame + Vector3.new(0, height + 0.5, 0))
@@ -197,9 +212,15 @@ function CharacterService:Place(player: Player, cframe: CFrame)
 	character:SetAttribute("PlacedAt", os.clock())
 end
 
+-- Respawns everyone fighting in the match; lobby players keep their body unless they have
+-- none (or the match is in its lobby phase, which brings everyone back to the lobby).
 function CharacterService:RespawnAll()
+	local match = ReplicatedStorage:FindFirstChild("Match")
+	local inLobbyPhase = match == nil or match:GetAttribute("Phase") == "Lobby"
 	for _, player in Players:GetPlayers() do
-		task.spawn(self.Spawn, self, player)
+		if inLobbyPhase or player:GetAttribute("Deployed") == true or not player.Character then
+			task.spawn(self.Spawn, self, player)
+		end
 	end
 end
 
