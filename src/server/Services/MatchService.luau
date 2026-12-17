@@ -1,0 +1,276 @@
+--!strict
+--[[
+	MatchService (ModuleScript, ServerScriptService.Server.Services.MatchService)
+
+	The multi-stage invasion state machine:
+
+	  Lobby ──(enough players, countdown)──► StageIntro ──► Stage ──┬─(attackers complete all objectives)─► StageTransition ─► next StageIntro
+	    ▲                                                            │                                     (after last stage) ─► End (attackers win)
+	    └───────────────────────── End ◄────(stage timer expires: defenders win)───────────────┘
+
+	- Lobby: Proving Grounds, free practice, team switching allowed.
+	- StageIntro: stage map loaded, everyone respawned at their team spawns,
+	  objectives not active yet (short countdown).
+	- Stage: objectives run (ObjectiveService); timer counts down; capturing an
+	  objective adds time and moves spawns forward.
+	- End: winner announced; the final-defeat cinematic hooks in here
+	  (MatchEnded signal / Notify "MatchEnd"); then back to Lobby.
+
+	Replicated state (attributes on ReplicatedStorage.Match, read by the HUD):
+		Phase ("Lobby"|"StageIntro"|"Stage"|"StageTransition"|"End"),
+		StageIndex, StageCount, StageId, StageTitle, StageSubtitle,
+		PhaseEndsAt (workspace:GetServerTimeNow() timestamp; 0 = no timer),
+		Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers
+
+	Events to clients: Notify remote with ("StageStart", {...}), ("ObjectiveCaptured", {...}),
+	("StageWon", {...}), ("MatchEnd", {Winner=..., Reason=...}).
+
+	API:
+		MatchService:GetPhase(): string
+		MatchService.PhaseChanged: Signal(phase)
+		MatchService.MatchEnded: Signal(winner, reason)
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local GameConfig = require(Shared.Config.GameConfig)
+local TeamConfig = require(Shared.Config.TeamConfig)
+local Loader = require(Shared.Util.Loader)
+local Remotes = require(Shared.Net.Remotes)
+local Signal = require(Shared.Util.Signal)
+
+local MapsFolder = script.Parent.Parent:WaitForChild("Maps")
+
+local MatchService = {
+	Priority = 40,
+	PhaseChanged = Signal.new(),
+	MatchEnded = Signal.new(),
+}
+
+local match: Folder
+local phase = "Lobby"
+local stages: { any } = {}
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function setPhase(newPhase: string, duration: number?)
+	phase = newPhase
+	match:SetAttribute("Phase", newPhase)
+	match:SetAttribute("PhaseEndsAt", if duration then now() + duration else 0)
+	MatchService.PhaseChanged:Fire(newPhase)
+end
+
+local function notifyAll(kind: string, payload: any)
+	Remotes.event(Remotes.Names.Notify):FireAllClients(kind, payload)
+end
+
+local function waitUntilPhaseEnds(checkAbort: (() -> boolean)?)
+	while true do
+		local endsAt = match:GetAttribute("PhaseEndsAt") :: number
+		if endsAt > 0 and now() >= endsAt then
+			return
+		end
+		if checkAbort and checkAbort() then
+			return
+		end
+		task.wait(0.25)
+	end
+end
+
+function MatchService:GetPhase(): string
+	return phase
+end
+
+local function playableStages(): { any }
+	local list = {}
+	for _, stage in GameConfig.Stages do
+		if MapsFolder:FindFirstChild(stage.Map) then
+			table.insert(list, stage)
+		else
+			warn(`[MatchService] stage '{stage.Id}' skipped: map module '{stage.Map}' not found`)
+		end
+	end
+	return list
+end
+
+local function resetScores()
+	match:SetAttribute("KillsImmune", 0)
+	match:SetAttribute("KillsPathogen", 0)
+end
+
+local function runLobby()
+	local MapService = Loader.get("MapService")
+	local TeamService = Loader.get("TeamService")
+	local CharacterService = Loader.get("CharacterService")
+
+	TeamService.AllowTeamSwitch = true
+	MapService:Load(GameConfig.LobbyMap)
+	match:SetAttribute("StageIndex", 0)
+	match:SetAttribute("StageId", "Lobby")
+	match:SetAttribute("StageTitle", "PROVING GROUNDS")
+	match:SetAttribute("StageSubtitle", "Warm up — match starting soon")
+	match:SetAttribute("Winner", "")
+	setPhase("Lobby")
+	CharacterService:RespawnAll()
+
+	-- Wait for players, then count down (restart the countdown if players drop below the minimum).
+	while true do
+		if #Players:GetPlayers() < GameConfig.MinPlayersToStart then
+			match:SetAttribute("WaitingForPlayers", true)
+			match:SetAttribute("PhaseEndsAt", 0)
+			task.wait(1)
+		else
+			match:SetAttribute("WaitingForPlayers", false)
+			setPhase("Lobby", GameConfig.LobbyTime)
+			local dropped = false
+			waitUntilPhaseEnds(function()
+				dropped = #Players:GetPlayers() < GameConfig.MinPlayersToStart
+				return dropped
+			end)
+			if not dropped then
+				return
+			end
+		end
+	end
+end
+
+-- Runs one stage. Returns true if the attackers completed it.
+local function runStage(index: number, stage: any): boolean
+	local MapService = Loader.get("MapService")
+	local CharacterService = Loader.get("CharacterService")
+	local ObjectiveService = Loader.get("ObjectiveService")
+
+	local data = MapService:Load(stage.Map)
+	match:SetAttribute("StageIndex", index)
+	match:SetAttribute("StageCount", #stages)
+	match:SetAttribute("StageId", stage.Id)
+	match:SetAttribute("StageTitle", stage.Title)
+	match:SetAttribute("StageSubtitle", stage.Subtitle)
+
+	setPhase("StageIntro", GameConfig.StageIntroTime)
+	CharacterService:RespawnAll()
+	notifyAll("StageStart", { Index = index, Count = #stages, Title = stage.Title, Subtitle = stage.Subtitle })
+	waitUntilPhaseEnds()
+
+	local attackers = GameConfig.AttackingTeam
+	local won = false
+	local finished = false
+
+	local completedConn = ObjectiveService.ObjectiveCompleted:Connect(function(objectiveIndex: number, def: any)
+		notifyAll("ObjectiveCaptured", { Index = objectiveIndex, Name = def.Name, Kind = def.Kind })
+		if def.SpawnsAfter then
+			for team, spawns in def.SpawnsAfter do
+				MapService:SetSpawns(team, spawns)
+			end
+		end
+		-- Reward the push with extra time.
+		local endsAt = match:GetAttribute("PhaseEndsAt") :: number
+		match:SetAttribute("PhaseEndsAt", endsAt + GameConfig.CaptureBonusTime)
+	end)
+	local allConn = ObjectiveService.AllCompleted:Connect(function()
+		won = true
+		finished = true
+	end)
+
+	ObjectiveService:Begin(data.Objectives or {}, attackers)
+	setPhase("Stage", GameConfig.StageTimeLimit)
+	waitUntilPhaseEnds(function()
+		return finished or #Players:GetPlayers() == 0
+	end)
+
+	completedConn:Disconnect()
+	allConn:Disconnect()
+	ObjectiveService:Stop()
+	return won
+end
+
+local function runMatch()
+	local TeamService = Loader.get("TeamService")
+	TeamService.AllowTeamSwitch = false
+	TeamService:Rebalance()
+	resetScores()
+
+	stages = playableStages()
+	local attackers = GameConfig.AttackingTeam
+	local defenders = TeamConfig.opposite(attackers :: any)
+	match:SetAttribute("Attackers", attackers)
+	match:SetAttribute("Defenders", defenders)
+
+	local winner = defenders
+	local reason = "The immune system held the line"
+	for index, stage in stages do
+		local won = runStage(index, stage)
+		if not won then
+			break
+		end
+		if index == #stages then
+			winner = attackers
+			reason = "The host has fallen"
+		else
+			notifyAll("StageWon", { Index = index, Title = stage.Title })
+			setPhase("StageTransition", GameConfig.StageTransitionTime)
+			waitUntilPhaseEnds()
+		end
+	end
+
+	match:SetAttribute("Winner", winner)
+	setPhase("End", GameConfig.EndScreenTime)
+	notifyAll("MatchEnd", { Winner = winner, Reason = reason })
+	MatchService.MatchEnded:Fire(winner, reason)
+	waitUntilPhaseEnds()
+end
+
+function MatchService:Init()
+	local existing = ReplicatedStorage:FindFirstChild("Match")
+	if existing and existing:IsA("Folder") then
+		match = existing
+	else
+		match = Instance.new("Folder")
+		match.Name = "Match"
+		match.Parent = ReplicatedStorage
+	end
+	match:SetAttribute("Phase", "Lobby")
+	match:SetAttribute("PhaseEndsAt", 0)
+	match:SetAttribute("StageIndex", 0)
+	match:SetAttribute("StageCount", #GameConfig.Stages)
+	match:SetAttribute("Attackers", GameConfig.AttackingTeam)
+	match:SetAttribute("Defenders", TeamConfig.opposite(GameConfig.AttackingTeam :: any))
+	match:SetAttribute("Winner", "")
+	resetScores()
+end
+
+function MatchService:Start()
+	-- No spawning during the end screen.
+	Loader.get("CharacterService").SpawnGate = function(_player: Player)
+		return phase ~= "End"
+	end
+
+	-- Kill tally from the combat system, if present.
+	local ok, damageService = pcall(Loader.get, "DamageService")
+	if ok and damageService and damageService.Killed then
+		damageService.Killed:Connect(function(_victim: Player?, killer: Player?)
+			local team = killer and killer:GetAttribute("Team")
+			if team == "Immune" or team == "Pathogen" then
+				local key = `Kills{team}`
+				match:SetAttribute(key, (match:GetAttribute(key) :: number) + 1)
+			end
+		end)
+	end
+
+	while true do
+		local ok2, err = pcall(function()
+			runLobby()
+			runMatch()
+		end)
+		if not ok2 then
+			warn(`[MatchService] match loop error: {err}`)
+			task.wait(3)
+		end
+	end
+end
+
+return MatchService

@@ -30,10 +30,10 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [ ] [W] Heavy weapons: Antibody MG, Spore MG, Antibiotic/Acid/Replication launchers, cannons
 
 ## Phase 4 — First battlefield and objectives
-- [ ] [F] Round/stage state machine (Lobby → Stage 1 → 2 → 3 → End), timers, team scores
-- [ ] [F] Stage 1 "The Skin" map built from code at huge scale (pores as tunnels, follicles, sweat glands, capillaries, multiple lanes, verticality)
-- [ ] [F] Objective system: capture/breach points with progress, contested logic
-- [ ] [F] Stage transition: teleport teams, rebuild/stream next map
+- [x] [F] Round/stage state machine (Lobby → Stage 1 → 2 → 3 → End), timers, team scores
+- [x] [F] Stage 1 "The Skin" map built from code at huge scale (pores as tunnels, follicles, sweat glands, capillaries, multiple lanes, verticality)
+- [x] [F] Objective system: capture/breach points with progress, contested logic
+- [x] [F] Stage transition: teleport teams, rebuild/stream next map
 
 ## Phase 5 — Stages two and three
 - [ ] [F] Stage 2 "The Nose": nasal hairs, mucus barriers, cilia, airflow tunnels

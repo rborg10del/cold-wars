@@ -17,10 +17,16 @@ Last updated: 2026-12-17 (foundation thread)
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
+| `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |
+| `src/server/Services/ObjectiveService.luau` | ServerScriptService.Server.Services.ObjectiveService | MS (Service) | Capture zones + core health, rings/beacons, replicated objective attributes | GameConfig, TeamConfig |
+| `src/server/Maps/SkinStage.luau` | ServerScriptService.Server.Maps.SkinStage | MS (map) | Stage 1 map, spawns, objectives, lighting | MapKit |
 | `src/server/Maps/ProvingGrounds.luau` |
 | Server movement validation (stance, hip height, hitbox pose, lean/pitch replication, speed check) | Done | `src/server/Services/MovementService.luau` |
 | Procedural pose layer (stance/lean/pitch on R15 joints) | Done (server snap + client blend) | `src/shared/Movement/CharacterPose.luau`, `src/client/Controllers/CharacterPoseController.luau` |
 | Hybrid camera: scriptable first-person (bob, strafe tilt, landing spring, lean offset/roll, slide roll, sprint/slide FOV), death cam, debug third-person (V), recoil/FOV/sensitivity API | Done | `src/client/Controllers/CameraController.luau` |
+| Match state machine: Lobby → Stage intro → Stage (timer, objectives) → transition → … → End; replicated via ReplicatedStorage.Match attributes | Done | `src/server/Services/MatchService.luau` |
+| Objectives: ordered capture zones + destructible cores, forward spawns, bonus time | Done | `src/server/Services/ObjectiveService.luau` |
+| Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core) | Done | `src/server/Maps/SkinStage.luau` |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
 | Movement: momentum accel/decel, sprint, crouch, slide (slope-aware, steerable), prone, jump (coyote, buffer, slide-jump carry), hard landing, mantle, vault, lean | Done | `src/client/Controllers/MovementController.luau` |
 
@@ -51,6 +57,9 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
+| `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |
+| `src/server/Services/ObjectiveService.luau` | ServerScriptService.Server.Services.ObjectiveService | MS (Service) | Capture zones + core health, rings/beacons, replicated objective attributes | GameConfig, TeamConfig |
+| `src/server/Maps/SkinStage.luau` | ServerScriptService.Server.Maps.SkinStage | MS (map) | Stage 1 map, spawns, objectives, lighting | MapKit |
 | `src/server/Maps/ProvingGrounds.luau` | ServerScriptService.Server.Maps.ProvingGrounds | MS (map) | Movement test course / default map | MapKit |
 
 ## Remotes (ReplicatedStorage.Remotes, created at runtime)
@@ -60,7 +69,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | LookUpdate | UnreliableRemoteEvent | C→S | pitch: number, lean: number | MovementService (clamp, quantize, throttle) |
 | RequestTeam | RemoteFunction | C→S | team: string → (ok, team) | TeamService (balance, 1/s limit) |
 | MatchState | RemoteEvent | S→C | state table | — |
-| Notify | RemoteEvent | S→C | kind, payload | — |
+| Notify | RemoteEvent | S→C | kind, payload: StageStart {Index,Count,Title,Subtitle}, ObjectiveCaptured {Index,Name,Kind}, StageWon {Index,Title}, MatchEnd {Winner,Reason} | — |
 
 ## Client APIs (for weapons/abilities/UI)
 - `CameraController`: `GetLook()`, `GetLookCFrame()`, `IsFirstPerson()`, `AddRecoil(pitchDeg, yawDeg)` (persistent), `Kick(p, y, r)` (spring), `SetFovOverride(source, fov|nil)`, `SetSensitivityMultiplier(source, m|nil)`, `SetMouseUnlocked(source, bool)`.
@@ -78,6 +87,9 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Character | SpawnProtected | bool | CharacterService | Combat must ignore damage while true |
 | Humanoid | BaseHipHeight | number | CharacterService | HipHeight before stance offsets |
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
+
+Match state: attributes on `ReplicatedStorage.Match` (Phase, PhaseEndsAt [server time], StageIndex, StageCount, StageId, StageTitle, StageSubtitle, Attackers, Defenders, Winner, KillsImmune, KillsPathogen, WaitingForPlayers) and per objective on `ReplicatedStorage.Match.Objectives.<n>` (Id, Name, Kind, Order, Position, Radius, Progress, Contested, Captured, Active, Attackers, Defenders, Health, MaxHealth).
+Objective cores: the core's visual part has attribute `ObjectiveCore = true`; weapons should call `ObjectiveService:DamageCore(player, amount)` when hitting it.
 
 Character visuals: all parts under `Character.FactionBody` are CanQuery=false; raycast hits land on the real R15 parts (Head = headshot).
 

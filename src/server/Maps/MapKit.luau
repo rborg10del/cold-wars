@@ -78,6 +78,26 @@ function MapKit.tube(parent: Instance, name: string, a: Vector3, b: Vector3, dia
 	})
 end
 
+-- Ramp between two points: `low` is the bottom edge center, `high` the top edge center.
+-- Uses a WedgePart (its sloped face points toward the part's front, -Z, so the
+-- tall side is at the back). If ramps ever appear reversed in Studio, fix it here only.
+function MapKit.ramp(parent: Instance, name: string, low: Vector3, high: Vector3, width: number, color: Color3, material: Enum.Material?): BasePart
+	local rise = high.Y - low.Y
+	local flatLow = Vector3.new(low.X, 0, low.Z)
+	local flatHigh = Vector3.new(high.X, 0, high.Z)
+	local run = (flatHigh - flatLow).Magnitude
+	local downhill = (flatLow - flatHigh).Unit
+	local center = Vector3.new((low.X + high.X) / 2, low.Y + rise / 2, (low.Z + high.Z) / 2)
+	return MapKit.part(parent, {
+		ClassName = "WedgePart",
+		Name = name,
+		Size = Vector3.new(width, rise, run),
+		CFrame = CFrame.lookAt(center, center + downhill),
+		Color = color,
+		Material = material or Enum.Material.SmoothPlastic,
+	})
+end
+
 -- Invisible marker part for a spawn point. Characters spawn above it, facing its LookVector.
 function MapKit.spawn(parent: Instance, team: string, cframe: CFrame): BasePart
 	local marker = MapKit.part(parent, {

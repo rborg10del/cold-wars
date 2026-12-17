@@ -13,6 +13,7 @@
 		MapService:Load(mapName)            -- destroys the current map, builds the new one
 		MapService:GetCurrent(): (string, data)
 		MapService:GetSpawnCFrame(team)     -- safest team spawn (farthest from enemies)
+		MapService:SetSpawns(team, {CFrame}) -- move a team's spawns (forward spawns)
 		MapService.MapLoaded: Signal(mapName, data)
 ]]
 
@@ -85,6 +86,14 @@ function MapService:GetCurrent(): (string?, any)
 	return currentName, currentData
 end
 
+-- Replace a team's spawn list (e.g. forward spawns after an objective falls).
+function MapService:SetSpawns(team: string, spawns: { CFrame })
+	if currentData then
+		currentData.Spawns = currentData.Spawns or {}
+		currentData.Spawns[team] = spawns
+	end
+end
+
 function MapService:GetMapFolder(): Folder
 	return mapFolder
 end
@@ -137,9 +146,12 @@ function MapService:Init()
 end
 
 function MapService:Start()
-	if not currentName then
-		self:Load("ProvingGrounds")
-	end
+	-- MatchService loads the lobby map; this is a fallback if it isn't present.
+	task.delay(2, function()
+		if not currentName then
+			self:Load("ProvingGrounds")
+		end
+	end)
 end
 
 return MapService

@@ -79,13 +79,7 @@ function ProvingGrounds.build(parent: Instance)
 
 	-- Slide ramp: elevated deck with a long downhill slope toward -Z.
 	MapKit.block(parent, "RampDeck", Vector3.new(24, 16, 24), CFrame.new(100, 8, 110), TRIM)
-	MapKit.wedge(
-		parent,
-		"SlideRamp",
-		Vector3.new(24, 16, 80),
-		CFrame.new(100, 8, 58) * CFrame.Angles(0, math.pi, 0),
-		TRIM:Lerp(FLOOR, 0.5)
-	)
+	MapKit.ramp(parent, "SlideRamp", Vector3.new(100, 0, 18), Vector3.new(100, 16, 98), 24, TRIM:Lerp(FLOOR, 0.5))
 	-- Stairs up to the deck.
 	for step = 1, 8 do
 		MapKit.block(parent, "Stair", Vector3.new(6, step * 2, 3), CFrame.new(115, step, 123 - step * 3 + 3), TRIM)
