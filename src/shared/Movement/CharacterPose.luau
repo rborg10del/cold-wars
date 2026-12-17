@@ -7,9 +7,13 @@
 		Lean    (-1..1, left..right)
 		LookPitch (radians, + = looking up)
 
-	It edits Motor6D.C0 (not Transform), so it layers on top of whatever the
-	Animator plays. The original C0 of each joint is stored by the server as the
-	attribute "BaseC0" on the Motor6D when the character spawns.
+	Two rig kinds are supported (Roblox's Avatar Joint Upgrade, "AJU", replaces R15
+	Motor6Ds with AnimationConstraints; Phase 3 forces it on every game):
+	- Motor6D rigs: it edits C0 (not Transform), so it layers on top of whatever the
+	  Animator plays. The original C0 is stored by the server as attribute "BaseC0".
+	- AnimationConstraint rigs: C0 cannot be set (it errors), so it writes Transform,
+	  multiplied onto the Animator's Transform when clips are playing (`layered`).
+	findJoint() returns either kind for a joint name; use it instead of IsA("Motor6D").
 
 	- Server: CharacterPose.apply(character, targets, 1) snaps the pose so the
 	  server-side hitbox matches the stance (weapons raycast against these parts).
@@ -128,7 +132,31 @@ function CharacterPose.compute(
 	return out
 end
 
-export type Motors = { [string]: Motor6D }
+-- A joint is a Motor6D (classic rig) or an AnimationConstraint (Avatar Joint Upgrade).
+export type Motors = { [string]: Instance }
+
+-- Finds the joint that drives `partName` in an R15 rig: the Motor6D or
+-- AnimationConstraint named `joint` inside that part, else any AnimationConstraint in
+-- the character whose Attachment1 sits on that part.
+function CharacterPose.findJoint(character: Model, joint: string, partName: string): Instance?
+	local part = character:FindFirstChild(partName)
+	if not part then
+		return nil
+	end
+	local direct = part:FindFirstChild(joint)
+	if direct and (direct:IsA("Motor6D") or direct:IsA("AnimationConstraint")) then
+		return direct
+	end
+	for _, d in character:GetDescendants() do
+		if d:IsA("AnimationConstraint") then
+			local a1 = d.Attachment1
+			if a1 and a1.Parent == part then
+				return d
+			end
+		end
+	end
+	return nil
+end
 
 -- Finds the R15 motors and their base C0. Returns nil if the rig is incomplete or
 -- the server hasn't tagged BaseC0 yet.
@@ -136,17 +164,20 @@ function CharacterPose.getMotors(character: Model): (Motors?, { [string]: CFrame
 	local motors: Motors = {}
 	local bases: { [string]: CFrame } = {}
 	for joint, partName in CharacterPose.Joints do
-		local part = character:FindFirstChild(partName)
-		local motor = part and part:FindFirstChild(joint)
-		if not motor or not motor:IsA("Motor6D") then
+		local motor = CharacterPose.findJoint(character, joint, partName)
+		if not motor then
 			return nil, nil
 		end
-		local base = motor:GetAttribute("BaseC0")
-		if typeof(base) ~= "CFrame" then
-			return nil, nil
+		if motor:IsA("Motor6D") then
+			local base = motor:GetAttribute("BaseC0")
+			if typeof(base) ~= "CFrame" then
+				return nil, nil
+			end
+			bases[joint] = base
+		else
+			bases[joint] = I -- AnimationConstraint: offsets go into Transform
 		end
 		motors[joint] = motor
-		bases[joint] = base
 	end
 	return motors, bases
 end
@@ -154,18 +185,28 @@ end
 -- Server: record the original C0s. Call once right after the character spawns.
 function CharacterPose.tagBase(character: Model)
 	for joint, partName in CharacterPose.Joints do
-		local part = character:FindFirstChild(partName)
-		local motor = part and part:FindFirstChild(joint)
+		local motor = CharacterPose.findJoint(character, joint, partName)
 		if motor and motor:IsA("Motor6D") and motor:GetAttribute("BaseC0") == nil then
 			motor:SetAttribute("BaseC0", motor.C0)
 		end
 	end
 end
 
--- Writes base * offset into each motor's C0.
-function CharacterPose.write(motors: Motors, bases: { [string]: CFrame }, offsets: Offsets)
+-- Applies one joint's offset. Motor6D: C0 = base * offset. AnimationConstraint:
+-- Transform = offset, or Animator's Transform * offset when clips are playing (layered).
+local function setJoint(motor: Instance, base: CFrame, offset: CFrame, layered: boolean?)
+	if motor:IsA("Motor6D") then
+		motor.C0 = base * offset
+	elseif motor:IsA("AnimationConstraint") then
+		motor.Transform = if layered then motor.Transform * offset else offset
+	end
+end
+
+-- Writes base * offset into each joint (see setJoint). `layered` = an Animator clip
+-- owns the joints this frame (AnimationConstraint rigs multiply instead of replace).
+function CharacterPose.write(motors: Motors, bases: { [string]: CFrame }, offsets: Offsets, layered: boolean?)
 	for joint, motor in motors do
-		motor.C0 = bases[joint] * (offsets[joint] or I)
+		setJoint(motor, bases[joint] or I, offsets[joint] or I, layered)
 	end
 end
 
@@ -393,7 +434,7 @@ function CharacterPose.writeLayered(motors: Motors, bases: { [string]: CFrame },
 	for joint, motor in motors do
 		local g = gait[joint]
 		local p = stance[joint] or I
-		motor.C0 = bases[joint] * (if g then p * g else p)
+		setJoint(motor, bases[joint] or I, if g then p * g else p, false)
 	end
 end
 
@@ -403,14 +444,17 @@ function CharacterPose.getMotorsUntagged(character: Model): (Motors?, { [string]
 	local motors: Motors = {}
 	local bases: { [string]: CFrame } = {}
 	for joint, partName in CharacterPose.Joints do
-		local part = character:FindFirstChild(partName)
-		local motor = part and part:FindFirstChild(joint)
-		if not motor or not motor:IsA("Motor6D") then
+		local motor = CharacterPose.findJoint(character, joint, partName)
+		if not motor then
 			return nil, nil
 		end
 		motors[joint] = motor
-		local base = motor:GetAttribute("BaseC0")
-		bases[joint] = if typeof(base) == "CFrame" then base else motor.C0
+		if motor:IsA("Motor6D") then
+			local base = motor:GetAttribute("BaseC0")
+			bases[joint] = if typeof(base) == "CFrame" then base else motor.C0
+		else
+			bases[joint] = I
+		end
 	end
 	return motors, bases
 end

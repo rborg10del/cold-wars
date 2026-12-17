@@ -388,11 +388,33 @@ local function spawnCharacter()
 	hum.MaxHealth = 100; hum.Health = 100
 	hum:SetAttribute("BaseHipHeight", 2)
 	hum.Jump = false
+	hum.Sit = false
 	hum.HipHeight = 2
 	hum.WalkSpeed = 16
 	local root = Instance.new("Part"); root.Name = "HumanoidRootPart"; root.CFrame = roblox.CFrame.new(0, 5, 170); root.Size = roblox.Vector3.new(2, 2, 1); root.Parent = model
 	for _, n in { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" } do
 		local p = Instance.new("Part"); p.Name = n; p.CFrame = roblox.CFrame.new(0, 5, 170); p.Size = roblox.Vector3.new(1, 1, 1); p.Parent = model
+	end
+	-- R15 joints: Motor6D (classic) or AnimationConstraint (Avatar Joint Upgrade, RIG=aju).
+	local JOINTS = {
+		{ "Root", "HumanoidRootPart", "LowerTorso" }, { "Waist", "LowerTorso", "UpperTorso" },
+		{ "Neck", "UpperTorso", "Head" }, { "LeftHip", "LowerTorso", "LeftUpperLeg" },
+		{ "RightHip", "LowerTorso", "RightUpperLeg" }, { "LeftKnee", "LeftUpperLeg", "LeftLowerLeg" },
+		{ "RightKnee", "RightUpperLeg", "RightLowerLeg" }, { "LeftAnkle", "LeftLowerLeg", "LeftFoot" },
+		{ "RightAnkle", "RightLowerLeg", "RightFoot" }, { "LeftShoulder", "UpperTorso", "LeftUpperArm" },
+		{ "RightShoulder", "UpperTorso", "RightUpperArm" }, { "LeftElbow", "LeftUpperArm", "LeftLowerArm" },
+		{ "RightElbow", "RightUpperArm", "RightLowerArm" },
+	}
+	for _, j in JOINTS do
+		local p0, p1 = model:FindFirstChild(j[2]), model:FindFirstChild(j[3])
+		if process.env.RIG == "aju" then
+			local a0 = Instance.new("Attachment"); a0.Name = j[1] .. "RigAttachment"; a0.Parent = p0
+			local a1 = Instance.new("Attachment"); a1.Name = j[1] .. "RigAttachment"; a1.Parent = p1
+			local c = Instance.new("AnimationConstraint"); c.Name = j[1]; c.Attachment0 = a0; c.Attachment1 = a1; c.Parent = p1
+		else
+			local m = Instance.new("Motor6D"); m.Name = j[1]; m.Part0 = p0; m.Part1 = p1
+			m.C0 = roblox.CFrame.new(0, 0.5, 0); m:SetAttribute("BaseC0", m.C0); m.Parent = p1
+		end
 	end
 	model.PrimaryPart = root
 	model.Parent = Workspace
@@ -436,6 +458,22 @@ spawnCharacter()
 notify("StageStart", { Index = 1, Count = 3, Title = "STAGE 1 — THE SKIN", Subtitle = "Breach the epidermis" })
 task.wait(3.5)
 phase("Stage", 60)
+do
+	-- The procedural pose must actually move the joints (idle sway at least).
+	local function jointValue(name)
+		local character = player.Character
+		for _, d in character:GetDescendants() do
+			if d.Name == name and (d:IsA("Motor6D") or d:IsA("AnimationConstraint")) then
+				return if d:IsA("Motor6D") then d.C0 else d.Transform
+			end
+		end
+		return nil
+	end
+	local before = jointValue("Waist")
+	task.wait(0.8)
+	local after = jointValue("Waist")
+	expect(`pose layer drives the joints ({process.env.RIG or "motor6d"} rig)`, before ~= nil and after ~= nil and before ~= after)
+end
 notify("ObjectiveCaptured", { Index = 1, Name = "Hair Follicle", Kind = "Capture" })
 task.wait(1)
 notify("StageWon", { Index = 1, Title = "STAGE 1 — THE SKIN", NextTitle = "STAGE 2 — THE NOSE", NextSubtitle = "Push through", NextMap = "NostrilStage" })

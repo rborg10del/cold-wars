@@ -5,7 +5,8 @@
 	Code-driven animation for every R15 body this client sees: players, combat
 	bots and decoys (workspace.CombatNPCs models with IsBot / IsDecoy).
 
-	Two layers, written into Motor6D.C0 every frame (PreSimulation):
+	Two layers, written every frame (PreSimulation) into Motor6D.C0, or into
+	AnimationConstraint.Transform on Avatar Joint Upgrade rigs (see CharacterPose):
 	1. Stance layer (Shared/Movement/CharacterPose.compute): crouch/slide/prone
 	   lowering, lean, look pitch, weapon hold/aim/reload arms. Smoothly blended.
 	2. Gait layer (CharacterPose.gait): walk/run/sprint stride, crouch-walk, prone
@@ -60,6 +61,8 @@ type Entry = {
 	accel: Vector3, -- smoothed acceleration in the body's frame
 	yaw: number, -- last root yaw
 	turn: number, -- smoothed yaw rate (rad/s, + = right)
+	lastPosition: Vector3?,
+	velocity: Vector3, -- smoothed world velocity from position deltas
 }
 
 local entries: { [Model]: Entry } = {}
@@ -89,6 +92,8 @@ local function getEntry(character: Model, untagged: boolean): Entry?
 			accel = Vector3.zero,
 			yaw = 0,
 			turn = 0,
+			lastPosition = nil,
+			velocity = Vector3.zero,
 		}
 		entry = fresh
 		entries[character] = fresh
@@ -185,7 +190,17 @@ local function poseOne(
 
 	-- Players whose current movement state has clips (AnimationConfig.covers) skip the gait;
 	-- bots and decoys never have clips.
-	local velocity = root.AssemblyLinearVelocity
+	-- Velocity from the root's position delta (smoothed): works the same for the local
+	-- body, replicated bodies and climbers moved by CFrame; teleports are ignored.
+	local position = root.CFrame.Position
+	if entry.lastPosition and elapsed > 0 then
+		local raw = (position - entry.lastPosition) / elapsed
+		if raw.Magnitude < P.MaxPoseVelocity then
+			entry.velocity += (raw - entry.velocity) * (1 - math.exp(-P.VelocitySmoothing * elapsed))
+		end
+	end
+	entry.lastPosition = position
+	local velocity = entry.velocity
 	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 	if not isLocal then
 		sprinting = stance == "Stand" and speed > (MovementConfig.WalkSpeed + MovementConfig.SprintSpeed) * 0.5
@@ -198,7 +213,7 @@ local function poseOne(
 			(entry.slideSound :: Sound):Destroy()
 			entry.slideSound = nil
 		end
-		CharacterPose.write(entry.motors, entry.bases, entry.current)
+		CharacterPose.write(entry.motors, entry.bases, entry.current, clipped)
 		return
 	end
 
