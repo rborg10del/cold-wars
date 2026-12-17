@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (foundation thread, ambience)
+Last updated: 2026-12-17 (foundation thread, touch controls)
 
 ## Implemented systems
 | System | Status | Files |
@@ -33,7 +33,10 @@ Last updated: 2026-12-17 (foundation thread, ambience)
 | Per-map ambience: camera-following floating motes, host heartbeat (lub-dub light pulse, PulseSync tissue throbs with it, BPM rises as Survival vitality falls), glowing heartbeat veins laid on walkable surfaces at map load | Done | `src/shared/Config/AmbienceConfig.luau`, `src/client/Controllers/AmbienceController.luau`, `MapKit.surfaceVeins`, MapService |
 | Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only, attributes cached) | Done | `src/client/Controllers/AmbienceController.luau` | StarterPlayerScripts.Client.Controllers.AmbienceController | MS (Controller) | Camera motes, heartbeat light pulse, `GetHeartbeat()` | AmbienceConfig |
 | `src/shared/Config/AmbienceConfig.luau` | ReplicatedStorage.Shared.Config.AmbienceConfig | MS | Per-map motes/heartbeat/vein tunables, `beat()` envelope | — |
+| `src/client/Controllers/TouchControlsController.luau` | StarterPlayerScripts.Client.Controllers.TouchControlsController | MS (Controller) | On-screen touch buttons + `AddButton` API | TouchConfig, MovementController |
+| `src/shared/Config/TouchConfig.luau` | ReplicatedStorage.Shared.Config.TouchConfig | MS | Touch button sizes and reserved slots | — |
 | `src/client/Controllers/EnvironmentController.luau` |
+| Touch controls for phones/tablets: sprint toggle, crouch/slide, prone, hold-to-lean; shown only while the last input is touch; `AddButton` API with reserved slots for weapon buttons | Done | `src/client/Controllers/TouchControlsController.luau`, `src/shared/Config/TouchConfig.luau`, `MovementController:PressAction` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
@@ -96,6 +99,8 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 ## Client APIs (for weapons/abilities/UI)
 - `CameraController`: `GetLook()`, `GetLookCFrame()`, `IsFirstPerson()`, `AddRecoil(pitchDeg, yawDeg)` (persistent), `Kick(p, y, r)` (spring), `SetFovOverride(source, fov|nil)`, `SetSensitivityMultiplier(source, m|nil)`, `SetMouseUnlocked(source, bool)`.
 - `MovementController`: `GetState()` → {Stance, IsSprinting, IsSliding, IsAirborne, IsMantling, Speed, Lean}, `SetSpeedMultiplier(source, m|nil)`, `SetSprintBlocked(source, bool)`, `StateChanged` signal.
+- `TouchControlsController`: `AddButton(name, {Label, Slot?, Small?, Hold?, Callback(began)})`, `SetButtonActive(name, bool)`, `IsTouch()`. Slots Fire/Aim/Reload/Grenade/Ability/Swap are reserved in TouchConfig for weapons.
+- `MovementController:PressAction("Crouch"|"Prone"|"Sprint"|"LeanLeft"|"LeanRight", began)` for scripted/touch input.
 - `AmbienceController`: `GetHeartbeat()` → 0..1 lub-dub envelope of the host heartbeat (sync any pulsing VFX/UI to it)
 - Pose ownership: `CharacterPoseController` writes C0 of Root, Waist, Neck, hips, knees, shoulders every frame. Weapon arm poses should use Motor6D.Transform or extend `CharacterPose` rather than also writing C0.
 

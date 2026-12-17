@@ -45,11 +45,13 @@ Delete the default `Baseplate` part and `SpawnLocation` if they exist; the game 
 | M | Team menu (lobby only) |
 | Tab (hold) | Scoreboard |
 
+On phones/tablets, on-screen buttons appear on the right: **RUN** (sprint toggle), **DUCK** (crouch, or slide while running), **PRONE**, and ◀ ▶ (hold to lean). Test them in Studio with the Device Emulator.
+
 ## How a match flows
 
 1. **Lobby** on the Proving Grounds (movement test course). With 1+ players a 15 s countdown starts (`GameConfig.MinPlayersToStart` / `LobbyTime`). Press **M** to switch sides.
 2. **Stage 1 — The Skin**. Pathogens attack, Immune defends. Capture **A (Hair Follicle)**, then destroy **B (Basement Membrane Node)** by standing in its zone or shooting it.
-3. Later stages (Nose, Brain) run the same way once their maps exist. If the timer runs out, the Immune System wins.
+3. **Stage 2 — The Nose** and **Stage 3 — The Brain** run the same way. If the timer runs out, the Immune System wins. Other matches rotate through Domination, Elimination and Survival.
 
 Solo testing tip: in `src/shared/Config/GameConfig.luau` lower `LobbyTime` and `CaptureTime` while testing.
 

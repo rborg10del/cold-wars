@@ -24,6 +24,7 @@
 		MovementController:GetState(): State
 		MovementController:SetSpeedMultiplier(source, multiplier | nil)
 		MovementController:SetSprintBlocked(source, blocked)   -- e.g. while aiming/reloading
+		MovementController:PressAction(action, began)           -- touch buttons: Crouch/Prone/Sprint/LeanLeft/LeanRight
 		MovementController.StateChanged: Signal(state)          -- fires when stance/sprint/airborne change
 ]]
 
@@ -733,6 +734,23 @@ local function onLean(action: string, inputState: Enum.UserInputState): Enum.Con
 		leanRightHeld = held
 	end
 	return Enum.ContextActionResult.Pass
+end
+
+-- Touch / scripted input: same handlers as the keyboard bindings.
+-- action: "Crouch" | "Prone" | "Sprint" | "LeanLeft" | "LeanRight"; began = pressed (true) or released (false).
+function MovementController:PressAction(action: string, began: boolean)
+	local state = if began then Enum.UserInputState.Begin else Enum.UserInputState.End
+	if action == "Crouch" then
+		onCrouch("ColdWarsCrouch", state)
+	elseif action == "Prone" then
+		onProne("ColdWarsProne", state)
+	elseif action == "Sprint" then
+		onSprint("ColdWarsSprint", state)
+	elseif action == "LeanLeft" then
+		onLean("ColdWarsLeanLeft", state)
+	elseif action == "LeanRight" then
+		onLean("ColdWarsLeanRight", state)
+	end
 end
 
 ------------------------------------------------------------------------
