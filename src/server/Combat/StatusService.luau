@@ -38,7 +38,7 @@ local active: { [Model]: { [string]: Active } } = setmetatable({}, { __mode = "k
 local POSITIVE = { Mutated = true, Boosted = true }
 
 local function publish(character: Model)
-	local list = active[character] or {}
+	local list: { [string]: Active } = active[character] or {}
 	local speed, taken = 1, 1
 	local revealedTo: string? = nil
 	for kind, entry in list do

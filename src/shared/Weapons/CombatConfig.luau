@@ -92,6 +92,12 @@ local CombatConfig = {
 		Airborne = 2.0,
 	},
 	SprintToFireDelay = 0.18, -- seconds after sprint ends before you can fire
+
+	-- Test targets (TrainingDummyService). "Studio" = only when play-testing in Studio.
+	TrainingDummies = {
+		Enabled = "Studio" :: any,
+		RespawnTime = 3,
+	},
 }
 
 return CombatConfig

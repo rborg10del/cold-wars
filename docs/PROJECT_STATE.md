@@ -137,7 +137,11 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Status effects (Infected, ViralLoad, Spored, Corroded, Opsonized, Mutated, Boosted) | Done | `StatusService.luau`, `Shared/Weapons/StatusEffects.luau` |
 | Server projectiles (launchers, cannons, grenades, split bomblets) | Done | `ProjectileService.luau` |
 | Lingering zones (toxic cloud, acid pool, hazes) | Done | `ZoneService.luau` |
-| Client weapons (viewmodel, fire, ADS, recoil, HUD, fx) | In progress | `src/client/Weapons/*` |
+| Client weapons (input, prediction, ADS, recoil, sprint-to-fire, speed multipliers) | Done | `src/client/Weapons/WeaponController.luau` |
+| First-person viewmodel from parts (sway, bob, kick, reload/equip/inspect curves) | Done | `src/client/Weapons/Viewmodel.luau` |
+| Combat VFX (tracers, flashes, impacts, explosions, zones, projectile copies, reveal outlines) | Done | `CombatFx.luau`, `CombatFxController.luau` |
+| Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses) | Done | `src/client/Weapons/CombatHudController.luau` |
+| Training dummies (Studio only) | Done | `src/server/Combat/TrainingDummyService.luau` |
 | Abilities | Data done, service pending | `Shared/Weapons/Abilities.luau` |
 
 ### Script inventory (weapons)
@@ -161,6 +165,12 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Combat/WeaponService.luau` | MS (Service) | Loadouts, ammo, reload, equip, fire validation, world models, ShotFx | all of the above, CharacterService (optional) |
 | `src/server/Combat/ProjectileService.luau` | MS (Service) | Server projectile sim, explosions, destructible objects | DamageService, StatusService, ZoneService |
 | `src/server/Combat/ZoneService.luau` | MS (Service) | Lingering area damage/heal/status zones | DamageService, StatusService |
+| `src/server/Combat/TrainingDummyService.luau` | MS (Service) | Studio-only R15 test dummies in workspace.CombatNPCs | MapService (optional) |
+| `src/client/Weapons/WeaponController.luau` | MS (Controller) | Input, client prediction, firing, ADS, recoil, HUD state API | CameraController, MovementController, Viewmodel, CombatFx, CombatFxController |
+| `src/client/Weapons/Viewmodel.luau` | MS (helper) | First-person weapon + arms, procedural animation layers | ModelBuilder, Spring |
+| `src/client/Weapons/CombatFx.luau` | MS (helper) | Cosmetic effects built from parts/default particles | WeaponRegistry |
+| `src/client/Weapons/CombatFxController.luau` | MS (Controller) | Replicated shots/projectiles/explosions/zones, reveal highlights, projectile prediction | CombatFx, Ballistics |
+| `src/client/Weapons/CombatHudController.luau` | MS (Controller) | ScreenGui "CombatHud" (bottom corners, center, top-right; top-center left free for MatchHud) | WeaponController |
 
 ### Remotes (weapons)
 | Name | Kind | Direction | Payload | Validated by |
@@ -188,6 +198,11 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Character | LastAttacker | DamageService | UserId for DoT kill credit |
 | Character | PathogenType | (class system, later) | "Bacteria" etc. for Antibiotic bonus |
 | Any part | Hitzone | (optional, rigs) | Override "Head"/"Body"/"Limb" |
+| Any part | ObjectiveCore | ObjectiveService | Weapon hits/explosions call ObjectiveService:DamageCore |
+| CombatObjects child | Health / Team | AbilityService | Destructible barrier/trap; bullets + explosions damage it |
+
+Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `CombatObjects` (barriers, traps),
+`CombatFx` (server cosmetic parts, excluded from raycasts), `ClientFx` (client-local effects).
 
 ### Asset dependencies (weapons)
 All weapon models are code-built placeholders. Every `SoundLibrary` entry is empty until real sounds are chosen: fire per weapon class, reload/shell/bolt, explosion/splash, hitmarker/headshot/kill confirm, damage taken, ability cues. Optional later: weapon meshes (drop a model with Handle + Muzzle/Aim/LeftGrip attachments into ReplicatedStorage.Assets.Weapons.<WeaponId>), reload/inspect animations.

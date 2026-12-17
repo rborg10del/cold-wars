@@ -50,7 +50,7 @@ local killFeedRemote: RemoteEvent
 
 local function bumpStat(player: Player?, stat: string)
 	if player and player.Parent then
-		player:SetAttribute(stat, (player:GetAttribute(stat) or 0) + 1)
+		player:SetAttribute(stat, ((player:GetAttribute(stat) :: number?) or 0) + 1)
 	end
 end
 
@@ -59,7 +59,8 @@ local function displayName(model: Model): string
 	if player then
 		return player.DisplayName
 	end
-	return model:GetAttribute("DisplayName") or model.Name
+	local name = model:GetAttribute("DisplayName")
+	return if type(name) == "string" then name else model.Name
 end
 
 local function handleDeath(victim: Model, killer: Player?, weaponId: string, zone: string?)
@@ -213,6 +214,10 @@ end
 
 function DamageService:Init()
 	feedbackRemote = Remotes.event(Remotes.Names.CombatFeedback)
+	-- Make sure the shared combat folders exist before anything raycasts or clients wait on them.
+	CombatUtil.folder("CombatNPCs")
+	CombatUtil.folder("CombatObjects")
+	CombatUtil.folder("CombatFx")
 	killFeedRemote = Remotes.event(Remotes.Names.KillFeed)
 	Players.PlayerAdded:Connect(function(player)
 		player:SetAttribute("Kills", 0)

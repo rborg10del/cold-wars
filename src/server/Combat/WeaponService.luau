@@ -347,7 +347,8 @@ local function onAction(player: Player, action: any, arg: any)
 		return
 	end
 	local state = states[player]
-	if not state or state.character ~= player.Character or not CombatUtil.isAlive(player.Character) then
+	local character = player.Character
+	if not state or not character or state.character ~= character or not CombatUtil.isAlive(character) then
 		return
 	end
 	local w = state.weapons[state.equipped]
@@ -364,7 +365,7 @@ local function onAction(player: Player, action: any, arg: any)
 		local nw = state.weapons[arg]
 		state.equipReadyAt = os.clock() + nw.def.handling.equipTime * 0.8
 		state.aiming = false
-		player.Character:SetAttribute("Aiming", false)
+		character:SetAttribute("Aiming", false)
 		attachWorldModel(player, nw.def)
 		updateSpeedAttribute(player)
 		sync(player)
@@ -377,18 +378,18 @@ local function onAction(player: Player, action: any, arg: any)
 		if aiming ~= state.aiming then
 			state.aiming = aiming
 			state.aimSince = os.clock()
-			player.Character:SetAttribute("Aiming", aiming)
+			character:SetAttribute("Aiming", aiming)
 			updateSpeedAttribute(player)
 		end
 	elseif action == "charge" then
 		if w and w.def.fire.mode == "Charge" and not w.reloading and w.mag > 0 then
 			w.chargeStart = os.clock()
-			player.Character:SetAttribute("Charging", true)
+			character:SetAttribute("Charging", true)
 		end
 	elseif action == "cancel" then
 		if w then
 			w.chargeStart = nil
-			player.Character:SetAttribute("Charging", false)
+			character:SetAttribute("Charging", false)
 			if w.reloading and w.def.ammo.shellReload then
 				cancelReload(w)
 				sync(player)
@@ -402,7 +403,7 @@ local function minimumSpread(state: PlayerState, def: WeaponDef): number
 	local aimedLongEnough = state.aiming and os.clock() - state.aimSince >= def.handling.adsTime * 0.5
 	local base = if aimedLongEnough then def.spread.ads else def.spread.hip
 	local bestStance = math.huge
-	for _, m in CombatConfig.MovementSpread do
+	for _, m in CombatConfig.MovementSpread :: { [string]: number } do
 		bestStance = math.min(bestStance, m)
 	end
 	return base * bestStance
@@ -493,6 +494,46 @@ local function broadcastShot(shooter: Player, weaponId: string, origin: Vector3,
 	end
 end
 
+-- Validates a hit claim on a non-character target (objective core, barrier, trap) and damages it.
+-- Static targets: no rewind needed, just ray, range, bounds and line of sight.
+local function applyObjectHit(player: Player, shooterTeam: string?, def: WeaponDef, origin: Vector3, dir: Vector3, claim: any): boolean
+	local part, pos = claim.part, claim.pos
+	if typeof(part) ~= "Instance" or not part:IsA("BasePart") or not CombatUtil.isVector3(pos) then
+		return false
+	end
+	local kind, root = Ballistics.objectKind(part)
+	if not kind or not root then
+		return false
+	end
+	local toPos = pos - origin
+	local along = toPos:Dot(dir)
+	if along < 0 or along > def.damage.maxRange + 5 or (toPos - dir * along).Magnitude > CombatConfig.Validation.RayTolerance then
+		return false
+	end
+	local localPoint = part.CFrame:PointToObjectSpace(pos)
+	local half = part.Size * 0.5 + Vector3.one * CombatConfig.Validation.HitboxTolerance
+	if math.abs(localPoint.X) > half.X or math.abs(localPoint.Y) > half.Y or math.abs(localPoint.Z) > half.Z then
+		return false
+	end
+	local block = Workspace:Raycast(origin, dir * math.max(along - 0.5, 0), CombatUtil.worldParams({ root }))
+	if block then
+		return false
+	end
+	local amount = WeaponRegistry.damageAt(def, along)
+	if kind == "Core" then
+		local ok, ObjectiveService = pcall(Loader.get, "ObjectiveService")
+		if ok and ObjectiveService then
+			ObjectiveService:DamageCore(player, amount)
+			feedbackRemote:FireClient(player, "hit", { damage = math.floor(amount + 0.5), zone = "Object", killed = false, position = pos })
+		end
+	else
+		if Loader.get("ProjectileService"):DamageObject(part, amount, shooterTeam) then
+			feedbackRemote:FireClient(player, "hit", { damage = math.floor(amount + 0.5), zone = "Object", killed = false, position = pos })
+		end
+	end
+	return true
+end
+
 local function onFire(player: Player, payload: any)
 	if not allowFire(player) then
 		return
@@ -542,7 +583,7 @@ local function onFire(player: Player, payload: any)
 	if def.kind == "Projectile" then
 		local dir = Ballistics.pelletDirections(aim, spread, 1, seed)[1]
 		local ProjectileService = Loader.get("ProjectileService")
-		ProjectileService:Launch(player, def, origin, dir * def.projectile.speed, seq)
+		ProjectileService:Launch(player, def, origin, dir * (def.projectile :: any).speed, seq)
 		return
 	end
 
@@ -561,6 +602,12 @@ local function onFire(player: Player, payload: any)
 				continue
 			end
 			usedPellets[i] = true
+			if typeof(claim.part) == "Instance" and Ballistics.objectKind(claim.part) then
+				if applyObjectHit(player, shooterTeam, def, origin, dirs[i], claim) then
+					endpoints[i] = claim.pos
+				end
+				continue
+			end
 			local result, why = HitValidation.validate(player, shooterTeam, def.damage.maxRange, origin, dirs[i], claim, history)
 			if not result then
 				if why ~= "teammate" then
@@ -642,7 +689,8 @@ local function onThrow(player: Player, origin: any, aim: any)
 	state.grenades -= 1
 	state.nextThrow = now + 0.8
 	endSpawnProtection(player)
-	local velocity = (aim * def.projectile.speed) + Vector3.new(0, def.projectile.speed * 0.18, 0)
+	local speed = (def.projectile :: any).speed :: number
+	local velocity = (aim * speed) + Vector3.new(0, speed * 0.18, 0)
 	Loader.get("ProjectileService"):Launch(player, def, origin, velocity, nil)
 	sync(player)
 end

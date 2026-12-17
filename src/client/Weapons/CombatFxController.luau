@@ -1,0 +1,289 @@
+--!strict
+--[[
+	CombatFxController (ModuleScript, StarterPlayerScripts.Client.Weapons.CombatFxController)
+	Auto-loaded. Draws what OTHER players do and everything the server simulates:
+	  * ShotFx       tracers + impacts + muzzle flash from another player's weapon world model
+	  * ProjectileFx cosmetic copies of server projectiles (same Ballistics integration),
+	                 explosions, lingering zones
+	  * Revealed     outlines characters whose RevealedTo attribute names the local team
+
+	API (used by WeaponController for client-side prediction):
+		CombatFxController:PredictProjectile(seq, weaponId, origin, velocity, visualOrigin)
+			Spawns the local player's own projectile immediately; the matching server
+			"spawn" event (same seq) adopts it instead of drawing a second copy.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared.Net.Remotes)
+local Loader = require(Shared.Util.Loader)
+local Ballistics = require(Shared.Weapons.Ballistics)
+local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
+local SoundLibrary = require(Shared.Weapons.SoundLibrary)
+local CombatFx = require(script.Parent.CombatFx)
+
+local localPlayer = Players.LocalPlayer
+
+local CombatFxController = { Priority = 60 }
+
+type Visual = {
+	part: BasePart,
+	state: Ballistics.ProjectileState,
+	visualOffset: Vector3, -- shrinks to zero so a muzzle-spawned visual merges onto the true path
+	dieAt: number,
+	stuck: boolean,
+}
+
+local visuals: { [number]: Visual } = {} -- by server id
+local predicted: { [number]: Visual } = {} -- by local seq
+
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Exclude
+
+local function refreshParams()
+	local exclude: { Instance } = { CombatFx.folder }
+	local camera = Workspace.CurrentCamera
+	if camera then
+		table.insert(exclude, camera)
+	end
+	if localPlayer.Character then
+		table.insert(exclude, localPlayer.Character)
+	end
+	params.FilterDescendantsInstances = exclude
+end
+
+local function newVisual(weaponId: string, origin: Vector3, velocity: Vector3, child: boolean?, visualOrigin: Vector3?): Visual?
+	local def = WeaponRegistry.get(weaponId)
+	if not def or not def.projectile then
+		return nil
+	end
+	local spec = def.projectile
+	local part = CombatFx.projectile(weaponId, child)
+	part.CFrame = CFrame.new(visualOrigin or origin)
+	return ({
+		part = part,
+		state = {
+			position = origin,
+			velocity = velocity,
+			gravityScale = spec.gravityScale,
+			radius = if child then 0.3 else spec.radius,
+			bouncesLeft = if child then 3 else spec.bounces or 0,
+			bounceDamping = spec.bounceDamping or 0.45,
+			explodeOnImpact = if child then false else spec.explodeOnImpact ~= false,
+			age = 0,
+		},
+		visualOffset = (visualOrigin or origin) - origin,
+		dieAt = os.clock() + (spec.lifetime or 6) + 1,
+		stuck = false,
+	} :: any) :: Visual
+end
+
+local function removeVisual(v: Visual?)
+	if v then
+		v.part:Destroy()
+	end
+end
+
+function CombatFxController:PredictProjectile(seq: number, weaponId: string, origin: Vector3, velocity: Vector3, visualOrigin: Vector3)
+	local v = newVisual(weaponId, origin, velocity, false, visualOrigin)
+	if v then
+		predicted[seq] = v
+		-- drop the prediction if the server never confirms it (rejected shot)
+		task.delay(1.5, function()
+			if predicted[seq] == v then
+				predicted[seq] = nil
+				removeVisual(v)
+			end
+		end)
+	end
+end
+
+local function muzzleOf(shooter: Player?): Attachment?
+	local character = shooter and shooter.Character
+	local model = character and character:FindFirstChild("WeaponWorldModel")
+	local handle = model and model:FindFirstChild("Handle")
+	return handle and handle:FindFirstChild("Muzzle") :: Attachment?
+end
+
+local function onShotFx(shooter: Player, weaponId: string, origin: Vector3, endpoints: { Vector3 })
+	if shooter == localPlayer then
+		return
+	end
+	local def = WeaponRegistry.get(weaponId)
+	if not def then
+		return
+	end
+	local muzzle = muzzleOf(shooter)
+	local from = if muzzle then muzzle.WorldPosition else origin
+	if muzzle then
+		CombatFx.muzzleFlash(muzzle.WorldCFrame, def.visual.glow, if def.category == "Shotgun" then 1.6 else 1)
+		SoundLibrary.play(def.audio and def.audio.fire, muzzle.Parent)
+	end
+	for _, endpoint in endpoints do
+		if def.visual.tracer ~= false then
+			CombatFx.tracer(from, endpoint, def.visual.glow, def.visual.tracerWidth)
+		end
+		CombatFx.impact(endpoint, (from - endpoint).Unit, def.visual.glow, false)
+	end
+end
+
+local function onProjectileFx(action: string, data: any)
+	if action == "spawn" then
+		if data.owner == localPlayer and data.seq and predicted[data.seq] then
+			visuals[data.id] = predicted[data.seq]
+			predicted[data.seq] = nil
+			return
+		end
+		local origin = data.origin
+		local visualOrigin = nil
+		if not data.child then
+			local muzzle = muzzleOf(data.owner)
+			visualOrigin = if muzzle then muzzle.WorldPosition else nil
+			local def = WeaponRegistry.get(data.weaponId)
+			if muzzle and def then
+				CombatFx.muzzleFlash(muzzle.WorldCFrame, def.visual.glow, 1.5)
+				SoundLibrary.play(def.audio and def.audio.fire, muzzle.Parent)
+			end
+		end
+		local v = newVisual(data.weaponId, origin, data.velocity, data.child, visualOrigin)
+		if v then
+			visuals[data.id] = v
+		end
+	elseif action == "explode" then
+		local v = visuals[data.id]
+		visuals[data.id] = nil
+		removeVisual(v)
+		local palette = CombatFx.palette(data.weaponId)
+		CombatFx.explosion(data.position, data.radius, palette.glow, palette.accent)
+		local def = WeaponRegistry.get(data.weaponId)
+		local anchor = Instance.new("Attachment")
+		anchor.WorldPosition = data.position
+		anchor.Parent = Workspace.Terrain
+		SoundLibrary.play(def and def.audio and def.audio.explode or "Explosion", anchor)
+		task.delay(4, function()
+			anchor:Destroy()
+		end)
+		-- camera shake scaled by distance
+		local ok, camera = pcall(Loader.get, "CameraController")
+		if ok and camera and camera.Kick then
+			local eye = Workspace.CurrentCamera.CFrame.Position
+			local dist = (eye - data.position).Magnitude
+			local strength = math.clamp(1 - dist / (data.radius * 4), 0, 1) * (if data.child then 0.4 else 1)
+			if strength > 0 then
+				camera:Kick((math.random() - 0.3) * 4 * strength, (math.random() - 0.5) * 3 * strength, (math.random() - 0.5) * 4 * strength)
+			end
+		end
+	elseif action == "end" then
+		local v = visuals[data.id]
+		visuals[data.id] = nil
+		removeVisual(v)
+	elseif action == "zone" then
+		CombatFx.zone(data)
+	end
+end
+
+local function stepVisual(v: Visual, dt: number): boolean
+	if os.clock() > v.dieAt then
+		return false
+	end
+	if not v.stuck then
+		local result = Ballistics.stepProjectile(v.state, dt, params)
+		if result.hit then
+			v.stuck = true -- wait for the server's explode event
+		end
+	end
+	v.visualOffset *= math.exp(-dt * 12)
+	v.part.CFrame = CFrame.new(v.state.position + v.visualOffset)
+	return true
+end
+
+-- ===== reveal outlines (Opsonized / traps) =====
+local highlights: { [Model]: Highlight } = {}
+
+local function updateReveal(character: Model)
+	local myTeam = localPlayer:GetAttribute("Team")
+	local revealed = character:GetAttribute("RevealedTo")
+	local should = revealed ~= nil and revealed == myTeam and character ~= localPlayer.Character
+	local existing = highlights[character]
+	if should and not existing then
+		local h = Instance.new("Highlight")
+		h.Name = "RevealHighlight"
+		h.FillTransparency = 0.8
+		h.OutlineColor = Color3.fromRGB(255, 70, 70)
+		h.FillColor = Color3.fromRGB(255, 70, 70)
+		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		h.Adornee = character
+		h.Parent = CombatFx.folder
+		highlights[character] = h
+	elseif not should and existing then
+		existing:Destroy()
+		highlights[character] = nil
+	end
+end
+
+local function watchCharacter(character: Model)
+	character:GetAttributeChangedSignal("RevealedTo"):Connect(function()
+		updateReveal(character)
+	end)
+	character.AncestryChanged:Connect(function()
+		if not character.Parent and highlights[character] then
+			highlights[character]:Destroy()
+			highlights[character] = nil
+		end
+	end)
+	updateReveal(character)
+end
+
+function CombatFxController:Start()
+	Remotes.unreliable(Remotes.Names.ShotFx).OnClientEvent:Connect(onShotFx)
+	Remotes.event(Remotes.Names.ProjectileFx).OnClientEvent:Connect(onProjectileFx)
+
+	RunService.RenderStepped:Connect(function(dt)
+		if next(visuals) == nil and next(predicted) == nil then
+			return
+		end
+		refreshParams()
+		for id, v in visuals do
+			if not stepVisual(v, dt) then
+				visuals[id] = nil
+				removeVisual(v)
+			end
+		end
+		for seq, v in predicted do
+			if not stepVisual(v, dt) then
+				predicted[seq] = nil
+				removeVisual(v)
+			end
+		end
+	end)
+
+	local function onPlayer(player: Player)
+		player.CharacterAdded:Connect(watchCharacter)
+		if player.Character then
+			watchCharacter(player.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, p in Players:GetPlayers() do
+		onPlayer(p)
+	end
+	local npcs = Workspace:WaitForChild("CombatNPCs", 10)
+	if npcs then
+		npcs.ChildAdded:Connect(function(c)
+			if c:IsA("Model") then
+				watchCharacter(c)
+			end
+		end)
+		for _, c in npcs:GetChildren() do
+			if c:IsA("Model") then
+				watchCharacter(c)
+			end
+		end
+	end
+end
+
+return CombatFxController

@@ -153,6 +153,22 @@ function ProjectileService:Explode(
 			StatusService:Apply(character, spec.status.kind, spec.status.duration, spec.status.stacks, owner, weaponId)
 		end
 	end
+	-- objective cores in range (attackers only; ObjectiveService enforces the team)
+	if owner then
+		local overlap = OverlapParams.new()
+		overlap.FilterType = Enum.RaycastFilterType.Exclude
+		overlap.FilterDescendantsInstances = { CombatUtil.folder("CombatFx") }
+		local hitCore = false
+		for _, part in Workspace:GetPartBoundsInRadius(position, spec.radius, overlap) do
+			if not hitCore and Ballistics.objectKind(part) == "Core" then
+				hitCore = true
+				local ok, ObjectiveService = pcall(Loader.get, "ObjectiveService")
+				if ok and ObjectiveService then
+					ObjectiveService:DamageCore(owner, spec.damage * roll)
+				end
+			end
+		end
+	end
 	-- destructible objects in range
 	for _, object in CombatUtil.folder("CombatObjects"):GetChildren() do
 		local pivot = if object:IsA("Model") then object:GetPivot().Position elseif object:IsA("BasePart") then object.Position else nil

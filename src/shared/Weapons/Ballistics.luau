@@ -66,6 +66,26 @@ function Ballistics.characterFromPart(part: Instance?): (Model?, Humanoid?)
 	return nil, nil
 end
 
+--[[
+	objectKind(part) -> ("Core", root) | ("Object", root) | (nil, nil)
+	"Core"   = part (or an ancestor) carries attribute ObjectiveCore = true (ObjectiveService cores)
+	"Object" = part lives in workspace.CombatObjects (barriers, traps) and has a Health attribute root
+]]
+function Ballistics.objectKind(part: Instance): (string?, Instance?)
+	local current: Instance? = part
+	local objects = Workspace:FindFirstChild("CombatObjects")
+	while current and current ~= Workspace do
+		if current:GetAttribute("ObjectiveCore") == true then
+			return "Core", current
+		end
+		if objects and current.Parent == objects then
+			return "Object", current
+		end
+		current = current.Parent
+	end
+	return nil, nil
+end
+
 function Ballistics.zoneForPart(part: BasePart): Zone
 	local attr = part:GetAttribute("Hitzone")
 	if attr == "Head" or attr == "Body" or attr == "Limb" then

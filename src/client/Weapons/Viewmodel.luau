@@ -1,0 +1,217 @@
+--!strict
+--[[
+	Viewmodel (ModuleScript, StarterPlayerScripts.Client.Weapons.Viewmodel)
+	Helper (not auto-loaded). The first-person weapon + arms, built from parts by
+	Shared/Weapons/ModelBuilder and parented to the camera. Procedurally animated every
+	frame with layered offsets (no animation assets needed):
+
+		hip/ADS blend      Aim attachment is pulled onto the camera's center line
+		sprint pose        weapon swings down/inward while sprinting or sliding
+		bob                speed-scaled figure-eight, reduced while aiming
+		sway               springs that lag behind mouse movement and strafing
+		recoil kick        spring pushing the weapon back and up per shot
+		reload / equip / inspect   curves driven by WeaponController
+		charge             tremble while a cannon charges
+
+	When real animations exist, replace the reload/equip/inspect curves with tracks on
+	an AnimationController inside the viewmodel; the layering stays the same.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ModelBuilder = require(Shared.Weapons.ModelBuilder)
+local Spring = require(Shared.Util.Spring)
+local WeaponTypes = require(Shared.Weapons.WeaponTypes)
+
+type WeaponDef = WeaponTypes.WeaponDef
+
+local Viewmodel = {}
+Viewmodel.__index = Viewmodel
+
+export type Params = {
+	ads: number, -- 0..1
+	sprint: number, -- 0..1
+	speed: number, -- 0..1 of sprint speed
+	grounded: boolean,
+	mouseDelta: Vector2,
+	strafe: number, -- -1..1
+	reload: number?, -- 0..1 progress, nil when not reloading
+	equip: number, -- 0..1 (1 = fully raised)
+	inspect: number?, -- 0..1 progress
+	charge: number, -- 0..1
+	stanceDrop: number, -- crouch/prone lowers the weapon a touch
+}
+
+local HIP_OFFSET = CFrame.new(0.62, -0.62, -1.15)
+local SPRINT_OFFSET = CFrame.new(-0.15, -0.25, 0.15) * CFrame.Angles(math.rad(-22), math.rad(38), math.rad(18))
+local ADS_DISTANCE = 1.05
+
+local function setupParts(model: Model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CastShadow = false
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+end
+
+function Viewmodel.new(def: WeaponDef, faction: string)
+	local model = ModelBuilder.build(def, 1)
+	model.Name = "Viewmodel"
+	local handle = model.PrimaryPart :: BasePart
+	setupParts(model)
+	-- Parts under the Camera are not physically simulated, so welds would not carry them.
+	-- Anchor everything and move it ourselves with BulkMoveTo from cached offsets.
+	local parts: { BasePart } = {}
+	local offsets: { CFrame } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			table.insert(parts, d)
+			table.insert(offsets, handle.CFrame:ToObjectSpace(d.CFrame))
+		elseif d:IsA("WeldConstraint") then
+			d:Destroy()
+		end
+	end
+
+	local arms = ModelBuilder.buildArms(faction)
+	setupParts(arms)
+	arms.Parent = model
+
+	local aim = handle:FindFirstChild("Aim") :: Attachment
+	local muzzle = handle:FindFirstChild("Muzzle") :: Attachment
+	local leftGrip = handle:FindFirstChild("LeftGrip") :: Attachment
+	local aimLocal = if aim then aim.Position else Vector3.new(0, 0.5, 0)
+
+	local self = setmetatable({
+		def = def,
+		model = model,
+		handle = handle,
+		parts = parts,
+		offsets = offsets,
+		cframes = table.create(#parts) :: { CFrame },
+		muzzle = muzzle,
+		leftGrip = leftGrip,
+		arms = arms,
+		adsOffset = CFrame.new(Vector3.new(0, 0, -ADS_DISTANCE) - aimLocal),
+		kick = Spring.new(220, 22), -- X: pitch, Y: yaw, Z: push back
+		sway = Spring.new(120, 16),
+		bobTime = 0,
+		visible = true,
+		lastCFrame = CFrame.identity,
+	}, Viewmodel)
+	model.Parent = Workspace.CurrentCamera
+	return self
+end
+
+export type Viewmodel = typeof(Viewmodel.new(...))
+
+function Viewmodel.Kick(self: Viewmodel, amount: number, ads: number)
+	local scale = 1 - ads * 0.5
+	self.kick:Impulse(Vector3.new(amount * 40 * scale, (math.random() - 0.5) * amount * 14, amount * 30 * scale))
+end
+
+function Viewmodel.SetVisible(self: Viewmodel, visible: boolean)
+	if visible == self.visible then
+		return
+	end
+	self.visible = visible
+	for _, d in self.model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = if visible then 0 else 1
+		end
+	end
+end
+
+function Viewmodel.MuzzleCFrame(self: Viewmodel): CFrame
+	return if self.muzzle then self.muzzle.WorldCFrame else self.handle.CFrame
+end
+
+local function placeArm(arm: BasePart, cuff: BasePart, shoulder: Vector3, hand: Vector3)
+	local length = (hand - shoulder).Magnitude
+	arm.Size = Vector3.new(arm.Size.X, arm.Size.Y, math.max(length, 0.1))
+	local cf = CFrame.lookAt((shoulder + hand) * 0.5, hand)
+	arm.CFrame = cf
+	cuff.CFrame = CFrame.lookAt(hand, hand + cf.LookVector) * CFrame.new(0, 0, 0.35)
+end
+
+function Viewmodel.Update(self: Viewmodel, dt: number, camera: CFrame, p: Params)
+	-- sway springs follow mouse movement (weapon lags behind your aim) and strafing
+	self.sway.Target = Vector3.new(
+		math.clamp(-p.mouseDelta.Y * 0.012, -0.12, 0.12),
+		math.clamp(-p.mouseDelta.X * 0.012, -0.12, 0.12),
+		p.strafe * -0.06
+	) * (1 - p.ads * 0.8)
+	local sway = self.sway:Update(dt)
+	local kick = self.kick:Update(dt)
+
+	-- bob
+	local bobAmount = if p.grounded then p.speed else 0
+	self.bobTime += dt * (6 + p.speed * 6)
+	local bobScale = bobAmount * (1 - p.ads * 0.85) * (1 + p.sprint * 0.8)
+	local bob = CFrame.new(math.sin(self.bobTime) * 0.04 * bobScale, -math.abs(math.cos(self.bobTime)) * 0.035 * bobScale, 0)
+		* CFrame.Angles(0, 0, math.sin(self.bobTime) * 0.03 * bobScale)
+
+	local base = HIP_OFFSET:Lerp(self.adsOffset, p.ads)
+	local cf = base
+	if p.sprint > 0 then
+		cf = cf * CFrame.new():Lerp(SPRINT_OFFSET, p.sprint * (1 - p.ads))
+	end
+	cf = CFrame.new(0, -p.stanceDrop * 0.06 * (1 - p.ads), 0) * cf
+
+	-- reload: dip down, roll the weapon to expose the magazine, come back
+	if p.reload then
+		local a = math.sin(math.clamp(p.reload, 0, 1) * math.pi)
+		cf = cf * CFrame.new(0, -0.3 * a, 0.1 * a) * CFrame.Angles(math.rad(-25) * a, math.rad(10) * a, math.rad(35) * a)
+	end
+	-- equip: rise from below
+	if p.equip < 1 then
+		local e = (1 - p.equip) ^ 2
+		cf = CFrame.new(0, -1.1 * e, 0.3 * e) * CFrame.Angles(math.rad(-60) * e, 0, 0) * cf
+	end
+	-- inspect: turn the weapon to show its side
+	if p.inspect then
+		local a = math.sin(math.clamp(p.inspect, 0, 1) * math.pi)
+		cf = cf * CFrame.new(-0.25 * a, 0.1 * a, 0.1 * a) * CFrame.Angles(math.rad(10) * a, math.rad(55) * a, math.rad(25) * a)
+	end
+	-- charge tremble
+	if p.charge > 0 then
+		local t = os.clock() * 40
+		cf = cf * CFrame.new(math.sin(t) * 0.006 * p.charge, math.cos(t * 1.3) * 0.006 * p.charge, 0)
+	end
+
+	cf = cf
+		* bob
+		* CFrame.new(0, 0, kick.Z * 0.01)
+		* CFrame.Angles(math.rad(kick.X * 0.25 + sway.X * 20), math.rad(kick.Y * 0.25 + sway.Y * 20), sway.Z)
+
+	local world = camera * cf
+	for i, offset in self.offsets do
+		self.cframes[i] = world * offset
+	end
+	Workspace:BulkMoveTo(self.parts, self.cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	self.lastCFrame = world
+
+	-- arms: shoulders sit just off-screen below the camera
+	local rightArm = self.arms:FindFirstChild("RightArm") :: BasePart?
+	local leftArm = self.arms:FindFirstChild("LeftArm") :: BasePart?
+	local rightCuff = self.arms:FindFirstChild("RightCuff") :: BasePart?
+	local leftCuff = self.arms:FindFirstChild("LeftCuff") :: BasePart?
+	if rightArm and rightCuff then
+		placeArm(rightArm, rightCuff, (camera * CFrame.new(0.85, -1.35, 0.35)).Position, (world * CFrame.new(0, -0.1, 0.12)).Position)
+	end
+	if leftArm and leftCuff then
+		local grip = if self.leftGrip then self.leftGrip.WorldPosition else (world * CFrame.new(0, 0, -0.9)).Position
+		placeArm(leftArm, leftCuff, (camera * CFrame.new(-0.85, -1.35, 0.2)).Position, grip)
+	end
+end
+
+function Viewmodel.Destroy(self: Viewmodel)
+	self.model:Destroy()
+end
+
+return Viewmodel
