@@ -191,6 +191,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Ammo resupply stations (tag/attribute "AmmoResupply") + ammo drops on every soldier death | Done | `ResupplyService.luau` |
 | Combat bots (pathfinding, LOS targeting, every class's real primary incl. launchers/cannons with ballistic aim, grenade throws; 3 enemy bots in Studio) | Done | `BotService.luau` |
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
+| Infection mode (patient zero, the fallen turn Pathogen, survivors win on time; solo uses Pathogen bots) | Done | `src/server/Modes/InfectionService.luau`, `MatchService.runInfection` |
 | Per-class faction bodies (16 silhouettes: 8 immune cells, 8 pathogens) with animated flagella/pseudopods | Done | `src/server/Characters/{CharacterVisuals,BodyKit,ImmuneBodies,PathogenBodies}.luau`, `src/client/Characters/BodyMotionController.luau` |
 
 ### Script inventory (weapons)
@@ -233,6 +234,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/server/Characters/ImmuneBodies.luau` | MS (helper) | 8 Immune class bodies | BodyKit |
 | `src/server/Characters/PathogenBodies.luau` | MS (helper) | 8 Pathogen class bodies | BodyKit |
 | `src/client/Characters/BodyMotionController.luau` | MS (Controller) | Animates CW_Wiggle motors (.Transform sine wave) within 160 studs | — |
+| `src/server/Modes/InfectionService.luau` | MS (Service) | Infection mode: Run(mapData, timeLimit) -> winner, Stop() | TeamService, CharacterService, DamageService, BotService |
 
 ### Remotes (weapons)
 | Name | Kind | Direction | Payload | Validated by |
@@ -278,6 +280,7 @@ Workspace folders (weapons): `CombatNPCs` (damageable NPCs: dummies, decoys), `C
 `lune run tools/smoke/weapons.luau build/place.rbxl` (after `rojo build -o build/place.rbxl`): loads every weapon definition, checks loadouts/abilities/unlock levels/VFX profiles, builds all 20 weapons with every finish, checks seeded spread + damage falloff, and builds all 16 class bodies (non-queryable parts, ≤ 90 parts each). Passing on main.
 
 ### Cross-area edits (weapons thread)
+- Infection mode wiring: `MatchService.runInfection` + branch in `runMatch`, `GameConfig.Infection` + "Infection" appended to `ModeRotation`, and a generic `Notify "Banner"` handler in `HudController` ({ Title, Subtitle?, Color?, Duration? }).
 - **Ownership change (agreed with foundation, 2026-12-17):** `src/server/Characters/*` (CharacterVisuals, BodyKit, ImmuneBodies, PathogenBodies) and `src/client/Characters/*` now belong to the weapons thread. CharacterService still calls `CharacterVisuals.apply` at spawn; WeaponService re-applies after a mid-life class change.
 - `src/server/Services/ProfileService.luau`: added profile fields `WeaponSkins` and `WeaponStats` (defaults `{}`), owned by ArmoryService. Nothing else in ProfileService changed.
 - `src/shared/Net/Remotes.luau`: weapons remotes, including `RequestWeaponSkin` (RemoteFunction).

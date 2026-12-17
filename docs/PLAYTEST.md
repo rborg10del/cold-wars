@@ -83,7 +83,7 @@ Things to judge: are maps too big/small for your player count, do spawns feel sa
 
 ## 5. Other modes
 
-Modes rotate each match: Invasion → Domination → Invasion → Elimination → Survival (`GameConfig.ModeRotation`; reorder it to test a specific mode first). In Studio the weapons system adds a few enemy bots so objectives and Survival can be tested solo.
+Modes rotate each match: Invasion → Domination → Invasion → Elimination → Survival → Infection (`GameConfig.ModeRotation`; reorder it to test a specific mode first). In Studio the weapons system adds a few enemy bots so objectives and Survival can be tested solo.
 
 ## 6. What to send back
 

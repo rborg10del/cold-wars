@@ -27,7 +27,7 @@ local GameConfig = {
 	},
 
 	-- Game modes, rotated each match. "Invasion" = the multi-stage campaign above.
-	ModeRotation = { "Invasion", "Domination", "Invasion", "Elimination", "Survival" },
+	ModeRotation = { "Invasion", "Domination", "Invasion", "Elimination", "Survival", "Infection" },
 	Survival = {
 		Waves = 10,
 		BotsFirstWave = 4,
@@ -54,6 +54,14 @@ local GameConfig = {
 	Elimination = {
 		KillTarget = 40,
 		TimeLimit = 10 * 60,
+	},
+	-- Infection (weapons thread, Modes/InfectionService): survivors vs a spreading infection.
+	Infection = {
+		TimeLimit = 6 * 60,
+		ZeroRatio = 6, -- one patient zero per this many players (min 1)
+		InfectedHealth = 125,
+		SoloBots = 4, -- Studio/solo: Pathogen bots hunt the lone survivor
+		SoloBotTier = "Recruit",
 	},
 
 	-- Capture zones

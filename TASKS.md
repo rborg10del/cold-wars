@@ -46,7 +46,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Studio readout of server-rejected shots
 - [x] [W] Ammo drops on death
 - [x] [W] Detailed per-class faction bodies (16 silhouettes, animated flagella)
-- [ ] [W] Infection game mode
+- [x] [W] Infection game mode
 - [ ] [W] Ultimate / killstreak system per faction
 - [ ] [W] Spectate-the-killer death cam
 - [ ] [W] Achievements, daily challenges, stats UI

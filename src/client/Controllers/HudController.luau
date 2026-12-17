@@ -658,6 +658,14 @@ local function onNotify(kind: string, payload: any)
 			nil,
 			4
 		)
+	elseif kind == "Banner" then
+		-- generic banner (used by the Infection mode): { Title, Subtitle?, Color?, Duration? }
+		showBanner(
+			tostring(payload.Title or ""),
+			payload.Subtitle,
+			if typeof(payload.Color) == "Color3" then payload.Color else nil,
+			if type(payload.Duration) == "number" then payload.Duration else 3
+		)
 	elseif kind == "MatchEnd" then
 		local won = payload.Winner == myTeam
 		if payload.Cinematic then

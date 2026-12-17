@@ -381,6 +381,41 @@ local function runSurvival(): (string, string, boolean)
 	return "Pathogen", "The host has fallen", true
 end
 
+-- Infection (weapons thread, Modes/InfectionService): everyone starts Immune, the dead turn.
+local function runInfection(): (string, string, boolean)
+	local MapService = Loader.get("MapService")
+	local InfectionService = Loader.get("InfectionService")
+	local config = (GameConfig :: any).Infection
+
+	local stage = pickVotedStage(playableStages())
+	local data = MapService:Load(stage.Map)
+	if data.ArenaSpawns then
+		for team, spawns in data.ArenaSpawns do
+			MapService:SetSpawns(team, spawns)
+		end
+	end
+	local mapTitle = string.match(stage.Title, "— (.+)$") or stage.Title
+	match:SetAttribute("StageIndex", 1)
+	match:SetAttribute("StageCount", 1)
+	match:SetAttribute("StageId", stage.Id)
+	match:SetAttribute("StageTitle", `INFECTION — {mapTitle}`)
+	match:SetAttribute("StageSubtitle", "Survive the outbreak. The fallen join the infection.")
+
+	setPhase("StageIntro", GameConfig.StageIntroTime)
+	Loader.get("CharacterService"):RespawnAll()
+	notifyAll("StageStart", { Index = 1, Count = 1, Title = match:GetAttribute("StageTitle"), Subtitle = match:GetAttribute("StageSubtitle") })
+	waitUntilPhaseEnds()
+
+	setPhase("Stage", config.TimeLimit)
+	local winner = InfectionService:Run(data, config.TimeLimit)
+	if winner == "Pathogen" then
+		return "Pathogen", "Total infection: no healthy cells left", false
+	elseif winner == "Draw" then
+		return "Draw", "Nobody left to infect", false
+	end
+	return "Immune", "The survivors held out", false
+end
+
 local function runMatch()
 	local TeamService = Loader.get("TeamService")
 	modeIndex = modeIndex % #GameConfig.ModeRotation + 1
@@ -395,6 +430,8 @@ local function runMatch()
 	local winner, reason, cinematic
 	if mode == "Survival" then
 		winner, reason, cinematic = runSurvival()
+	elseif mode == "Infection" then
+		winner, reason, cinematic = runInfection()
 	elseif mode == "Domination" or mode == "Elimination" then
 		winner, reason, cinematic = runArena(mode)
 	else
