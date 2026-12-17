@@ -16,6 +16,7 @@
 		Decoy       fake running copy of the player in workspace.CombatNPCs
 
 	API:
+		AbilityService:UseForBot(model, team, abilityId, className?) -> used   (BotService)
 		AbilityService:ResetCooldowns(player)
 		AbilityService:GetReadyIn(player) -> seconds
 ]]
@@ -35,20 +36,34 @@ local CombatUtil = require(script.Parent.CombatUtil)
 local AbilityService = { Priority = 60 }
 
 local readyAt: { [Player]: number } = {}
-local active: { [Player]: { [string]: { Instance } } } = {}
+-- keyed by Player, or by the bot Model for bot-owned objects
+local active: { [any]: { [string]: { Instance } } } = setmetatable({}, { __mode = "k" }) :: any
 local feedbackRemote: RemoteEvent
 local allowUse = CombatUtil.rateLimiter(CombatConfig.RateLimits.Ability.rate, CombatConfig.RateLimits.Ability.burst)
+
+-- Who is using an ability: a player or a combat bot (BotService).
+type Actor = {
+	player: Player?,
+	model: Model,
+	key: any,
+	team: string?,
+	userId: number,
+	name: string,
+	displayName: string,
+	strain: string?,
+	class: string?,
+}
 
 local function teamOf(player: Player): string?
 	local t = player:GetAttribute("Team")
 	return if type(t) == "string" then t else nil
 end
 
-local function track(player: Player, id: string, inst: Instance, maxActive: number)
-	local perPlayer = active[player]
+local function track(key: any, id: string, inst: Instance, maxActive: number)
+	local perPlayer = active[key]
 	if not perPlayer then
 		perPlayer = {}
-		active[player] = perPlayer
+		active[key] = perPlayer
 	end
 	local list = perPlayer[id]
 	if not list then
@@ -101,9 +116,9 @@ end
 
 -- ===== effects =====
 
-local Effects: { [string]: (Player, Model, any) -> boolean } = {}
+local Effects: { [string]: (Actor, Model, any) -> boolean } = {}
 
-Effects.SelfHeal = function(player, character, def)
+Effects.SelfHeal = function(_actor, character, def)
 	local DamageService = Loader.get("DamageService")
 	Loader.get("StatusService"):Cleanse(character, true)
 	local duration = def.duration or 3
@@ -119,12 +134,12 @@ Effects.SelfHeal = function(player, character, def)
 	return true
 end
 
-Effects.SelfStatus = function(player, character, def)
-	Loader.get("StatusService"):Apply(character, def.status, def.duration or 6, 1, player, def.id)
+Effects.SelfStatus = function(actor, character, def)
+	Loader.get("StatusService"):Apply(character, def.status, def.duration or 6, 1, actor.player, def.id)
 	return true
 end
 
-Effects.Barrier = function(player, character, def)
+Effects.Barrier = function(actor, character, def)
 	local cf = placement(character, 6)
 	if not cf then
 		return false
@@ -134,8 +149,8 @@ Effects.Barrier = function(player, character, def)
 	model.Name = "AntibodyShield"
 	model:SetAttribute("Health", def.health or 350)
 	model:SetAttribute("MaxHealth", def.health or 350)
-	model:SetAttribute("Team", teamOf(player))
-	model:SetAttribute("Owner", player.UserId)
+	model:SetAttribute("Team", actor.team)
+	model:SetAttribute("Owner", actor.userId)
 	local wall = combatPart({
 		Name = "Wall",
 		Size = size,
@@ -178,7 +193,7 @@ Effects.Barrier = function(player, character, def)
 		local hp = model:GetAttribute("Health") :: number
 		wall.Transparency = 0.15 + 0.6 * (1 - math.clamp(hp / (def.health or 350), 0, 1))
 	end)
-	track(player, def.id, model, def.maxActive or 1)
+	track(actor.key, def.id, model, def.maxActive or 1)
 	task.delay(def.duration or 12, function()
 		if model.Parent then
 			model:Destroy()
@@ -187,17 +202,17 @@ Effects.Barrier = function(player, character, def)
 	return true
 end
 
-Effects.Trap = function(player, character, def)
+Effects.Trap = function(actor, character, def)
 	local cf = placement(character, 3)
 	if not cf then
 		return false
 	end
-	local team = teamOf(player)
+	local team = actor.team
 	local pod = Instance.new("Model")
 	pod.Name = "InfectiousTrap"
 	pod:SetAttribute("Health", 30)
 	pod:SetAttribute("Team", team)
-	pod:SetAttribute("Owner", player.UserId)
+	pod:SetAttribute("Owner", actor.userId)
 	local core = combatPart({
 		Name = "Pod",
 		Shape = Enum.PartType.Ball,
@@ -229,17 +244,22 @@ Effects.Trap = function(player, character, def)
 	light.Parent = core
 	pod.PrimaryPart = core
 	pod.Parent = CombatUtil.folder("CombatObjects")
-	track(player, def.id, pod, def.maxActive or 2)
+	track(actor.key, def.id, pod, def.maxActive or 2)
 
 	local expires = os.clock() + (def.duration or 60)
 	task.spawn(function()
 		while pod.Parent and os.clock() < expires do
 			for _, target in CombatUtil.targets() do
 				local root = target:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if root and target ~= player.Character and CombatUtil.canDamage(team, target) then
+				if root and target ~= actor.model and CombatUtil.canDamage(team, target) then
 					if (root.Position - core.Position).Magnitude <= (def.radius or 6) then
-						Loader.get("ZoneService")
-							:Create(if player.Parent then player else nil, team, def.id, core.Position, def.zone)
+						Loader.get("ZoneService"):Create(
+							if actor.player and actor.player.Parent then actor.player else nil,
+							team,
+							def.id,
+							core.Position,
+							def.zone
+						)
 						pod:Destroy()
 						return
 					end
@@ -256,17 +276,17 @@ Effects.Trap = function(player, character, def)
 	return true
 end
 
-Effects.Decoy = function(player, character, def)
+Effects.Decoy = function(actor, character, def)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then
 		return false
 	end
-	local team = teamOf(player) or "Pathogen"
+	local team = actor.team or "Pathogen"
 	local model =
 		Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
-	model.Name = player.Name .. "_Decoy"
+	model.Name = actor.name .. "_Decoy"
 	model:SetAttribute("Team", team)
-	model:SetAttribute("DisplayName", player.DisplayName)
+	model:SetAttribute("DisplayName", actor.displayName)
 	model:SetAttribute("IsDecoy", true)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
@@ -282,8 +302,8 @@ Effects.Decoy = function(player, character, def)
 	local module = visuals and visuals:FindFirstChild("CharacterVisuals")
 	if module and module:IsA("ModuleScript") then
 		pcall(function()
-			local strain = player:GetAttribute(`Strain{team}`)
-			local class = player:GetAttribute("Class")
+			local strain = actor.strain
+			local class = actor.class
 			local visualsModule = require(module) :: any
 			visualsModule.apply(
 				model,
@@ -324,7 +344,7 @@ Effects.Decoy = function(player, character, def)
 			end
 		end)
 	end)
-	track(player, def.id, model, 1)
+	track(actor.key, def.id, model, 1)
 	return true
 end
 
@@ -353,7 +373,20 @@ local function onUse(player: Player, abilityId: any)
 		warn(`[AbilityService] no effect for kind '{def.kind}'`)
 		return
 	end
-	local ok, used = pcall(effect, player, character, def)
+	local strain = player:GetAttribute(`Strain{teamOf(player)}`)
+	local class = player:GetAttribute("Class")
+	local actor: Actor = {
+		player = player,
+		model = character,
+		key = player,
+		team = teamOf(player),
+		userId = player.UserId,
+		name = player.Name,
+		displayName = player.DisplayName,
+		strain = if type(strain) == "string" then strain else nil,
+		class = if type(class) == "string" then class else nil,
+	}
+	local ok, used = pcall(effect, actor, character, def)
 	if not ok then
 		warn(`[AbilityService] {abilityId} failed: {used}`)
 		return
@@ -362,6 +395,33 @@ local function onUse(player: Player, abilityId: any)
 		readyAt[player] = now + def.cooldown
 		feedbackRemote:FireClient(player, "ability", { id = abilityId, readyIn = def.cooldown, used = true })
 	end
+end
+
+-- Bots (BotService): runs the ability effect for a bot model. The caller owns the cooldown.
+function AbilityService:UseForBot(model: Model, team: string, abilityId: string, className: string?): boolean
+	local def = Abilities[abilityId]
+	local effect = def and Effects[def.kind]
+	if not def or not effect or def.faction ~= team or not CombatUtil.isAlive(model) then
+		return false
+	end
+	local label = model:GetAttribute("DisplayName")
+	local actor: Actor = {
+		player = nil,
+		model = model,
+		key = model,
+		team = team,
+		userId = 0,
+		name = model.Name,
+		displayName = if type(label) == "string" then label else model.Name,
+		strain = nil,
+		class = className,
+	}
+	local ok, used = pcall(effect, actor, model, def)
+	if not ok then
+		warn(`[AbilityService] bot {abilityId} failed: {used}`)
+		return false
+	end
+	return used == true
 end
 
 function AbilityService:ResetCooldowns(player: Player)

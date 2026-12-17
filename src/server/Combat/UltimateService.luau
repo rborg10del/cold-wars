@@ -60,10 +60,9 @@ function UltimateService:Reset(player: Player?)
 	end
 end
 
-local function cytokineStorm(player: Player, character: Model, ult: Ultimates.UltimateDef)
+local function cytokineStorm(player: Player?, character: Model, team: string?, ult: Ultimates.UltimateDef)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	local origin = CombatUtil.eyePosition(character) or root.Position
-	local team = player:GetAttribute("Team") :: string?
 	local DamageService = Loader.get("DamageService")
 	local StatusService = Loader.get("StatusService")
 	local params = CombatUtil.worldParams()
@@ -90,9 +89,8 @@ local function cytokineStorm(player: Player, character: Model, ult: Ultimates.Ul
 	end
 end
 
-local function outbreak(player: Player, character: Model, ult: Ultimates.UltimateDef)
+local function outbreak(player: Player?, character: Model, team: string?, ult: Ultimates.UltimateDef)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
-	local team = player:GetAttribute("Team") :: string?
 	local ProjectileService = Loader.get("ProjectileService")
 	if ult.explosion then
 		ProjectileService:Explode(player, team, ult.id, root.Position, {
@@ -100,11 +98,31 @@ local function outbreak(player: Player, character: Model, ult: Ultimates.Ultimat
 			damage = ult.explosion.damage,
 			minDamage = ult.explosion.minDamage,
 			selfDamageMultiplier = 0,
-		})
+		}, nil, nil, if player then nil else character)
 	end
 	if ult.zone then
 		Loader.get("ZoneService"):Create(player, team, ult.id, root.Position, ult.zone)
 	end
+end
+
+local function run(player: Player?, character: Model, team: string?, ult: Ultimates.UltimateDef)
+	if ult.id == "CytokineStorm" then
+		cytokineStorm(player, character, team, ult)
+	else
+		outbreak(player, character, team, ult)
+	end
+end
+
+-- Bots (BotService): fires the faction ultimate for a bot model. The caller decides when.
+function UltimateService:UseForBot(model: Model, team: string): boolean
+	local ult = Ultimates.forFaction(team)
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not ult or not root or not CombatUtil.isAlive(model) then
+		return false
+	end
+	remote:FireAllClients(ult.id, root.Position, model)
+	run(nil, model, team, ult)
+	return true
 end
 
 local function onUse(player: Player)
@@ -131,11 +149,7 @@ local function onUse(player: Player)
 	if okAch and AchievementService then
 		AchievementService:Bump(player, "UltimatesUsed")
 	end
-	if ult.id == "CytokineStorm" then
-		cytokineStorm(player, character, ult)
-	else
-		outbreak(player, character, ult)
-	end
+	run(player, character, player:GetAttribute("Team") :: string?, ult)
 end
 
 function UltimateService:Init()

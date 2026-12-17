@@ -43,6 +43,7 @@ local WeaponRegistry = require(Shared.Weapons.WeaponRegistry)
 local WeaponTypes = require(Shared.Weapons.WeaponTypes)
 local Ballistics = require(Shared.Weapons.Ballistics)
 local Loadouts = require(Shared.Weapons.Loadouts)
+local Abilities = require(Shared.Weapons.Abilities)
 local ModelBuilder = require(Shared.Weapons.ModelBuilder)
 local CombatUtil = require(script.Parent.CombatUtil)
 
@@ -78,6 +79,9 @@ type Bot = {
 	nextGrenade: number,
 	tier: { [string]: number },
 	tierName: string,
+	ability: string?,
+	nextAbility: number,
+	nextUltimate: number,
 }
 
 local bots: { [Model]: Bot } = {}
@@ -412,6 +416,30 @@ local function face(bot: Bot, position: Vector3)
 	end
 end
 
+-- Class ability / faction ultimate while fighting (effects run in AbilityService /
+-- UltimateService; the timers here are the bots' only cooldowns).
+local function useAbilities(bot: Bot, distance: number, now: number)
+	local cfg = CombatConfig.Bots
+	if bot.ability and now >= bot.nextAbility then
+		local def = Abilities[bot.ability]
+		local hurt = bot.humanoid.Health / math.max(1, bot.humanoid.MaxHealth) < cfg.AbilityHealBelow
+		if def and (def.kind ~= "SelfHeal" or hurt) then
+			local ok, AbilityService = pcall(Loader.get, "AbilityService")
+			if ok and AbilityService and AbilityService:UseForBot(bot.model, bot.team, bot.ability, bot.className) then
+				bot.nextAbility = now + def.cooldown * cfg.AbilityCooldownScale
+			else
+				bot.nextAbility = now + 2
+			end
+		end
+	end
+	if now >= bot.nextUltimate and distance <= cfg.UltimateRange then
+		local ok, UltimateService = pcall(Loader.get, "UltimateService")
+		if ok and UltimateService and UltimateService:UseForBot(bot.model, bot.team) then
+			bot.nextUltimate = now + cfg.UltimateDelay * (0.7 + math.random() * 0.6)
+		end
+	end
+end
+
 local function think(bot: Bot, now: number)
 	local cfg = CombatConfig.Bots
 	if bot.target and (not CombatUtil.isAlive(bot.target) or not canSee(bot, bot.target)) then
@@ -461,6 +489,8 @@ local function think(bot: Bot, now: number)
 		move -= toward
 	end
 	bot.humanoid:MoveTo(bot.root.Position + move * 8)
+
+	useAbilities(bot, distance, now)
 
 	-- point blank: quick melee instead of shooting (MeleeService owns the cooldown)
 	if distance <= cfg.MeleeRange and now - bot.targetSince >= cfg.ReactionTime * bot.tier.Reaction then
@@ -559,6 +589,9 @@ function BotService:Spawn(team: string, cframe: CFrame?, className: string?, res
 		nextGrenade = now + CombatConfig.Bots.GrenadeCooldown * math.random(),
 		tier = tierStats,
 		tierName = tierName,
+		ability = loadoutFor(team, className).Ability,
+		nextAbility = now + CombatConfig.Bots.AbilityFirstDelay * (0.5 + math.random()),
+		nextUltimate = now + CombatConfig.Bots.UltimateDelay * (0.7 + math.random() * 0.6),
 	}
 	bots[model] = bot
 	humanoid.Died:Once(function()

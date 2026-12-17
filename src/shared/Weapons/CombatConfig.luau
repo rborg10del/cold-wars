@@ -165,6 +165,12 @@ local CombatConfig = {
 		GrenadeCooldown = 9, -- seconds between throw checks (randomised +-30%)
 		GrenadeMinRange = 14,
 		GrenadeMaxRange = 45,
+		-- Class abilities and ultimates (AbilityService:UseForBot / UltimateService:UseForBot).
+		AbilityFirstDelay = 8, -- seconds after spawn before the first ability (randomised 0.5x-1.5x)
+		AbilityCooldownScale = 1.5, -- bots wait this times the ability's player cooldown
+		AbilityHealBelow = 0.6, -- SelfHeal abilities only when below this health fraction
+		UltimateDelay = 110, -- seconds alive before a bot may fire its ultimate (randomised 0.7x-1.3x)
+		UltimateRange = 25, -- only with a target this close
 		-- Difficulty tiers (multipliers on the values above). "Regular" is the default.
 		-- Reaction/AimError < 1 = better; Damage/Health > 1 = tougher.
 		Tiers = {
