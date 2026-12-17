@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (overhaul thread: audit + plan in docs/OVERHAUL_PLAN.md)
+Last updated: 2026-12-17 (class thread: class roles, CLASS chip, 4 new sidearms)
 
 > **Overhaul in progress** (after Risto's first playtest). Plan and order: `docs/OVERHAUL_PLAN.md`; checklist: TASKS.md Phase 10.
 
@@ -209,7 +209,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 ### Systems
 | System | Status | Files |
 |---|---|---|
-| Weapon data + registry (20 weapons, both factions) | Done | `src/shared/Weapons/Definitions/**`, `WeaponRegistry`, `WeaponTypes` |
+| Weapon data + registry (24 weapons, both factions; 3 sidearms per faction so every class has its own primary + secondary pair) | Done | `src/shared/Weapons/Definitions/**`, `WeaponRegistry`, `WeaponTypes` |
 | Shared ballistics (seeded spread, projectile step, hit zones) | Done | `src/shared/Weapons/Ballistics.luau` |
 | Placeholder weapon models from parts | Done | `src/shared/Weapons/ModelBuilder.luau` |
 | Server weapon authority (ammo, reload, equip, fire rate, spread floor) | Done | `src/server/Combat/WeaponService.luau` |
@@ -224,7 +224,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Combat VFX (tracers, flashes, impacts, explosions, zones, projectile copies, reveal outlines) | Done | `CombatFx.luau`, `CombatFxController.luau` |
 | Per-weapon VFX styles + team elimination effects (Pathogen capsid burst, Immune cell lysis) | Done | `VfxProfiles.luau`, `CombatFx.shot/explosionFor/elimination` |
 | Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses, unlock toasts, death recap) | Done | `CombatHudController.luau` |
-| Class/loadout menu (key B) + Armory tab (weapon finishes) | Done | `LoadoutMenuController.luau`, `WeaponService` RequestLoadout, `ArmoryService` RequestWeaponSkin |
+| Class/loadout menu (key B, or tap the always-visible CLASS chip; cards headed by role: Assault, Recon, Support, ...; chip pulses while dead) + Armory tab (weapon finishes) | Done | `LoadoutMenuController.luau`, `WeaponService` RequestLoadout, `ArmoryService` RequestWeaponSkin |
 | Weapon finishes (skins) + per-weapon kill/headshot stats, saved in the profile | Done | `Shared/Weapons/WeaponSkins.luau`, `src/server/Combat/ArmoryService.luau` |
 | Ammo resupply stations (tag/attribute "AmmoResupply") + ammo drops on every soldier death | Done | `ResupplyService.luau` |
 | Combat bots (pathfinding, LOS targeting, every class's real primary incl. launchers/cannons with ballistic aim, grenade throws; 3 enemy bots in Studio) | Done | `BotService.luau` |
@@ -264,7 +264,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/shared/Weapons/Ballistics.luau` | MS | Seeded pellet spread, projectile integration, hit zones | CombatConfig |
 | `src/shared/Weapons/ModelBuilder.luau` | MS | Builds weapon models + FP arms from parts (Handle + Muzzle/Aim/LeftGrip attachments) | WeaponTypes |
 | `src/shared/Weapons/StatusEffects.luau` | MS (data) | Status effect definitions | — |
-| `src/shared/Weapons/Loadouts.luau` | MS (data) | Default + per-class loadouts | — |
+| `src/shared/Weapons/Loadouts.luau` | MS (data) | Default + per-class loadouts, `ClassRoles`, `RoleOrder`, `classesByRole(faction)` | — |
 | `src/shared/Weapons/Abilities.luau` | MS (data) | Ability definitions | — |
 | `src/shared/Weapons/Unlocks.luau` | MS (data) | Class unlock levels (reads player attribute Level from ProfileService); all unlocked in Studio | — |
 | `src/shared/Weapons/SoundLibrary.luau` | MS | Logical sound names → SoundIds (all empty until real assets exist) | — |
@@ -283,7 +283,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/shared/Weapons/VfxProfiles.luau` | MS (data) | Per-weapon VFX style names (muzzle, tracer, impact, explosion, tracerEvery) | — |
 | `src/client/Weapons/CombatFxController.luau` | MS (Controller) | Replicated shots/projectiles/explosions/zones, reveal highlights, projectile prediction | CombatFx, Ballistics |
 | `src/client/Weapons/CombatHudController.luau` | MS (Controller) | ScreenGui "CombatHud" (bottom corners, center, top-right; top-center left free for MatchHud) | WeaponController |
-| `src/client/Weapons/LoadoutMenuController.luau` | MS (Controller) | ScreenGui "LoadoutMenu" (B / D-pad up): class cards + Armory (weapon finishes) | Loadouts, WeaponSkins, CameraController |
+| `src/client/Weapons/LoadoutMenuController.luau` | MS (Controller) | ScreenGui "LoadoutMenu" (B / D-pad up / CLASS chip): role-ordered class cards + Armory (weapon finishes); ScreenGui "ClassChip" HUD chip | Loadouts, WeaponSkins, CameraController |
 | `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/shield/boost/trap/decoy | DamageService, StatusService, ProjectileService |
 | `src/server/Combat/ResupplyService.luau` | MS (Service) | Refills reserve ammo + grenades near tagged stations (15 s cooldown); death ammo drops (35% reserve) | WeaponService |
 | `src/server/Combat/BotService.luau` | MS (Service) | NPC soldiers: Spawn(team, cf?, class?, respawn?, tier?)/DespawnAll/SetGoal/SetDefaultTier/Count, BotKilled signal; tiers Recruit/Regular/Veteran/Elite | DamageService, StatusService, ProjectileService, MapService (optional), CharacterVisuals (optional) |

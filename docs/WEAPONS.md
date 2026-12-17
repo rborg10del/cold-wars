@@ -75,7 +75,9 @@ TTK = time to kill a 100 HP target with body shots at close range (first shot at
 | Antibody Machine Gun | Primary | 22 | 720 | 100 | 5 | 0.33 s | 4 | Suppression; 5 s reload, 0.8× move |
 | Antibiotic Launcher | Primary | 20 direct + 85→20 splash (r12) | 60 | 1 | — | — | — | Leaves 4 s haze; **×1.4 vs Bacteria** |
 | Immune Response Cannon | Primary | 40 direct + 85→30 splash (r8) | 50 | 4 | — | — | — | 0.9 s charge; fast orb |
-| Interferon Pistol | Secondary | 30 | 400 | 12 | 4 | 0.45 s | 3 | Accurate semi-auto |
+| Interferon Pistol | Secondary | 30 | 400 | 12 | 4 | 0.45 s | 3 | Accurate semi-auto (Assault, Support) |
+| Lysozyme Machine Pistol | Secondary | 17 | 780 | 18 | 6 | 0.38 s | 5 | Full-auto close-range backup (Rusher, Recon, Sniper) |
+| Perforin Revolver | Secondary | 52 | 150 | 6 | 2 | 0.40 s | 2 | Slow heavy six-shooter (Breacher, Demolition, Heavy) |
 | Vitamin C Grenade | Grenade | 100→15 (r16) | — | 2/life | — | — | — | 2.2 s fuse; haze heals allies 8/s, burns enemies 8/s |
 
 ### Pathogens (aggressive, lingering, unpredictable)
@@ -89,7 +91,9 @@ TTK = time to kill a 100 HP target with body shots at close range (first shot at
 | Replication Launcher | Primary | 15 direct + 40 burst → 4 bomblets × 32 | 60 | 2 | — | — | — | Punishes grouped defenders |
 | Acid Launcher | Primary | 15 direct + 30 splash | 90 | 3 | — | — | — | 6 s acid pool: 16 dps + 20% slow |
 | Mutation Cannon | Primary | 35 direct + 95→30 splash (r13) ±15% | 45 | 3 | — | — | — | 1.1 s charge; slow, unstable orb |
-| Toxin Burst Pistol | Secondary | 18 ×3-burst | 180 bursts | 15 | 6 (2 bursts) | 0.47 s | 4 | Burst sidearm |
+| Toxin Burst Pistol | Secondary | 18 ×3-burst | 180 bursts | 15 | 6 (2 bursts) | 0.47 s | 4 | Burst sidearm (Assault, Support, Specialist) |
+| Pilus Machine Pistol | Secondary | 17 | 780 | 18 | 6 | 0.38 s | 5 | Full-auto close-range backup (Rusher, Recon) |
+| Prion Hand Cannon | Secondary | 52 | 150 | 6 | 2 | 0.40 s | 2 | Slow heavy six-shooter (Breacher, Demolition, Heavy) |
 | Toxic Grenade | Grenade | 35→10 (r10) | — | 2/life | — | — | — | 8 s vision-blocking cloud, 12 dps |
 
 ### Balance reasoning

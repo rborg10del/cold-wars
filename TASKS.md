@@ -126,6 +126,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Stage 1 THE NOSE (outside) on Terrain: face skin, upper lip, philtrum valley, nostril caves
 - [x] [F] Living backdrop system (client-only, breathing + heartbeat) and the Nose chamber
 - [x] [F] Animation rewrite: LocomotionState + CharacterAnimator (directional procedural gait, momentum, hip/torso split, clip blend tree ready for ids)
+- [x] [W] Class roles (Assault, Recon, Support, ...) in the class menu + always-visible CLASS chip; unique sidearm per role group (4 new pistols)
 - [ ] [F] Camera presentation pass (head motion follows the body)
 - [x] [F] Lungs stage on Terrain + backdrop
 - [ ] [F] Brain/Skin rebuilt on Terrain for arena modes (or retired)

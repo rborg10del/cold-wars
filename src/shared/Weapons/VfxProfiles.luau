@@ -32,6 +32,8 @@ local VfxProfiles: { [string]: Profile } = {
 	AntibioticLauncher = { muzzle = "Burst", tracer = "None", impact = "Splash", explosion = "Antibiotic" },
 	ImmuneResponseCannon = { muzzle = "Plasma", tracer = "None", impact = "Spark", explosion = "Plasma" },
 	InterferonPistol = { muzzle = "Squirt", tracer = "Droplets", impact = "Splash" },
+	LysozymeMachinePistol = { muzzle = "Spark", tracer = "Line", impact = "Spark", tracerEvery = 2 },
+	PerforinRevolver = { muzzle = "Burst", tracer = "Line", impact = "Antibody" },
 	VitaminCGrenade = { muzzle = "Spark", tracer = "None", impact = "Splash", explosion = "Citrus" },
 	-- Pathogen
 	InfectionAR = { muzzle = "Glob", tracer = "Droplets", impact = "Ooze", tracerEvery = 1 },
@@ -43,6 +45,8 @@ local VfxProfiles: { [string]: Profile } = {
 	AcidLauncher = { muzzle = "Glob", tracer = "None", impact = "Ooze", explosion = "Acid" },
 	MutationCannon = { muzzle = "Plasma", tracer = "None", impact = "Ooze", explosion = "Mutation" },
 	ToxinPistol = { muzzle = "Glob", tracer = "Droplets", impact = "Ooze" },
+	PilusMachinePistol = { muzzle = "Spark", tracer = "Wobble", impact = "Ooze", tracerEvery = 2 },
+	PrionHandCannon = { muzzle = "Plasma", tracer = "Droplets", impact = "Ooze" },
 	ToxicGrenade = { muzzle = "Spark", tracer = "None", impact = "Ooze", explosion = "Toxic" },
 }
 
