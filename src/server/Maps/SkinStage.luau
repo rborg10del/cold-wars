@@ -352,6 +352,63 @@ function SkinStage.build(parent: Instance)
 		MapKit.ramp(terrain, "OverlookRamp", Vector3.new(x, 0, -380), Vector3.new(x, 14, -410), 10, SKIN_DARK, Enum.Material.Sand)
 	end
 
+	-- 10. Level-design pass (docs/MAPS.md): a stratum ridge that splits the approach to A
+	-- into three gates, defender keratin ledges overlooking A, and staggered flake walls
+	-- so the open middle lane has cover every ~40 studs.
+	do
+		local RIDGE_Z = 140
+		-- {x from, x to, height}. Open gates: left under the fallen hair (-150..-90), a
+		-- narrow centre choke (-18..18), right over the pore tunnel (110..160). The 3.5-stud
+		-- segments are vault notches.
+		local segments = {
+			{ -200, -150, 10 },
+			{ -90, -66, 10 },
+			{ -66, -54, 3.5 },
+			{ -54, -18, 10 },
+			{ 18, 54, 10 },
+			{ 54, 66, 3.5 },
+			{ 66, 110, 10 },
+			{ 160, 200, 10 },
+		}
+		for _, seg in segments do
+			local width, h = seg[2] - seg[1], seg[3]
+			MapKit.block(
+				props,
+				if h < 5 then "RidgeNotch" else "StratumRidge",
+				Vector3.new(width, h, 3),
+				CFrame.new((seg[1] + seg[2]) / 2, h / 2, RIDGE_Z),
+				if h < 5 then SKIN_LIGHT else SKIN_DARK,
+				Enum.Material.Sand
+			)
+		end
+
+		-- Defender high ground: keratin ledges either side of A, ramps from the Immune side,
+		-- a parapet facing the attackers.
+		for _, x in { -75, 95 } do
+			local ledgeZ, h = 20, 10
+			MapKit.block(props, "KeratinLedge", Vector3.new(26, h, 22), CFrame.new(x, h / 2, ledgeZ), SKIN_DARK, Enum.Material.Sand)
+			MapKit.block(props, "LedgeParapet", Vector3.new(26, 3.5, 2), CFrame.new(x, h + 1.75, ledgeZ + 10), SKIN_LIGHT, Enum.Material.Sand)
+			MapKit.ramp(terrain, "LedgeRamp", Vector3.new(x, 0, ledgeZ - 46), Vector3.new(x, h, ledgeZ - 11), 10, SKIN_DARK, Enum.Material.Sand)
+		end
+
+		-- Flake walls in the middle lane, staggered left/right (cover chain, not a corridor).
+		local walls = {
+			{ 40, 330 }, { -35, 270 }, { 35, 215 },
+			{ 30, -110 }, { -30, -150 }, { 35, -215 },
+		}
+		for i, w in walls do
+			local h = if i % 2 == 0 then 6 else 4
+			MapKit.block(
+				props,
+				"FlakeWall",
+				Vector3.new(16, h, 2.5),
+				CFrame.new(w[1], h / 2, w[2]) * CFrame.Angles(0, math.rad(rng:NextNumber(-15, 15)), 0),
+				SKIN_LIGHT:Lerp(Color3.new(1, 1, 1), 0.2),
+				Enum.Material.Marble
+			)
+		end
+	end
+
 	-- 9. Floating skin flakes / dust in the air (life + scale).
 	local dust = MapKit.part(props, {
 		Name = "AirDust",

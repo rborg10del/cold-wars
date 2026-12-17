@@ -1,0 +1,11 @@
+{"SkinStage":[
+ [-120,250,"FALLEN HAIR BRIDGE (left, high)"],[0,330,"MID: flake walls"],[140,290,"PORE TUNNEL entrance"],[140,0,"tunnel exit"],
+ [-165,158,"gate L"],[0,158,"choke C"],[135,158,"gate R"],[-60,125,"vault"],[60,125,"vault"],
+ [-75,40,"ledge"],[95,40,"ledge"],[-75,-175,"SWEAT GLAND"],[-100,-345,"membrane wall"],[0,-440,"overlooks"],
+ [0,455,"PATHOGEN SPAWN"],[0,-80,"IMMUNE SPAWN"]],
+"NoseStage":[
+ [-120,60,"LEFT SHELF y28"],[122,-60,"RIGHT SHELF y50"],[0,-75,"SEPTUM BRIDGE"],[0,125,"low ridges"],
+ [0,205,"mucus barrier (3 gaps)"],[0,-145,"mucus barrier (3 gaps)"],[165,-80,"AIRFLOW TUNNEL"],[0,420,"NASAL HAIR FOREST"]],
+"BrainStage":[
+ [-120,-10,"LEFT GLIAL DECK y45"],[120,-10,"RIGHT GLIAL DECK y45"],[0,170,"MID: nodule chain"],[-60,-20,"gyrus break"],[60,-20,"gyrus break"],
+ [-70,-275,"balcony"],[70,-275,"balcony"],[0,410,"PATHOGEN SPAWN"]]}

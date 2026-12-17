@@ -284,6 +284,27 @@ function NoseStage.build(parent: Instance)
 		MapKit.block(props, "GatewayRib", Vector3.new(10, 10, 4), CFrame.new(math.cos(a) * 40, 5, -370 + math.sin(a) * 40) * CFrame.Angles(0, -a, 0), MUCOSA_DARK, Enum.Material.Sand)
 	end
 
+	-- 10. Level-design pass (docs/MAPS.md): a septum bridge links the two turbinate shelves
+	-- behind A (defender high ground that sees the gland and both shelf lanes), and a row of
+	-- low mucosa ridges in front of A breaks the long sightline down the middle lane.
+	do
+		local z = -60
+		local a, b = Vector3.new(-HALF_WIDTH + 40, 28, z), Vector3.new(HALF_WIDTH - 36, 50, z)
+		MapKit.plank(props, "SeptumBridge", a - Vector3.new(0, 1, 0), b - Vector3.new(0, 1, 0), 10, 2, MUCOSA_DARK, Enum.Material.Sand)
+		for _, side in { -1, 1 } do
+			local offset = Vector3.new(0, 1.5, side * 4.6)
+			MapKit.plank(props, "SeptumRail", a + offset, b + offset, 0.8, 3, MUCOSA_LIGHT, Enum.Material.Sand)
+		end
+		-- Septal cartilage pillars (also floor cover), clear of the Immune spawn row at x ±42.
+		for _, t in { 0.2, 0.8 } do
+			local p = a:Lerp(b, t)
+			MapKit.tube(props, "SeptumPillar", Vector3.new(p.X, 0, z), Vector3.new(p.X, p.Y - 2, z), 8, MUCOSA, Enum.Material.Sand).CanCollide = true
+		end
+		for _, x in { -60, 0, 60 } do
+			MapKit.block(props, "MucosaRidge", Vector3.new(22, 4, 3), CFrame.new(x, 2, 110), MUCOSA_DARK, Enum.Material.Sand)
+		end
+	end
+
 	-- Spawns
 	local function row(z: number, faceZ: number): { CFrame }
 		local list = {}

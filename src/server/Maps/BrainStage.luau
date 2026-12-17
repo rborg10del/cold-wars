@@ -79,11 +79,12 @@ function BrainStage.build(parent: Instance)
 
 	-- 2. Gyri: two lane-dividing ridges with breaks (crossing points).
 	for _, x in { -60, 60 } do
-		local breaks = { { 220, 260 }, { -20, 20 }, { -260, -220 } }
+		-- Breaks (z ranges) in ascending z; each tube runs from the previous break's end to the next break's start.
+		local breaks = { { -260, -220 }, { -20, 20 }, { 220, 260 } }
 		local start = Z_MIN + 60
 		for _, b in breaks do
-			MapKit.tube(ground, "Gyrus", Vector3.new(x, 2, start), Vector3.new(x, 2, b[2]), 34, TISSUE:Lerp(TISSUE_DARK, 0.3), Enum.Material.Sand)
-			start = b[1]
+			MapKit.tube(ground, "Gyrus", Vector3.new(x, 2, start), Vector3.new(x, 2, b[1]), 34, TISSUE:Lerp(TISSUE_DARK, 0.3), Enum.Material.Sand)
+			start = b[2]
 		end
 		MapKit.tube(ground, "Gyrus", Vector3.new(x, 2, start), Vector3.new(x, 2, Z_MAX - 60), 34, TISSUE:Lerp(TISSUE_DARK, 0.3), Enum.Material.Sand)
 	end
@@ -212,6 +213,22 @@ function BrainStage.build(parent: Instance)
 				frag.CanCollide = true
 			end
 		end
+	end
+
+	-- 5b. Level-design pass (docs/MAPS.md): a fixed cover chain down the middle lane
+	-- (alternating sides so it never forms a corridor) and a walkable gyrus ridgeline on each
+	-- side of the core that gives the defenders high ground over the final approach.
+	for i, z in { 240, 200, 120, -110, -160, -300 } do
+		local x = if i % 2 == 0 then 18 else -18
+		MapKit.block(props, "Nodule", Vector3.new(14, 6, 7), CFrame.new(x, 3, z) * CFrame.Angles(0, math.rad(if i % 2 == 0 then 12 else -12), 0), WHITE_MATTER, Enum.Material.Marble)
+	end
+	-- Gyrus ridgeline: a walkway on top of the last gyrus segments (z -390 .. -260, top y 19),
+	-- reached by a ramp from behind the core, with a parapet facing the attackers.
+	for _, x in { -60, 60 } do
+		local h = 19
+		MapKit.block(props, "GyrusWalk", Vector3.new(12, 1, 128), CFrame.new(x, h - 0.5, -326), TISSUE_DARK, Enum.Material.Sand)
+		MapKit.block(props, "GyrusParapet", Vector3.new(12, 3.5, 1.5), CFrame.new(x, h + 1.75, -263), WHITE_MATTER, Enum.Material.Marble)
+		MapKit.ramp(ground, "GyrusRamp", Vector3.new(x, 0, -440), Vector3.new(x, h, -390), 10, TISSUE_DARK, Enum.Material.Sand)
 	end
 
 	-- 6. Objective A: Synaptic Cleft (presynaptic bulb above, receptor bed below, neurotransmitter haze).

@@ -112,3 +112,8 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Giant out-of-bounds vistas to sell body scale (Skin hairs, Brain gyri)
 - [x] [F] F4 debug panel for play-testing (Studio / place owner)
 - [x] [F] Server boot simulation in Lune (tools/smoke/server_boot.luau): all modes cycle
+- [x] [F] Level-design depth pass: 3 lanes + flanks + chokes + defender high ground on every stage, overhead diagrams in docs/MAPS.md
+- [ ] [F] Stage-to-stage transition cinematics (breach into the Nose, then the Brain)
+- [ ] [F] Tactical dive, contextual climbing (pipes/vines), weapon inspect hook
+- [ ] [F] Blood-vessel hub lobby world (replaces the void lobby)
+- [ ] [F] Client-side boot in the Lune simulator

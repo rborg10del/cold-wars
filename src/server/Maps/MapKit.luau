@@ -67,13 +67,32 @@ end
 function MapKit.tube(parent: Instance, name: string, a: Vector3, b: Vector3, diameter: number, color: Color3, material: Enum.Material?): BasePart
 	local length = (b - a).Magnitude
 	local mid = (a + b) / 2
-	local look = CFrame.lookAt(mid, b, if math.abs((b - a).Unit.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis)
+	-- Cylinder axis is the part's X axis: build the frame with X along a→b directly.
+	local axis = (b - a).Unit
+	local helper = if math.abs(axis.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis
+	local side = axis:Cross(helper).Unit
+	local up = side:Cross(axis).Unit
 	return MapKit.part(parent, {
 		Name = name,
 		Shape = Enum.PartType.Cylinder,
 		Size = Vector3.new(length, diameter, diameter),
-		-- Cylinder axis is X; rotate so X aligns with the look direction.
-		CFrame = look * CFrame.Angles(0, math.pi / 2, 0),
+		CFrame = CFrame.fromMatrix(mid, axis, up),
+		Color = color,
+		Material = material or Enum.Material.SmoothPlastic,
+	})
+end
+
+-- Flat beam (walkway, bridge deck, railing) from `a` to `b`, level across its width.
+-- Unlike `ramp`, it may slope along its length and is thin, so it works for bridges.
+function MapKit.plank(parent: Instance, name: string, a: Vector3, b: Vector3, width: number, thickness: number, color: Color3, material: Enum.Material?): BasePart
+	local forward = (b - a).Unit
+	local helper = if math.abs(forward.Y) > 0.99 then Vector3.zAxis else Vector3.yAxis
+	local right = forward:Cross(helper).Unit
+	local up = right:Cross(forward).Unit
+	return MapKit.part(parent, {
+		Name = name,
+		Size = Vector3.new(width, thickness, (b - a).Magnitude),
+		CFrame = CFrame.fromMatrix((a + b) / 2, right, up, -forward),
 		Color = color,
 		Material = material or Enum.Material.SmoothPlastic,
 	})

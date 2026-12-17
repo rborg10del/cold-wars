@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (foundation thread, debug panel)
+Last updated: 2026-12-17 (foundation thread, level-design pass + docs/MAPS.md)
 
 ## Implemented systems
 | System | Status | Files |
@@ -18,9 +18,9 @@ Last updated: 2026-12-17 (foundation thread, debug panel)
 | Hybrid camera: scriptable first-person (bob, strafe tilt, landing spring, lean offset/roll, slide roll, sprint/slide FOV), death cam, debug third-person (V), recoil/FOV/sensitivity API | Done | `src/client/Controllers/CameraController.luau` |
 | Match state machine: Lobby → Stage intro → Stage (timer, objectives) → transition → … → End; replicated via ReplicatedStorage.Match attributes | Done | `src/server/Services/MatchService.luau` |
 | Objectives: ordered capture zones + destructible cores, forward spawns, bonus time | Done | `src/server/Services/ObjectiveService.luau` |
-| Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core) | Done | `src/server/Maps/SkinStage.luau` |
-| Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
-| Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
+| Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core, stratum ridge with three gates, keratin ledges at A, flake-wall cover chain) | Done | `src/server/Maps/SkinStage.luau` |
+| Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core, septum bridge linking both shelves) | Done | `src/server/Maps/NoseStage.luau` |
+| Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core, mid-lane nodule chain, walkable gyrus ridgeline by the core) | Done | `src/server/Maps/BrainStage.luau` |
 | Weapon hold/aim arm pose layer (reads EquippedWeapon / Aiming attributes) | Done | CharacterPose, CharacterPoseController, MovementService |
 | Host-defeat cinematic (giant classic human, vitals monitor, X eyes, physics ragdoll, letterbox), plays when Pathogens win the final stage | Done | `src/client/Controllers/CinematicController.luau` (+ CameraController:SetCinematic, MatchEnd payload `Cinematic`) |
 | Scoreboard (hold Tab) + automatic match-end screen with MVP; default PlayerList disabled | Done | `src/client/Controllers/ScoreboardController.luau` |
@@ -97,7 +97,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/server/Services/CharacterService.luau` | ServerScriptService.Server.Services.CharacterService | MS (Service) | Spawn/respawn, attributes, spawn protection | TeamService, MapService, MovementService, CharacterVisuals, CharacterPose |
 | `src/server/Services/MovementService.luau` | ServerScriptService.Server.Services.MovementService | MS (Service) | Stance validation, hip height, server pose, lean/pitch attrs, speed check | MovementConfig, CharacterPose, Remotes |
 | `src/server/Characters/CharacterVisuals.luau` | ServerScriptService.Server.Characters.CharacterVisuals | MS (helper) | Builds placeholder faction bodies from parts | TeamConfig |
-| `src/server/Maps/MapKit.luau` | ServerScriptService.Server.Maps.MapKit | MS (helper) | Part/wedge/tube/spawn helpers for code-built maps | — |
+| `src/server/Maps/MapKit.luau` | ServerScriptService.Server.Maps.MapKit | MS (helper) | Part/wedge/tube/plank/ramp/spawn helpers, surface veins and vistas for code-built maps | — |
 | `src/client/Controllers/CameraController.luau` | StarterPlayerScripts.Client.Controllers.CameraController | MS (Controller) | Custom first-person camera + effects + public recoil/FOV/sensitivity API | CameraConfig, MovementConfig, Spring |
 | `src/server/Maps/ProvingGrounds.luau` | ServerScriptService.Server.Maps.ProvingGrounds | MS (map) | Movement test course / default map | MapKit |
 
@@ -165,6 +165,7 @@ See `TASKS.md` (ordered). As of the first overnight session every [F] item throu
 - Not yet play-tested in Studio (no Studio in the build environment); code passes `luau-lsp analyze` with Roblox types. First test pass should tune MovementConfig / CameraConfig and the pose angles in CharacterPose.
 - Locomotion is fully procedural (stock Animate removed); gait angles are untested guesses to tune in the first playtest (AnimationConfig.Procedural). Real animations are an asset dependency and replace the gait once every locomotion slot is filled.
 - Foundation smoke test: `lune run tools/smoke/foundation.luau <place.rbxl>` (configs load, pose/gait math finite, settings sanitize, challenges, remotes registry). Server boot simulation: `lune run tools/smoke/server_boot.luau <place.rbxl> 150 skip` runs the real server bootstrap and cycles every mode (all cycle; remaining errors are Lune limits listed in the file). Map smoke test: `lune run tools/smoke/maps.luau <place.rbxl>` builds every map outside Studio (all four build cleanly: 44 / 511 / 391 / 378 parts before veins). Map geometry has CanTouch = false by default (no Touched use anywhere).
+- Map diagrams (docs/MAPS.md): `lune run tools/maps/export.luau place.rbxl > maps.json`, then `python3 tools/maps/render.py maps.json outdir` (Pillow; labels in `tools/maps/ann.json`). Re-render after any stage geometry change.
 - Faction bodies are larger than the R15 hitbox (visual blob vs. hit parts). Revisit when real models exist.
 - Ladder climbing is disabled (conflicts with mantle).
 - Profiles save only when DataStores are reachable. In Studio enable Game Settings → Security → "Enable Studio Access to API Services" to test saving.
