@@ -44,6 +44,7 @@ Delete the default `Baseplate` part and `SpawnLocation` if they exist; the game 
 | V | Toggle first/third person (debug) |
 | M | Team menu (lobby only) |
 | Tab (hold) | Scoreboard |
+| P | Settings (sensitivity, FOV, camera bob, effects) |
 
 On phones/tablets, on-screen buttons appear on the right: **RUN** (sprint toggle), **DUCK** (crouch, or slide while running), **PRONE**, and ◀ ▶ (hold to lean). Test them in Studio with the Device Emulator.
 

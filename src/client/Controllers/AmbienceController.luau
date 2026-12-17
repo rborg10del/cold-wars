@@ -13,6 +13,7 @@
 
 	API:
 		AmbienceController:GetHeartbeat(): number  -- 0..1 envelope, peaks on each beat
+		AmbienceController:SetMotesEnabled(bool), :SetPulseEnabled(bool)  -- player settings
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -33,8 +34,26 @@ local moteBox: Part
 local emitter: ParticleEmitter
 local grade: ColorCorrectionEffect
 
+local motesEnabled = true
+local pulseEnabled = true
+
 function AmbienceController:GetHeartbeat(): number
 	return envelope
+end
+
+-- Player settings: floating motes and the heartbeat light pulse (motion/flash sensitive players).
+function AmbienceController:SetMotesEnabled(enabled: boolean)
+	motesEnabled = enabled
+	if emitter then
+		emitter.Enabled = enabled
+		if not enabled then
+			emitter:Clear()
+		end
+	end
+end
+
+function AmbienceController:SetPulseEnabled(enabled: boolean)
+	pulseEnabled = enabled
 end
 
 local function applyMap(mapName: string?)
@@ -84,8 +103,11 @@ local function step(dt: number)
 	if danger > 0 then
 		tint = tint:Lerp(AmbienceConfig.CriticalTint, danger * (0.25 + 0.35 * envelope))
 	end
+	if not pulseEnabled then
+		tint = Color3.new(1, 1, 1):Lerp(AmbienceConfig.CriticalTint, danger * 0.25)
+	end
 	grade.TintColor = tint
-	grade.Brightness = current.PulseBrightness * envelope * (1 + danger)
+	grade.Brightness = if pulseEnabled then current.PulseBrightness * envelope * (1 + danger) else 0
 end
 
 function AmbienceController:Start()
@@ -108,6 +130,7 @@ function AmbienceController:Start()
 	emitter.RotSpeed = NumberRange.new(-30, 30)
 	emitter.Drag = 0.5
 	emitter.LockedToPart = false
+	emitter.Enabled = motesEnabled
 	emitter.Parent = moteBox
 
 	grade = Instance.new("ColorCorrectionEffect")

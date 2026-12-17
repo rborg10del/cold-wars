@@ -80,3 +80,5 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] First-person viewmodel blending for sprint, slide, landing (weapons thread owns the viewmodel)
 - [x] [F] Touch controls: movement buttons (sprint toggle, crouch/slide, prone, lean) + AddButton API
 - [x] [W] Touch buttons for fire/aim/reload/grenade/ability/swap via TouchControlsController:AddButton (slots reserved in TouchConfig)
+- [x] [F] Settings panel (sensitivity, ADS sensitivity, FOV, camera bob, particles, heartbeat pulse) saved in the profile
+- [ ] [W] Apply SettingsController:Get("AimSensitivity") as the ADS sensitivity multiplier

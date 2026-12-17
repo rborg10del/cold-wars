@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local ProgressionConfig = require(Shared.Config.ProgressionConfig)
 local CosmeticsConfig = require(Shared.Config.CosmeticsConfig)
+local SettingsConfig = require(Shared.Config.SettingsConfig)
 local GameConfig = require(Shared.Config.GameConfig)
 local Remotes = require(Shared.Net.Remotes)
 local Loader = require(Shared.Util.Loader)
@@ -52,6 +53,7 @@ type Profile = {
 	StrainPathogen: string,
 	WeaponSkins: { [string]: string }, -- weapons thread (ArmoryService): weaponId -> skin id
 	WeaponStats: { [string]: any }, -- weapons thread (ArmoryService): weaponId -> { K, H }
+	Settings: { [string]: any }, -- SettingsConfig id -> value (sanitized)
 }
 
 local profiles: { [Player]: Profile } = {}
@@ -75,6 +77,7 @@ local function defaultProfile(): Profile
 		StrainPathogen = "Default",
 		WeaponSkins = {},
 		WeaponStats = {},
+		Settings = {},
 	}
 end
 
@@ -90,6 +93,34 @@ local function publish(player: Player)
 		player:SetAttribute("XPToNext", ProgressionConfig.xpToNext(profile.Level))
 		player:SetAttribute("StrainImmune", profile.StrainImmune)
 		player:SetAttribute("StrainPathogen", profile.StrainPathogen)
+		for _, setting in SettingsConfig.List do
+			local value = SettingsConfig.sanitize(setting.Id, profile.Settings[setting.Id])
+			player:SetAttribute(`Setting_{setting.Id}`, if value ~= nil then value else setting.Default)
+		end
+		player:SetAttribute("SettingsLoaded", true)
+	end
+end
+
+local lastSettingsSave: { [Player]: number } = {}
+
+local function onSaveSettings(player: Player, values: any)
+	local profile = profiles[player]
+	if not profile or type(values) ~= "table" then
+		return
+	end
+	local now = os.clock()
+	if now - (lastSettingsSave[player] or 0) < SettingsConfig.SaveInterval then
+		return
+	end
+	lastSettingsSave[player] = now
+	for id, value in values do
+		if type(id) == "string" then
+			local clean = SettingsConfig.sanitize(id, value)
+			if clean ~= nil then
+				profile.Settings[id] = clean
+				player:SetAttribute(`Setting_{id}`, clean)
+			end
+		end
 	end
 end
 
@@ -190,6 +221,7 @@ end
 
 function ProfileService:Init()
 	Remotes.func(Remotes.Names.RequestStrain).OnServerInvoke = onRequestStrain
+	Remotes.event(Remotes.Names.SaveSettings).OnServerEvent:Connect(onSaveSettings)
 	local ok, result = pcall(function()
 		return DataStoreService:GetDataStore(ProgressionConfig.DataStoreName)
 	end)
@@ -205,6 +237,7 @@ function ProfileService:Init()
 		save(player)
 		profiles[player] = nil
 		loaded[player] = nil
+		lastSettingsSave[player] = nil
 	end)
 	game:BindToClose(function()
 		local threads = {}

@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (foundation thread, touch controls)
+Last updated: 2026-12-17 (foundation thread, settings)
 
 ## Implemented systems
 | System | Status | Files |
@@ -35,8 +35,11 @@ Last updated: 2026-12-17 (foundation thread, touch controls)
 | `src/shared/Config/AmbienceConfig.luau` | ReplicatedStorage.Shared.Config.AmbienceConfig | MS | Per-map motes/heartbeat/vein tunables, `beat()` envelope | — |
 | `src/client/Controllers/TouchControlsController.luau` | StarterPlayerScripts.Client.Controllers.TouchControlsController | MS (Controller) | On-screen touch buttons + `AddButton` API | TouchConfig, MovementController |
 | `src/shared/Config/TouchConfig.luau` | ReplicatedStorage.Shared.Config.TouchConfig | MS | Touch button sizes and reserved slots | — |
+| `src/client/Controllers/SettingsController.luau` | StarterPlayerScripts.Client.Controllers.SettingsController | MS (Controller) | Settings panel, applies + saves settings, `Get`/`Changed` | SettingsConfig, CameraController, AmbienceController, Remotes |
+| `src/shared/Config/SettingsConfig.luau` | ReplicatedStorage.Shared.Config.SettingsConfig | MS | Setting definitions, `sanitize`, `display` | — |
 | `src/client/Controllers/EnvironmentController.luau` |
 | Touch controls for phones/tablets: sprint toggle, crouch/slide, prone, hold-to-lean; shown only while the last input is touch; `AddButton` API with reserved slots for weapon buttons | Done | `src/client/Controllers/TouchControlsController.luau`, `src/shared/Config/TouchConfig.luau`, `MovementController:PressAction` |
+| Player settings panel (P / gear): look + ADS sensitivity, FOV, camera bob, particles, heartbeat pulse; saved in the profile | Done | `src/client/Controllers/SettingsController.luau`, `src/shared/Config/SettingsConfig.luau`, ProfileService (SaveSettings) |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
@@ -92,6 +95,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | StanceChanged | RemoteEvent | C→S, S→C | stance: string (S→C = correction) | MovementService (rate limit, slide speed) |
 | LookUpdate | UnreliableRemoteEvent | C→S | pitch: number, lean: number | MovementService (clamp, quantize, throttle) |
 | RequestStrain | RemoteFunction | C→S | team, strainId → (ok, message) | ProfileService (level check) |
+| SaveSettings | RemoteEvent | C→S | { [settingId]: value } (≤1/s, sanitized) | ProfileService |
 | RequestTeam | RemoteFunction | C→S | team: string → (ok, team) | TeamService (balance, 1/s limit) |
 | MatchState | RemoteEvent | S→C | state table | — |
 | Notify | RemoteEvent | S→C | kind, payload: StageStart {Index,Count,Title,Subtitle}, ObjectiveCaptured {Index,Name,Kind}, StageWon {Index,Title}, MatchEnd {Winner,Reason,Cinematic}, XP {Amount,Reason,Level,LeveledUp} (to one player) | — |
@@ -101,6 +105,8 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 - `MovementController`: `GetState()` → {Stance, IsSprinting, IsSliding, IsAirborne, IsMantling, Speed, Lean}, `SetSpeedMultiplier(source, m|nil)`, `SetSprintBlocked(source, bool)`, `StateChanged` signal.
 - `TouchControlsController`: `AddButton(name, {Label, Slot?, Small?, Hold?, Callback(began)})`, `SetButtonActive(name, bool)`, `IsTouch()`. Slots Fire/Aim/Reload/Grenade/Ability/Swap are reserved in TouchConfig for weapons.
 - `MovementController:PressAction("Crouch"|"Prone"|"Sprint"|"LeanLeft"|"LeanRight", began)` for scripted/touch input.
+- `SettingsController`: `Get(id)`, `Changed(id, value)`, `Toggle(open?)`. Ids in SettingsConfig; `AimSensitivity` is for the weapons system to apply while aiming.
+- `CameraController`: also `SetBaseFov(fov)`, `SetBobScale(s)` (settings). `AmbienceController`: also `SetMotesEnabled(b)`, `SetPulseEnabled(b)`.
 - `AmbienceController`: `GetHeartbeat()` → 0..1 lub-dub envelope of the host heartbeat (sync any pulsing VFX/UI to it)
 - Pose ownership: `CharacterPoseController` writes C0 of Root, Waist, Neck, hips, knees, shoulders every frame. Weapon arm poses should use Motor6D.Transform or extend `CharacterPose` rather than also writing C0.
 
@@ -115,6 +121,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Character | SpawnProtected | bool | CharacterService | Combat must ignore damage while true |
 | Player | Level, XP, XPToNext | number | ProfileService | Progression (UI) |
 | Player | StrainImmune, StrainPathogen | string | ProfileService | Selected cosmetic strain per faction |
+| Player | Setting_<Id>, SettingsLoaded | number/bool | ProfileService | Saved player settings (SettingsConfig ids) |
 | Humanoid | BaseHipHeight | number | CharacterService | HipHeight before stance offsets |
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
 

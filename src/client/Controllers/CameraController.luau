@@ -19,6 +19,7 @@
 		CameraController:Kick(pitchDeg, yawDeg, rollDeg)      -- visual spring kick, returns to center
 		CameraController:SetFovOverride(source, fov | nil)    -- lowest override wins; disables sprint FOV
 		CameraController:SetSensitivityMultiplier(source, m | nil)
+		CameraController:SetBaseFov(fov), CameraController:SetBobScale(0..1)   -- player settings
 		CameraController:SetMouseUnlocked(source, unlocked)   -- for menus; any source unlocks
 		CameraController:SetCinematic(active)                 -- cutscenes take over the camera
 		CameraController:Land(fallSpeed)                      -- called by MovementController on landing
@@ -125,6 +126,18 @@ end
 
 function CameraController:SetFovOverride(source: string, fov: number?)
 	(fovOverrides :: any)[source] = fov
+end
+
+-- Player settings (SettingsController): base field of view and head-bob strength.
+local baseFov = CameraConfig.BaseFov
+local bobScale = 1
+
+function CameraController:SetBaseFov(fov: number)
+	baseFov = fov
+end
+
+function CameraController:SetBobScale(scale: number)
+	bobScale = scale
 end
 
 function CameraController:SetSensitivityMultiplier(source: string, multiplier: number?)
@@ -268,7 +281,7 @@ local function step(dt: number)
 
 	-- Head bob, scaled by grounded speed.
 	local speedFactor = math.clamp(motion.HorizontalSpeed / MovementConfig.SprintSpeed, 0, 1.2)
-	local bobTarget = if motion.Grounded and motion.Stance ~= "Slide" then speedFactor else 0
+	local bobTarget = if motion.Grounded and motion.Stance ~= "Slide" then speedFactor * bobScale else 0
 	bobAmount += (bobTarget - bobAmount) * expAlpha(10, dt)
 	bobPhase += dt * motion.HorizontalSpeed * CameraConfig.BobFrequency * 0.5
 	local bobY = math.abs(math.sin(bobPhase)) * CameraConfig.BobVertical * bobAmount
@@ -308,7 +321,7 @@ local function step(dt: number)
 	end
 
 	-- FOV: overrides (ADS/scopes) win; otherwise movement-based FOV.
-	local targetFov = CameraConfig.BaseFov
+	local targetFov = baseFov
 	local override = nil
 	for _, fov in fovOverrides do
 		override = if override then math.min(override, fov) else fov
