@@ -711,6 +711,11 @@ local function onFire(player: Player, payload: any)
 		end
 	end
 
+	local okArmory, Armory = pcall(Loader.get, "ArmoryService")
+	if okArmory and Armory then
+		Armory:RecordShot(player, def.id, next(damageByVictim) ~= nil)
+	end
+
 	-- Tracer endpoints for misses: server raycast against the world.
 	local params = CombatUtil.worldParams()
 	local reach = math.min(def.damage.maxRange, 1000)

@@ -13,7 +13,8 @@
 	Remote: RequestWeaponSkin (RemoteFunction): (weaponId, skinId) -> (ok, message)
 
 	API:
-		ArmoryService:GetWeaponStats(player, weaponId) -> { K: number, H: number }
+		ArmoryService:GetWeaponStats(player, weaponId) -> { K, H, S?, A? }
+		ArmoryService:RecordShot(player, weaponId, hit)   -- hitscan trigger pulls (WeaponService)
 ]]
 
 local Players = game:GetService("Players")
@@ -27,7 +28,7 @@ local WeaponSkins = require(Shared.Weapons.WeaponSkins)
 
 local ArmoryService = { Priority = 60 }
 
-type Stats = { K: number, H: number }
+type Stats = { K: number, H: number, S: number?, A: number? } -- kills, headshot kills, shots, shots that hit
 
 local feedbackRemote: RemoteEvent
 local published: { [Player]: boolean } = {}
@@ -139,6 +140,18 @@ local function onRequestSkin(player: Player, weaponId: any, skinId: any): (boole
 		WeaponService:RefreshWorldModel(player, weaponId)
 	end
 	return true, `{skin.Name} equipped`
+end
+
+function ArmoryService:RecordShot(player: Player, weaponId: string, hit: boolean)
+	local profile = profileOf(player)
+	if not profile then
+		return
+	end
+	local stats = statsOf(profile, weaponId)
+	stats.S = (stats.S or 0) + 1
+	if hit then
+		stats.A = (stats.A or 0) + 1
+	end
 end
 
 function ArmoryService:GetWeaponStats(player: Player, weaponId: string): Stats

@@ -37,7 +37,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [W] Per-weapon VFX styles + team elimination effects (VfxProfiles)
 - [x] [W] Bots fire launchers/cannons and throw grenades
 - [x] [W] Weapon skins: part-built colour/material variants per weapon, unlocked by level, picked in the loadout menu
-- [x] [W] Per-weapon stats (kills, headshots) saved in the profile (shots/hits accuracy still open)
+- [x] [W] Per-weapon stats (kills, headshots, hitscan shots/hits) saved in the profile
 - [x] [W] Bot difficulty tiers (Survival waves scale reaction/aim; elite bots on late waves)
 - [ ] [W] Balance pass after first playtest (docs/WEAPONS.md §3)
 
