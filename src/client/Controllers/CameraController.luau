@@ -20,6 +20,7 @@
 		CameraController:SetFovOverride(source, fov | nil)    -- lowest override wins; disables sprint FOV
 		CameraController:SetSensitivityMultiplier(source, m | nil)
 		CameraController:SetMouseUnlocked(source, unlocked)   -- for menus; any source unlocks
+		CameraController:SetCinematic(active)                 -- cutscenes take over the camera
 		CameraController:Land(fallSpeed)                      -- called by MovementController on landing
 		CameraController:SetMotionState(state)                -- called by MovementController every frame
 ]]
@@ -83,6 +84,8 @@ local slideRoll = 0
 local landSpring = Spring.new(CameraConfig.SpringStiffness, CameraConfig.SpringDamping) -- X = pitch deg, Y = dip studs
 local kickSpring = Spring.new(CameraConfig.SpringStiffness * 1.3, CameraConfig.SpringDamping * 1.1) -- X pitch, Y yaw, Z roll (deg)
 
+local cinematic = false
+
 local gamepadLook = Vector2.zero
 local characterParts: { BasePart } = {}
 
@@ -130,6 +133,14 @@ end
 
 function CameraController:SetMouseUnlocked(source: string, unlocked: boolean)
 	(mouseUnlockSources :: any)[source] = if unlocked then true else nil
+end
+
+-- While true, this controller leaves workspace.CurrentCamera alone (cutscenes drive it).
+function CameraController:SetCinematic(active: boolean)
+	cinematic = active
+	if active then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	end
 end
 
 function CameraController:SetMotionState(state: MotionState)
@@ -221,6 +232,10 @@ end
 local function step(dt: number)
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
+	if cinematic then
+		setLocalTransparency(0)
+		return
+	end
 
 	-- Mouse lock
 	local unlocked = next(mouseUnlockSources) ~= nil

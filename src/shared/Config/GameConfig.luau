@@ -12,7 +12,7 @@ local GameConfig = {
 	StageIntroTime = 6, -- freeze/intro time at the start of each stage
 	StageTimeLimit = 8 * 60, -- seconds per stage; defenders win the stage if it expires
 	StageTransitionTime = 8, -- seconds between stages
-	EndScreenTime = 12, -- seconds the victory/defeat screen shows
+	EndScreenTime = 18, -- seconds the end screen shows (includes the ~9 s host-defeat cinematic)
 	AttackingTeam = "Pathogen", -- invaders; the other team defends
 	LobbyMap = "ProvingGrounds",
 

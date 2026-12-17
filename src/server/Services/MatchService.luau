@@ -202,6 +202,7 @@ local function runMatch()
 
 	local winner = defenders
 	local reason = "The immune system held the line"
+	local cinematic = false
 	for index, stage in stages do
 		local won = runStage(index, stage)
 		if not won then
@@ -210,6 +211,7 @@ local function runMatch()
 		if index == #stages then
 			winner = attackers
 			reason = "The host has fallen"
+			cinematic = true
 		else
 			notifyAll("StageWon", { Index = index, Title = stage.Title })
 			setPhase("StageTransition", GameConfig.StageTransitionTime)
@@ -219,7 +221,7 @@ local function runMatch()
 
 	match:SetAttribute("Winner", winner)
 	setPhase("End", GameConfig.EndScreenTime)
-	notifyAll("MatchEnd", { Winner = winner, Reason = reason })
+	notifyAll("MatchEnd", { Winner = winner, Reason = reason, Cinematic = cinematic })
 	MatchService.MatchEnded:Fire(winner, reason)
 	waitUntilPhaseEnds()
 end

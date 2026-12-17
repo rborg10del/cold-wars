@@ -445,6 +445,11 @@ local function onNotify(kind: string, payload: any)
 		)
 	elseif kind == "MatchEnd" then
 		local won = payload.Winner == myTeam
+		if payload.Cinematic then
+			-- Let the host-defeat cinematic play first.
+			local cinematic = Loader.get("CinematicController")
+			task.wait(cinematic.Duration - 0.6)
+		end
 		showBanner(
 			if won then "VICTORY" else "DEFEAT",
 			payload.Reason,

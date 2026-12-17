@@ -47,9 +47,9 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Environmental life: pulsing tissue, flowing particles, moving cilia, electrical impulses
 
 ## Phase 6 — UI, audio, VFX, cinematics
-- [ ] [F] HUD: health, ammo, abilities, objective bar, stage indicator, timer, team score (faction-themed)
+- [x] [F] HUD: health, ammo, abilities, objective bar, stage indicator, timer, team score (faction-themed)
 - [ ] [F] Scoreboard and match-end screen
-- [ ] [F] Defeat cinematic: core destroyed → human character, X eyes, ragdoll, victory/defeat text
+- [x] [F] Defeat cinematic: core destroyed → human character, X eyes, ragdoll, victory/defeat text
 - [x] [W] Abilities framework (cooldowns validated on server) + first ability per faction (weapons thread took this over)
 - [ ] [ ] Audio pass (needs real sound assets — see PROJECT_STATE asset list)
 
