@@ -127,7 +127,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [x] [F] Living backdrop system (client-only, breathing + heartbeat) and the Nose chamber
 - [x] [F] Animation rewrite: LocomotionState + CharacterAnimator (directional procedural gait, momentum, hip/torso split, clip blend tree ready for ids)
 - [ ] [F] Camera presentation pass (head motion follows the body)
-- [ ] [F] Lungs stage on Terrain + backdrop
+- [x] [F] Lungs stage on Terrain + backdrop
 - [ ] [F] Brain/Skin rebuilt on Terrain for arena modes (or retired)
 - [ ] [F] Mesh pipeline (Blender via MCP → Risto imports) for faction bodies and weapon shells
 - [ ] [F] Audio pass (needs sound ids)

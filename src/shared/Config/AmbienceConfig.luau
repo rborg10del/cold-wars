@@ -136,6 +136,23 @@ AmbienceConfig.Maps = {
 		BreathRate = 12,
 		BreathWind = Vector3.new(0, 0.4, -7), -- inhale draws toward the nostrils (−Z)
 	},
+	LungStage = {
+		-- Inside the lungs: bright oxygen motes rushing in and out with deep breaths.
+		MoteColor = Color3.fromRGB(210, 236, 255),
+		MoteRate = 32,
+		MoteSize = 0.25,
+		MoteSpeed = 1.4,
+		MoteLightEmission = 0.6,
+		MoteTransparency = 0.35,
+		Bpm = 80,
+		PulseBrightness = 0.02,
+		PulseTint = Color3.fromRGB(255, 210, 220),
+		PulseTintAmount = 0.25,
+		VeinColor = Color3.fromRGB(200, 40, 60),
+		VeinCount = 0,
+		BreathRate = 14,
+		BreathWind = Vector3.new(0, 0.3, -12), -- inhale pulls deep into the lung (−Z)
+	},
 	BrainStage = {
 		-- Neural tissue: glowing violet/cyan sparks, strong heartbeat glow.
 		MoteColor = Color3.fromRGB(190, 170, 255),

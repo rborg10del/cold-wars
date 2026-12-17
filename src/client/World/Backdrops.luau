@@ -138,17 +138,14 @@ function Backdrops.NoseStage(folder: Instance, rng: Random): { Item }
 		local lidOpen = CFrame.new(centre + Vector3.new(0, 300, 80))
 		local lidClosed = CFrame.new(centre + Vector3.new(0, 60, 120))
 		local lid = ball(folder, lidOpen.Position, 600, SKIN_DARK, Enum.Material.Sand)
-		table.insert(
-			items,
-			{
-				kind = "blink",
-				part = lid,
-				open = lidOpen,
-				closed = lidClosed,
-				period = 7,
-				offset = if side < 0 then 0 else 0.02,
-			}
-		)
+		table.insert(items, {
+			kind = "blink",
+			part = lid,
+			open = lidOpen,
+			closed = lidClosed,
+			period = 7,
+			offset = if side < 0 then 0 else 0.02,
+		})
 		-- Lashes and brow hairs.
 		for i = -6, 6 do
 			local root = centre + Vector3.new(i * 32, 250, 230)
@@ -393,6 +390,145 @@ function Backdrops.NostrilStage(folder: Instance, rng: Random): { Item }
 			wind = rng:NextNumber(30, 70), -- studs travelled toward −Z at full inhale
 		})
 	end
+	return items
+end
+
+-- ── Stage 3: the lungs ──────────────────────────────────────────────────────
+-- Matches src/server/Maps/LungStage.luau: trachea along +Z (centre y≈51, radius 56) from the
+-- mouth at z≈680 down to the junction at z≈175, two bronchi, and the alveolar chamber, an
+-- ellipsoid centred (0, 70, −330) with radii (300, 150, 230). Everything here sits on the
+-- airway roofs, well above head height, so it never blocks a firing line.
+function Backdrops.LungStage(folder: Instance, rng: Random): { Item }
+	local items: { any } = {}
+	local ALVEOLUS = Color3.fromRGB(246, 178, 186)
+	local MEMBRANE = Color3.fromRGB(255, 214, 220)
+	local CAPILLARY = Color3.fromRGB(200, 48, 70)
+	local CELL = Color3.fromRGB(214, 40, 52)
+	local OXYGEN = Color3.fromRGB(170, 220, 255)
+	local CENTRE = Vector3.new(0, 70, -330)
+	local RADII = Vector3.new(300, 150, 230)
+
+	-- Height of the chamber roof above (x, z), or nil outside its footprint.
+	local function roofY(x: number, z: number): number?
+		local u = 1 - (x / RADII.X) ^ 2 - ((z - CENTRE.Z) / RADII.Z) ^ 2
+		if u <= 0 then
+			return nil
+		end
+		return CENTRE.Y + RADII.Y * math.sqrt(u)
+	end
+
+	-- 1. Trachea: cilia lining the upper wall, beating toward the mouth in a travelling wave.
+	local TRACHEA_Y, TRACHEA_R = 51, 52
+	for ring = 0, 15 do
+		local z = 640 - ring * 28
+		for k = 0, 6 do
+			local angle = math.rad(35 + k * 18.3) -- upper arc only
+			local dir = Vector3.new(math.cos(angle), math.sin(angle), 0)
+			local root = Vector3.new(dir.X * TRACHEA_R, TRACHEA_Y + dir.Y * TRACHEA_R, z + rng:NextNumber(-6, 6))
+			table.insert(
+				items,
+				stalk(
+					folder,
+					root,
+					rng:NextNumber(6, 10),
+					0.7,
+					-dir - Vector3.yAxis, -- pointing in from the wall
+					MEMBRANE:Lerp(ALVEOLUS, rng:NextNumber()),
+					Enum.Material.SmoothPlastic,
+					math.rad(22),
+					1.4,
+					ring * 0.6 + k * 0.15,
+					"X"
+				)
+			)
+		end
+	end
+
+	-- 2. Alveolar chamber roof: clusters of air sacs that swell on every inhale, laced with
+	--    capillaries that carry a steady stream of red blood cells.
+	local sacs: { Vector3 } = {}
+	for _ = 1, 34 do
+		local x = rng:NextNumber(-0.75, 0.75) * RADII.X
+		local z = CENTRE.Z + rng:NextNumber(-0.75, 0.75) * RADII.Z
+		local top = roofY(x, z)
+		if top and top > 150 then
+			for _ = 1, rng:NextInteger(2, 4) do
+				local position = Vector3.new(x, top - rng:NextNumber(8, 18), z)
+					+ Vector3.new(rng:NextNumber(-14, 14), rng:NextNumber(-4, 4), rng:NextNumber(-14, 14))
+				local sac = ball(
+					folder,
+					position,
+					rng:NextNumber(14, 30),
+					ALVEOLUS:Lerp(MEMBRANE, rng:NextNumber()),
+					Enum.Material.Glass,
+					0.35
+				)
+				table.insert(items, { kind = "pulse", part = sac, size = sac.Size, heart = 0.01, breath = 0.12 })
+				table.insert(sacs, position)
+			end
+		end
+	end
+	local links = 0
+	for i = 1, #sacs - 1, 2 do
+		local a, b = sacs[i], sacs[i + 1]
+		if (a - b).Magnitude > 12 and (a - b).Magnitude < 140 and links < 18 then
+			links += 1
+			local vessel = rod(folder, a, b, 2.4, CAPILLARY, Enum.Material.Glass)
+			vessel.Transparency = 0.3
+			table.insert(
+				items,
+				{
+					kind = "pulse",
+					part = vessel,
+					size = vessel.Size,
+					heart = 0.15,
+					breath = 0,
+					axes = Vector3.new(0, 1, 1),
+				}
+			)
+			for c = 1, 4 do
+				local cell = part(folder, {
+					Shape = Enum.PartType.Cylinder,
+					Size = Vector3.new(0.7, 1.9, 1.9),
+					Color = CELL,
+					Material = Enum.Material.SmoothPlastic,
+				})
+				table.insert(items, {
+					kind = "flow",
+					part = cell,
+					from = a,
+					to = b,
+					speed = rng:NextNumber(8, 14),
+					offset = (c - 1) / 4 + rng:NextNumber(0, 0.05),
+					rotation = CFrame.Angles(rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28), 0),
+				})
+			end
+		end
+	end
+
+	-- 3. Oxygen motes drifting through the chamber and bronchi, pulled deeper on each breath.
+	for _ = 1, 40 do
+		local p = ball(folder, Vector3.zero, rng:NextNumber(0.8, 2.2), OXYGEN, Enum.Material.Neon, 0.25)
+		table.insert(items, {
+			kind = "drift",
+			part = p,
+			origin = Vector3.new(rng:NextNumber(-220, 220), rng:NextNumber(40, 150), rng:NextNumber(-480, 120)),
+			radius = Vector3.new(rng:NextNumber(6, 20), rng:NextNumber(4, 12), rng:NextNumber(6, 20)),
+			speed = rng:NextNumber(0.05, 0.12),
+			phase = rng:NextNumber(0, 6.28),
+			wind = rng:NextNumber(15, 40),
+		})
+	end
+
+	-- 4. Beyond the trachea mouth (+Z): the larynx. Two vocal folds and a dim pulsing throat.
+	for side = -1, 1, 2 do
+		local fold =
+			ball(folder, Vector3.new(side * 95, 60, 860), 150, Color3.fromRGB(236, 196, 196), Enum.Material.Sand)
+		table.insert(items, { kind = "pulse", part = fold, size = fold.Size, heart = 0.01, breath = 0.04 })
+	end
+	ball(folder, Vector3.new(0, 80, 1250), 900, Color3.fromRGB(120, 40, 52), Enum.Material.Sand)
+	local glow = ball(folder, Vector3.new(0, 70, 1000), 120, Color3.fromRGB(255, 120, 110), Enum.Material.Neon, 0.5)
+	table.insert(items, { kind = "pulse", part = glow, size = glow.Size, heart = 0.18, breath = 0.06 })
 	return items
 end
 

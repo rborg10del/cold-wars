@@ -195,7 +195,7 @@ end
 local failed = false
 local maps = game:GetService("ServerScriptService").Server.Maps
 local heightmapPath = process.args[2]
-for _, name in { "ProvingGrounds", "VesselHub", "SkinStage", "NoseStage", "NostrilStage", "BrainStage" } do
+for _, name in { "ProvingGrounds", "VesselHub", "SkinStage", "NoseStage", "NostrilStage", "LungStage", "BrainStage" } do
 	voxels = {}
 	terrainStats.writes = 0
 	local t0 = os.clock()

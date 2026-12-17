@@ -73,6 +73,23 @@ brow and two blinking eyes looking down, and the lower lip behind the attackers.
 Beyond the play space (client backdrop): the face and giant hairs out through the nostril (+Z),
 hanging mucosa lobes and vessels on the roof, the throat chamber with giant beating cilia (−Z).
 
+## Stage 3 — The Lungs (Terrain, overhaul)
+
+![Lungs](maps/LungStage.png)
+(Top walkable surface below y 128; brighter = higher; white lines = 10-stud contours. Up = −Z.)
+
+| Element | Where | Purpose |
+|---|---|---|
+| **Trachea** | z 680 → 190, tube radius 56, cartilage rings, floor y 6 | Attacker entry: long contested lane; ring ridges are low cover |
+| **A — Carina Junction** | sphere room at (0, ~4, 175), carina shelf (x ±34, z 84…112, top y 34) above it | Capture; the shelf overlooks it from the defenders' side |
+| **Bronchi (left / right)** | from the junction to the chamber, floor steps 4 → −16; two cross bronchioles at z 40 and z −70 | Two flank lanes with rotations between them; mucus plugs as cover |
+| **Alveolar chamber** | ellipsoid at (0, 70, −330), 600 × 460, floor ≈ −20 | Final arena; clover-shaped alveolar clusters are walkable mounds and cover; capillary bridges overhead |
+| **B — Alveolar Exchange** | (0, ~−20, −360), ring of sacs, exchange vessels | Core |
+
+Beyond the play space (client backdrop): cilia beating along the trachea roof, air sacs on the
+chamber roof that swell with every breath, capillaries carrying red cells between them, oxygen
+motes drifting deeper on each inhale, and the larynx (vocal folds, pulsing throat) behind the mouth.
+
 ## Arena map — The Brain (360 × 900)
 
 ![Brain](maps/BrainStage.png)

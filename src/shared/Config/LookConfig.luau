@@ -138,6 +138,44 @@ LookConfig.Looks = {
 			Slate = Color3.fromRGB(150, 60, 70), -- inside the nostrils
 		},
 	},
+	-- Stage 3: inside the lungs. Airy, pale, cool: pink tissue lit by blue-white oxygen glow,
+	-- the most open and luminous world; contrast comes from red capillaries.
+	Lungs = {
+		Lighting = {
+			Ambient = Color3.fromRGB(96, 80, 98),
+			OutdoorAmbient = Color3.fromRGB(140, 130, 150),
+			Brightness = 2.4,
+			ClockTime = 13,
+			ExposureCompensation = 0.35,
+			ShadowSoftness = 0.45,
+			ColorShift_Top = Color3.fromRGB(220, 236, 255),
+			ColorShift_Bottom = Color3.fromRGB(150, 70, 90),
+		},
+		Atmosphere = {
+			Density = 0.32,
+			Offset = 0.15,
+			Color = Color3.fromRGB(226, 190, 206),
+			Decay = Color3.fromRGB(120, 140, 190),
+			Glare = 0.2,
+			Haze = 1.8,
+		},
+		Bloom = { Intensity = 0.8, Size = 34, Threshold = 1.1 },
+		Grade = {
+			Brightness = 0.03,
+			Contrast = 0.12,
+			Saturation = 0.05,
+			TintColor = Color3.fromRGB(242, 244, 255),
+		},
+		SunRays = { Intensity = 0.04, Spread = 0.7 },
+		DepthOfField = { FarIntensity = 0.12, FocusDistance = 150, InFocusRadius = 140, NearIntensity = 0 },
+		TerrainColors = {
+			Ground = Color3.fromRGB(222, 150, 160), -- lung tissue
+			Glacier = Color3.fromRGB(240, 200, 214), -- glossy alveolar membrane
+			Mud = Color3.fromRGB(196, 120, 134), -- airway floors (mucus-lined)
+			Limestone = Color3.fromRGB(238, 226, 214), -- cartilage rings, carina shelf
+			CrackedLava = Color3.fromRGB(170, 50, 70), -- capillary-rich patches
+		},
+	},
 } :: { [string]: Look }
 
 function LookConfig.get(id: string?): Look?

@@ -36,6 +36,11 @@ CinematicConfig.Breach = {
 			Vein = Color3.fromRGB(150, 230, 120),
 			Membrane = Color3.fromRGB(180, 255, 160),
 		},
+		LungStage = {
+			Wall = Color3.fromRGB(236, 160, 172),
+			Vein = Color3.fromRGB(150, 205, 255),
+			Membrane = Color3.fromRGB(255, 210, 220),
+		},
 		BrainStage = {
 			Wall = Color3.fromRGB(150, 110, 170),
 			Vein = Color3.fromRGB(120, 220, 255),
