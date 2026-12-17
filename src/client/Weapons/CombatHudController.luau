@@ -663,6 +663,8 @@ local function onFeedback(kind: string, data: any)
 	elseif kind == "unlock" then
 		notify(`UNLOCKED  {data.text}`, Color3.fromRGB(255, 210, 80))
 		SoundLibrary.play("KillConfirm", nil)
+	elseif kind == "ammo_pickup" then
+		notify("+ AMMO", Color3.fromRGB(120, 255, 170))
 	elseif kind == "resupply" then
 		notify("AMMO RESUPPLIED", Color3.fromRGB(120, 255, 170))
 	elseif kind == "damaged" then

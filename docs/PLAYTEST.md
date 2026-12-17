@@ -67,6 +67,7 @@ Four training dummies stand in front of the Immune spawn and three enemy bots wa
 | G / F / H | Grenade throw / class ability / inspect | ability numbers in `Shared/Weapons/Abilities.luau` |
 | B → ARMORY | Weapon finishes; picking one recolours your gun at once | `Shared/Weapons/WeaponSkins.luau` |
 | Walk into a glowing capsule station | Ammo and grenades refill | `CombatConfig.Resupply` |
+| Walk over the glowing ball a dead bot leaves | "+ AMMO", part of your reserve back | `CombatConfig.Resupply.Drops` |
 
 In Studio an orange line under the top bar shows any shot the server rejected and why (`CombatConfig.Feedback.ShowRejectsInStudio`). Lots of them, or Output's `[WeaponService] ... rejected shots`, mean the anti-cheat is too strict for your connection; raise `CombatConfig.Validation` tolerances. Full weapon tables: `docs/WEAPONS.md`.
 

@@ -351,16 +351,31 @@ function WeaponService:RefreshWorldModel(player: Player, weaponId: string)
 	end
 end
 
-function WeaponService:RefillAmmo(player: Player)
+-- Full refill (stations), or with `fraction` add that share of each max reserve (drops; no grenades).
+-- Returns false when nothing was missing.
+function WeaponService:RefillAmmo(player: Player, fraction: number?): boolean
 	local state = states[player]
 	if not state then
-		return
+		return false
 	end
+	local changed = false
 	for _, w in state.weapons do
-		w.reserve = w.def.ammo.reserve
+		local target = if fraction
+			then math.min(w.def.ammo.reserve, w.reserve + math.ceil(w.def.ammo.reserve * fraction))
+			else w.def.ammo.reserve
+		if target > w.reserve then
+			w.reserve = target
+			changed = true
+		end
 	end
-	state.grenades = Loadouts.GrenadesPerLife
-	sync(player)
+	if not fraction and state.grenades < Loadouts.GrenadesPerLife then
+		state.grenades = Loadouts.GrenadesPerLife
+		changed = true
+	end
+	if changed then
+		sync(player)
+	end
+	return changed
 end
 
 -- ===== remote handlers =====

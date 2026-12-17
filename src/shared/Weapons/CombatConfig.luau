@@ -114,6 +114,14 @@ local CombatConfig = {
 	Resupply = {
 		Radius = 8,
 		Cooldown = 15,
+		-- Ammo globs dropped where a soldier (player or bot) dies.
+		Drops = {
+			Enabled = true,
+			Lifetime = 20, -- seconds before a drop dissolves
+			Max = 24, -- oldest drop is removed beyond this
+			PickupRadius = 5,
+			ReserveFraction = 0.35, -- of each weapon's max reserve
+		},
 	},
 
 	-- Combat bots (BotService)

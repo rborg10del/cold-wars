@@ -8,6 +8,10 @@
 	restricts a station to one faction. Maps (foundation thread) only need to tag parts.
 
 	Stations get a small glowing "+" marker so players can find them.
+
+	Ammo drops: every real death (players and bots, not dummies/decoys) leaves a small
+	glowing glob. Walking over it adds CombatConfig.Resupply.Drops.ReserveFraction of
+	each weapon's max reserve (only taken if something is missing).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -26,6 +30,69 @@ local ResupplyService = { Priority = 120 }
 local TAG = "AmmoResupply"
 local stations: { [BasePart]: boolean } = {}
 local lastUse: { [Player]: number } = {}
+type Drop = { part: BasePart, expires: number }
+local drops: { Drop } = {}
+
+local function dropColor(team: any): Color3
+	return if team == "Pathogen" then Color3.fromRGB(170, 255, 80) else Color3.fromRGB(140, 210, 255)
+end
+
+local function spawnDrop(victim: Model)
+	local cfg = CombatConfig.Resupply.Drops
+	if not cfg.Enabled or victim:GetAttribute("IsDecoy") or victim:GetAttribute("Team") == "Dummy" then
+		return
+	end
+	local root = victim:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local ground = Workspace:Raycast(root.Position, Vector3.new(0, -12, 0), CombatUtil.worldParams())
+	local pos = if ground then ground.Position + Vector3.new(0, 0.6, 0) else root.Position
+	local part = Instance.new("Part")
+	part.Name = "AmmoDrop"
+	part.Shape = Enum.PartType.Ball
+	part.Size = Vector3.new(1.1, 1.1, 1.1)
+	part.Material = Enum.Material.Neon
+	part.Color = dropColor(victim:GetAttribute("Team"))
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.CFrame = CFrame.new(pos)
+	local light = Instance.new("PointLight")
+	light.Color = part.Color
+	light.Range = 6
+	light.Brightness = 1.5
+	light.Parent = part
+	part.Parent = CombatUtil.folder("CombatFx")
+	table.insert(drops, { part = part :: BasePart, expires = os.clock() + cfg.Lifetime } :: Drop)
+	while #drops > cfg.Max do
+		local oldest = table.remove(drops, 1)
+		if oldest then
+			oldest.part:Destroy()
+		end
+	end
+end
+
+-- Returns true if `player` (alive, at `rootPos`) picked a drop up.
+local function tryPickup(player: Player, rootPos: Vector3, now: number, feedback: RemoteEvent)
+	local cfg = CombatConfig.Resupply.Drops
+	for i = #drops, 1, -1 do
+		local drop = drops[i]
+		if now >= drop.expires or not drop.part.Parent then
+			drop.part:Destroy()
+			table.remove(drops, i)
+		elseif (drop.part.Position - rootPos).Magnitude <= cfg.PickupRadius then
+			if Loader.get("WeaponService"):RefillAmmo(player, cfg.ReserveFraction) then
+				drop.part:Destroy()
+				table.remove(drops, i)
+				feedback:FireClient(player, "ammo_pickup", {})
+				return
+			end
+		end
+	end
+end
 
 local function decorate(part: BasePart)
 	if part:FindFirstChild("ResupplyMarker") then
@@ -87,25 +154,34 @@ function ResupplyService:Start()
 		lastUse[p] = nil
 	end)
 
+	local damage = Loader.get("DamageService")
+	damage.Killed:Connect(function(_victimPlayer, _killer, _weaponId, _assisters, victimModel)
+		if victimModel then
+			spawnDrop(victimModel)
+		end
+	end)
+	damage.NpcKilled:Connect(function(victim)
+		spawnDrop(victim)
+	end)
+
 	local feedback = Remotes.event(Remotes.Names.CombatFeedback)
 	local cfg = CombatConfig.Resupply
 	while true do
-		task.wait(0.5)
-		if next(stations) == nil then
-			continue
-		end
+		task.wait(0.25)
 		local now = os.clock()
 		for _, player in Players:GetPlayers() do
 			local character = player.Character
-			if
-				not character
-				or not CombatUtil.isAlive(character)
-				or now - (lastUse[player] or -math.huge) < cfg.Cooldown
-			then
+			if not character or not CombatUtil.isAlive(character) then
 				continue
 			end
 			local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if not root then
+				continue
+			end
+			if #drops > 0 then
+				tryPickup(player, root.Position, now, feedback)
+			end
+			if now - (lastUse[player] or -math.huge) < cfg.Cooldown then
 				continue
 			end
 			for station in stations do

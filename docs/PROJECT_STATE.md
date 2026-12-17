@@ -178,7 +178,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | Combat HUD (health, ammo, crosshair, hitmarkers, kill feed, damage indicators, scope, statuses, unlock toasts, death recap) | Done | `CombatHudController.luau` |
 | Class/loadout menu (key B) + Armory tab (weapon finishes) | Done | `LoadoutMenuController.luau`, `WeaponService` RequestLoadout, `ArmoryService` RequestWeaponSkin |
 | Weapon finishes (skins) + per-weapon kill/headshot stats, saved in the profile | Done | `Shared/Weapons/WeaponSkins.luau`, `src/server/Combat/ArmoryService.luau` |
-| Ammo resupply stations (tag/attribute "AmmoResupply") | Done | `ResupplyService.luau` |
+| Ammo resupply stations (tag/attribute "AmmoResupply") + ammo drops on every soldier death | Done | `ResupplyService.luau` |
 | Combat bots (pathfinding, LOS targeting, every class's real primary incl. launchers/cannons with ballistic aim, grenade throws; 3 enemy bots in Studio) | Done | `BotService.luau` |
 | Training dummies (Studio only) | Done | `TrainingDummyService.luau` |
 
@@ -213,7 +213,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/client/Weapons/CombatHudController.luau` | MS (Controller) | ScreenGui "CombatHud" (bottom corners, center, top-right; top-center left free for MatchHud) | WeaponController |
 | `src/client/Weapons/LoadoutMenuController.luau` | MS (Controller) | ScreenGui "LoadoutMenu" (B / D-pad up): class cards + Armory (weapon finishes) | Loadouts, WeaponSkins, CameraController |
 | `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/shield/boost/trap/decoy | DamageService, StatusService, ProjectileService |
-| `src/server/Combat/ResupplyService.luau` | MS (Service) | Refills reserve ammo + grenades near tagged stations (15 s cooldown) | WeaponService |
+| `src/server/Combat/ResupplyService.luau` | MS (Service) | Refills reserve ammo + grenades near tagged stations (15 s cooldown); death ammo drops (35% reserve) | WeaponService |
 | `src/server/Combat/BotService.luau` | MS (Service) | NPC soldiers: Spawn(team, cf?, class?, respawn?, tier?)/DespawnAll/SetGoal/SetDefaultTier/Count, BotKilled signal; tiers Recruit/Regular/Veteran/Elite | DamageService, StatusService, ProjectileService, MapService (optional), CharacterVisuals (optional) |
 | `src/server/Combat/ArmoryService.luau` | MS (Service) | Weapon finish selection (RequestWeaponSkin), per-weapon stats (kills/headshots from `DamageService.KillCredited`, shots/hits from WeaponService `RecordShot`), mastery unlock toasts | ProfileService, WeaponService, WeaponSkins |
 | `src/shared/Weapons/WeaponSkins.luau` | MS (data) | Weapon finishes + unlock rules (level / kills with weapon), `visual(def, skinId)` | Unlocks |
