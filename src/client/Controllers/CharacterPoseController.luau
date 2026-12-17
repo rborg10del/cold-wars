@@ -104,7 +104,7 @@ local function step(dt: number)
 					local equipped = character:GetAttribute("EquippedWeapon")
 					local holding = equipped ~= nil and equipped ~= ""
 					local aiming = character:GetAttribute("Aiming") == true
-					local target = CharacterPose.compute(stance, lean, pitch, holding, aiming)
+					local target = CharacterPose.compute(stance, lean, pitch, holding, aiming, character:GetAttribute("Reloading") == true)
 					local alpha = if far then 1 else 1 - math.exp(-MovementConfig.StanceBlendSpeed * elapsed)
 					if not far and elapsed == dt then
 						alpha = alphaBase

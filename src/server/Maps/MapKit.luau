@@ -113,6 +113,38 @@ function MapKit.spawn(parent: Instance, team: string, cframe: CFrame): BasePart
 	return marker
 end
 
+-- Ammo resupply station (weapons system's ResupplyService refills ammo near parts
+-- tagged "AmmoResupply"; optional Team attribute restricts it to one faction).
+function MapKit.resupply(parent: Instance, position: Vector3, team: string?): BasePart
+	local CollectionService = game:GetService("CollectionService")
+	local color = if team == "Pathogen" then Color3.fromRGB(120, 220, 60) else Color3.fromRGB(70, 180, 255)
+	local base = MapKit.part(parent, {
+		Name = "ResupplyBase",
+		Size = Vector3.new(5, 1, 5),
+		CFrame = CFrame.new(position + Vector3.new(0, 0.5, 0)),
+		Color = Color3.fromRGB(40, 44, 54),
+		Material = Enum.Material.Metal,
+	})
+	local capsule = MapKit.part(parent, {
+		Name = "AmmoResupply",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(4, 2.4, 2.4),
+		CFrame = CFrame.new(position + Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = color,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+	})
+	if team then
+		capsule:SetAttribute("Team", team)
+	end
+	CollectionService:AddTag(capsule, "AmmoResupply")
+	capsule:SetAttribute("PulseScale", 0.08)
+	CollectionService:AddTag(capsule, "Pulse")
+	MapKit.light(capsule, color, 14, 1.5)
+	local _ = base
+	return capsule
+end
+
 -- Glowing light source helper.
 function MapKit.light(part: BasePart, color: Color3, range: number, brightness: number?)
 	local light = Instance.new("PointLight")

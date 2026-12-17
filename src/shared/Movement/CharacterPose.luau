@@ -77,9 +77,13 @@ local AIM_POSE: Offsets = {
 	LeftShoulder = A(1.55, 0, -0.75),
 }
 
+-- Reloading: support hand drops to the magazine well.
+local RELOAD_LEFT = A(0.7, 0, -0.3)
+
 -- Returns the target offset per joint for the given state.
--- `holding` = a weapon is equipped (character attribute EquippedWeapon), `aiming` = attribute Aiming.
-function CharacterPose.compute(stance: string, lean: number, pitch: number, holding: boolean?, aiming: boolean?): Offsets
+-- `holding` = a weapon is equipped (character attribute EquippedWeapon), `aiming` = attribute Aiming,
+-- `reloading` = attribute Reloading.
+function CharacterPose.compute(stance: string, lean: number, pitch: number, holding: boolean?, aiming: boolean?, reloading: boolean?): Offsets
 	local base = STANCE_POSES[stance] or STANCE_POSES.Stand
 	local out: Offsets = {}
 	for joint in CharacterPose.Joints do
@@ -89,6 +93,9 @@ function CharacterPose.compute(stance: string, lean: number, pitch: number, hold
 		local arms = if aiming then AIM_POSE else HOLD_POSE
 		for joint, offset in arms do
 			out[joint] = offset
+		end
+		if reloading and not aiming then
+			out.LeftShoulder = RELOAD_LEFT
 		end
 	end
 

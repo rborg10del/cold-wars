@@ -388,6 +388,12 @@ function SkinStage.build(parent: Instance)
 		Immune = row(-60, "Immune", 400),
 	}
 
+	-- Ammo resupply near each spawn (initial and forward).
+	MapKit.resupply(props, Vector3.new(70, 0, 440), "Pathogen")
+	MapKit.resupply(props, Vector3.new(70, 0, 260), "Pathogen")
+	MapKit.resupply(props, Vector3.new(70, 0, -60), "Immune")
+	MapKit.resupply(props, Vector3.new(80, 0, -445), "Immune")
+
 	local objectives: { any } = {
 		{
 			Id = "A",

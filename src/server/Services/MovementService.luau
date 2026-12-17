@@ -86,7 +86,7 @@ local function refreshPose(character: Model)
 	local pitch = (character:GetAttribute("LookPitch") or 0) :: number
 	local holding = character:GetAttribute("EquippedWeapon") ~= nil and character:GetAttribute("EquippedWeapon") ~= ""
 	local aiming = character:GetAttribute("Aiming") == true
-	CharacterPose.write(motors, bases, CharacterPose.compute(stance, lean, pitch, holding, aiming))
+	CharacterPose.write(motors, bases, CharacterPose.compute(stance, lean, pitch, holding, aiming, character:GetAttribute("Reloading") == true))
 end
 
 function MovementService:GetStance(player: Player): string
@@ -231,7 +231,7 @@ function MovementService:Start()
 
 	-- Weapon hold/aim state changes the server-side arm pose (hitboxes).
 	Loader.get("CharacterService").CharacterSpawned:Connect(function(_player: Player, character: Model)
-		for _, name in { "Aiming", "EquippedWeapon" } do
+		for _, name in { "Aiming", "EquippedWeapon", "Reloading" } do
 			character:GetAttributeChangedSignal(name):Connect(function()
 				refreshPose(character)
 			end)

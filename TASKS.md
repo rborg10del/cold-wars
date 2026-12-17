@@ -54,7 +54,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 - [ ] [ ] Audio pass (needs real sound assets — see PROJECT_STATE asset list)
 
 ## Phase 7 — Progression, balance, polish
-- [ ] DataStore profile: XP, levels, kills, wins
+- [x] [F] DataStore profile: XP, levels, kills, wins
 - [x] [W] Class selection (Neutrophil, Macrophage, T-cell / Influenza, Corona, Bacterium) — key B, see docs/WEAPONS.md §4
 - [ ] Unlocks and cosmetics
 - [ ] Additional modes: Elimination, Domination, Survival

@@ -1,0 +1,262 @@
+--!strict
+--[[
+	ProfileService (ModuleScript, ServerScriptService.Server.Services.ProfileService)
+
+	Persistent player profiles (DataStoreService): XP, level and lifetime stats.
+	- Loads on join (with retries); saves on leave, every AutosaveInterval, and on
+	  server shutdown (BindToClose).
+	- If DataStores are unavailable (e.g. Studio without "Enable Studio Access to
+	  API Services"), profiles still work for the session but are not saved; a
+	  single warning is printed.
+	- Replicates player attributes: Level, XP, XPToNext (for UI).
+	- Awards XP from combat (DamageService.Killed), objectives and match results,
+	  and fires the Notify remote ("XP", {Amount, Reason, Level, LeveledUp}).
+
+	Stored data (version 1):
+		{ Version = 1, XP = n, Level = n, Kills = n, Deaths = n, Assists = n,
+		  Wins = n, Losses = n, Matches = n, ObjectivesCaptured = n }
+
+	API:
+		ProfileService:Get(player): table?
+		ProfileService:AddXp(player, amount, reason)
+		ProfileService:Increment(player, statName, amount?)
+]]
+
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local ProgressionConfig = require(Shared.Config.ProgressionConfig)
+local GameConfig = require(Shared.Config.GameConfig)
+local Remotes = require(Shared.Net.Remotes)
+local Loader = require(Shared.Util.Loader)
+
+local ProfileService = {
+	Priority = 50,
+}
+
+type Profile = {
+	Version: number,
+	XP: number,
+	Level: number,
+	Kills: number,
+	Deaths: number,
+	Assists: number,
+	Wins: number,
+	Losses: number,
+	Matches: number,
+	ObjectivesCaptured: number,
+}
+
+local profiles: { [Player]: Profile } = {}
+local loaded: { [Player]: boolean } = {} -- true only if loaded from the store (safe to save)
+local store: DataStore? = nil
+local storeWarned = false
+
+local function defaultProfile(): Profile
+	return {
+		Version = 1,
+		XP = 0,
+		Level = 1,
+		Kills = 0,
+		Deaths = 0,
+		Assists = 0,
+		Wins = 0,
+		Losses = 0,
+		Matches = 0,
+		ObjectivesCaptured = 0,
+	}
+end
+
+local function keyFor(player: Player): string
+	return `player_{player.UserId}`
+end
+
+local function publish(player: Player)
+	local profile = profiles[player]
+	if profile then
+		player:SetAttribute("Level", profile.Level)
+		player:SetAttribute("XP", profile.XP)
+		player:SetAttribute("XPToNext", ProgressionConfig.xpToNext(profile.Level))
+	end
+end
+
+local function load(player: Player)
+	local profile = defaultProfile()
+	local ok = false
+	if store then
+		for attempt = 1, 3 do
+			local success, result = pcall(function()
+				return (store :: DataStore):GetAsync(keyFor(player))
+			end)
+			if success then
+				ok = true
+				if type(result) == "table" then
+					for k, v in result do
+						if (profile :: any)[k] ~= nil and type(v) == type((profile :: any)[k]) then
+							(profile :: any)[k] = v
+						end
+					end
+				end
+				break
+			end
+			warn(`[ProfileService] load attempt {attempt} failed for {player.Name}: {result}`)
+			task.wait(attempt)
+		end
+	end
+	if player.Parent ~= Players then
+		return
+	end
+	profiles[player] = profile
+	loaded[player] = ok
+	publish(player)
+end
+
+local function save(player: Player)
+	local profile = profiles[player]
+	if not profile or not store or not loaded[player] then
+		return
+	end
+	local data = table.clone(profile)
+	local success, err = pcall(function()
+		(store :: DataStore):SetAsync(keyFor(player), data, { player.UserId })
+	end)
+	if not success then
+		warn(`[ProfileService] save failed for {player.Name}: {err}`)
+	end
+end
+
+function ProfileService:Get(player: Player): Profile?
+	return profiles[player]
+end
+
+function ProfileService:Increment(player: Player, stat: string, amount: number?)
+	local profile = profiles[player] :: any
+	if profile and type(profile[stat]) == "number" then
+		profile[stat] += amount or 1
+	end
+end
+
+function ProfileService:AddXp(player: Player, amount: number, reason: string)
+	local profile = profiles[player]
+	if not profile or amount <= 0 then
+		return
+	end
+	profile.XP += amount
+	local leveledUp = false
+	while profile.Level < ProgressionConfig.MaxLevel and profile.XP >= ProgressionConfig.xpToNext(profile.Level) do
+		profile.XP -= ProgressionConfig.xpToNext(profile.Level)
+		profile.Level += 1
+		leveledUp = true
+	end
+	publish(player)
+	Remotes.event(Remotes.Names.Notify):FireClient(player, "XP", {
+		Amount = amount,
+		Reason = reason,
+		Level = profile.Level,
+		LeveledUp = leveledUp,
+	})
+end
+
+function ProfileService:Init()
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(ProgressionConfig.DataStoreName)
+	end)
+	if ok then
+		store = result
+	elseif not storeWarned then
+		storeWarned = true
+		warn(`[ProfileService] DataStores unavailable, progress won't be saved this session: {result}`)
+	end
+
+	Players.PlayerAdded:Connect(load)
+	Players.PlayerRemoving:Connect(function(player)
+		save(player)
+		profiles[player] = nil
+		loaded[player] = nil
+	end)
+	game:BindToClose(function()
+		local threads = {}
+		for _, player in Players:GetPlayers() do
+			table.insert(threads, task.spawn(save, player))
+		end
+		task.wait(2)
+	end)
+end
+
+function ProfileService:Start()
+	for _, player in Players:GetPlayers() do
+		if not profiles[player] then
+			task.spawn(load, player)
+		end
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(ProgressionConfig.AutosaveInterval)
+			for _, player in Players:GetPlayers() do
+				task.spawn(save, player)
+			end
+		end
+	end)
+
+	local Xp = ProgressionConfig.Xp
+
+	local okDamage, damageService = pcall(Loader.get, "DamageService")
+	if okDamage and damageService and damageService.Killed then
+		damageService.Killed:Connect(function(victim: Player?, killer: Player?, _weaponId: any, assisters: { Player }?)
+			if victim == nil then
+				return
+			end
+			self:Increment(victim, "Deaths")
+			if killer and killer ~= victim then
+				self:Increment(killer, "Kills")
+				self:AddXp(killer, Xp.Kill, "Elimination")
+			end
+			if type(assisters) == "table" then
+				for _, assister in assisters do
+					if typeof(assister) == "Instance" and assister:IsA("Player") and assister ~= killer then
+						self:Increment(assister, "Assists")
+						self:AddXp(assister, Xp.Assist, "Assist")
+					end
+				end
+			end
+		end)
+	end
+
+	local ObjectiveService = Loader.get("ObjectiveService")
+	ObjectiveService.ObjectiveCompleted:Connect(function(_index: number, def: any, inZone: { Player }?)
+		local list: { Player } = if type(inZone) == "table" then inZone else {}
+		for _, player in list do
+			self:Increment(player, "ObjectivesCaptured")
+			self:AddXp(player, Xp.ObjectiveCapture, if def.Kind == "Core" then "Core destroyed" else "Objective captured")
+		end
+	end)
+
+	local MatchService = Loader.get("MatchService")
+	MatchService.MatchEnded:Connect(function(winner: string)
+		for _, player in Players:GetPlayers() do
+			local team = player:GetAttribute("Team")
+			if team == "Immune" or team == "Pathogen" then
+				self:Increment(player, "Matches")
+				if team == winner then
+					self:Increment(player, "Wins")
+					self:AddXp(player, Xp.MatchWin, "Victory")
+				else
+					self:Increment(player, "Losses")
+					self:AddXp(player, Xp.MatchLoss, "Match complete")
+				end
+			end
+		end
+	end)
+	MatchService.StageWon:Connect(function()
+		for _, player in Players:GetPlayers() do
+			if player:GetAttribute("Team") == GameConfig.AttackingTeam then
+				self:AddXp(player, Xp.StageWin, "Stage breached")
+			end
+		end
+	end)
+end
+
+return ProfileService

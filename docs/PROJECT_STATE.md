@@ -17,6 +17,8 @@ Last updated: 2026-12-17 (foundation thread)
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/CinematicController.luau` | StarterPlayerScripts.Client.Controllers.CinematicController | MS (Controller) | Local-only defeat cutscene | Remotes (Notify), CameraController |
@@ -33,15 +35,23 @@ Last updated: 2026-12-17 (foundation thread)
 | Match state machine: Lobby → Stage intro → Stage (timer, objectives) → transition → … → End; replicated via ReplicatedStorage.Match attributes | Done | `src/server/Services/MatchService.luau` |
 | Objectives: ordered capture zones + destructible cores, forward spawns, bonus time | Done | `src/server/Services/ObjectiveService.luau` |
 | Stage 1 "The Skin" map (400×940 studs: skin plates, pore tunnel, giant hairs, fallen-hair bridge, capillary ridges, sweat gland, membrane node core) | Done | `src/server/Maps/SkinStage.luau` |
-| Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
+| Stage 2 "The Nose" map (280×880 cavern: nasal hair forest, turbinate shelves, airflow flank tunnel, mucus barriers + slowing puddles, cilia fields, gland capture, olfactory gateway core) | Done | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
+| `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` |
-| Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Maps/BrainStage.luau` |
+| Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
+| `src/server/Maps/BrainStage.luau` |
 | Weapon hold/aim arm pose layer (reads EquippedWeapon / Aiming attributes) | Done | CharacterPose, CharacterPoseController, MovementService |
 | Host-defeat cinematic (giant classic human, vitals monitor, X eyes, physics ragdoll, letterbox), plays when Pathogens win the final stage | Done | `src/client/Controllers/CinematicController.luau` (+ CameraController:SetCinematic, MatchEnd payload `Cinematic`) |
 | Scoreboard (hold Tab) + automatic match-end screen with MVP; default PlayerList disabled | Done | `src/client/Controllers/ScoreboardController.luau` |
+| Player profiles (DataStore): XP, level, lifetime stats; XP for kills/assists/objectives/stage/match; XP toast | Done | `src/server/Services/ProfileService.luau`, `src/shared/Config/ProgressionConfig.luau`, HudController |
+| Ammo resupply stations in every map (weapons ResupplyService hook) | Done | `MapKit.resupply` |
 | Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only) | Done | `src/client/Controllers/EnvironmentController.luau` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/CinematicController.luau` | StarterPlayerScripts.Client.Controllers.CinematicController | MS (Controller) | Local-only defeat cutscene | Remotes (Notify), CameraController |
@@ -77,6 +87,8 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Plays/blends locomotion + action animation slots | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
+| `src/server/Services/ProfileService.luau` | ServerScriptService.Server.Services.ProfileService | MS (Service) | DataStore profiles, XP/levels, stat tracking | ProgressionConfig, DamageService (optional), ObjectiveService, MatchService |
+| `src/shared/Config/ProgressionConfig.luau` | ReplicatedStorage.Shared.Config.ProgressionConfig | MS | XP rewards, level curve, DataStore name | — |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/CinematicController.luau` | StarterPlayerScripts.Client.Controllers.CinematicController | MS (Controller) | Local-only defeat cutscene | Remotes (Notify), CameraController |
@@ -95,7 +107,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | LookUpdate | UnreliableRemoteEvent | C→S | pitch: number, lean: number | MovementService (clamp, quantize, throttle) |
 | RequestTeam | RemoteFunction | C→S | team: string → (ok, team) | TeamService (balance, 1/s limit) |
 | MatchState | RemoteEvent | S→C | state table | — |
-| Notify | RemoteEvent | S→C | kind, payload: StageStart {Index,Count,Title,Subtitle}, ObjectiveCaptured {Index,Name,Kind}, StageWon {Index,Title}, MatchEnd {Winner,Reason,Cinematic} | — |
+| Notify | RemoteEvent | S→C | kind, payload: StageStart {Index,Count,Title,Subtitle}, ObjectiveCaptured {Index,Name,Kind}, StageWon {Index,Title}, MatchEnd {Winner,Reason,Cinematic}, XP {Amount,Reason,Level,LeveledUp} (to one player) | — |
 
 ## Client APIs (for weapons/abilities/UI)
 - `CameraController`: `GetLook()`, `GetLookCFrame()`, `IsFirstPerson()`, `AddRecoil(pitchDeg, yawDeg)` (persistent), `Kick(p, y, r)` (spring), `SetFovOverride(source, fov|nil)`, `SetSensitivityMultiplier(source, m|nil)`, `SetMouseUnlocked(source, bool)`.
@@ -111,6 +123,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Character | Lean | number | MovementService | -1..1 |
 | Character | LookPitch | number | MovementService | radians, + up |
 | Character | SpawnProtected | bool | CharacterService | Combat must ignore damage while true |
+| Player | Level, XP, XPToNext | number | ProfileService | Progression (UI) |
 | Humanoid | BaseHipHeight | number | CharacterService | HipHeight before stance offsets |
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |
 
@@ -135,6 +148,7 @@ See `TASKS.md` (ordered). Current focus: Phase 1–2 (foundation thread), Phase 
 - Default R15 Animate script still plays the stock walk/run; procedural pose layers on top. Real animations are an asset dependency.
 - Faction bodies are larger than the R15 hitbox (visual blob vs. hit parts). Revisit when real models exist.
 - Ladder climbing is disabled (conflicts with mantle).
+- Profiles save only when DataStores are reachable. In Studio enable Game Settings → Security → "Enable Studio Access to API Services" to test saving.
 
 ## Weapons & combat (maintained by the weapons thread)
 Full design + balance tables: `docs/WEAPONS.md`.

@@ -57,6 +57,10 @@ Solo testing tip: in `src/shared/Config/GameConfig.luau` lower `LobbyTime` and `
 
 See `CLAUDE.md` for architecture rules and `docs/PROJECT_STATE.md` for the running record of every script, system, asset dependency and outstanding task. `TASKS.md` is the ordered roadmap. `docs/DECISIONS.md` lists design/technical decisions you can overturn.
 
+## Saving progress (XP / levels)
+
+Player profiles use DataStores. To test saving in Studio: Home → Game Settings → Security → turn on **Enable Studio Access to API Services** (the place must be published first). Without it the game still runs; progress just isn't saved.
+
 ## Troubleshooting
 
 - **Rojo says "connection refused"**: `rojo serve` is not running, or it is running in a different folder.

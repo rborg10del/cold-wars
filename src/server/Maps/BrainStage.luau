@@ -265,6 +265,12 @@ function BrainStage.build(parent: Instance)
 		return list
 	end
 
+	-- Ammo resupply near each spawn (initial and forward).
+	MapKit.resupply(props, Vector3.new(60, 0, 435), "Pathogen")
+	MapKit.resupply(props, Vector3.new(60, 0, 170), "Pathogen")
+	MapKit.resupply(props, Vector3.new(60, 0, -60), "Immune")
+	MapKit.resupply(props, Vector3.new(60, 0, -435), "Immune")
+
 	local objectives: { any } = {
 		{
 			Id = "A",

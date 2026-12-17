@@ -27,7 +27,7 @@
 		ObjectiveService:Stop()
 		ObjectiveService:DamageCore(player, amount)  -- weapons: validates attacker + active core
 		ObjectiveService:GetActive(): (index, def)?
-		ObjectiveService.ObjectiveCompleted: Signal(index, def)
+		ObjectiveService.ObjectiveCompleted: Signal(index, def, attackersInZone: {Player})
 		ObjectiveService.AllCompleted: Signal()
 		ObjectiveService.CoreDamaged: Signal(index, health, maxHealth)
 ]]
@@ -106,8 +106,11 @@ local function makeRing(def: Def): BasePart
 	return ring
 end
 
+local lastAttackersInZone: { Player } = {}
+
 local function countInZone(def: Def): (number, number)
 	local attack, defend = 0, 0
+	table.clear(lastAttackersInZone)
 	local height = def.Height or 24
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
@@ -119,6 +122,7 @@ local function countInZone(def: Def): (number, number)
 			if horizontal <= def.Radius and offset.Y >= -4 and offset.Y <= height then
 				if player:GetAttribute("Team") == attackers then
 					attack += 1
+					table.insert(lastAttackersInZone, player)
 				else
 					defend += 1
 				end
@@ -176,7 +180,7 @@ local function complete(index: number)
 	if def.Kind == "Core" then
 		explodeCore(def)
 	end
-	ObjectiveService.ObjectiveCompleted:Fire(index, def)
+	ObjectiveService.ObjectiveCompleted:Fire(index, def, table.clone(lastAttackersInZone))
 
 	if index >= #defs then
 		running = false

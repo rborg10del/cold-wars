@@ -102,6 +102,9 @@ function ProvingGrounds.build(parent: Instance)
 		MapKit.block(parent, "Cover", Vector3.new(8, height, 2), CFrame.new(i * 22, height / 2, -40 + (i % 3) * 18), TRIM)
 	end
 
+	MapKit.resupply(parent, Vector3.new(40, 0, 160), "Immune")
+	MapKit.resupply(parent, Vector3.new(40, 0, -160), "Pathogen")
+
 	return {
 		Spawns = spawns,
 		Objectives = {},

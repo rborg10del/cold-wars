@@ -59,6 +59,7 @@ local statusLabel: TextLabel
 local bannerTitle: TextLabel
 local bannerSubtitle: TextLabel
 local teamMenu: Frame
+local xpToast: TextLabel
 local markers: { [Instance]: BillboardGui } = {}
 local pills: { [Instance]: Frame } = {}
 local match: Folder
@@ -171,6 +172,18 @@ local function build()
 		Position = UDim2.new(0.5, 0, 0.3, 44),
 		Size = UDim2.fromOffset(900, 30),
 		TextSize = 22,
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	})
+
+	-- XP toast (bottom-center, above the combat HUD's corners)
+	xpToast = label(gui, {
+		Name = "XpToast",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.8),
+		Size = UDim2.fromOffset(400, 26),
+		TextSize = 20,
+		TextColor3 = Color3.fromRGB(255, 230, 120),
 		TextTransparency = 1,
 		TextStrokeTransparency = 1,
 	})
@@ -420,8 +433,31 @@ local function update()
 	end
 end
 
+local xpTotal = 0
+local xpToken = 0
+local function showXp(payload: any)
+	xpTotal += tonumber(payload.Amount) or 0
+	xpToken += 1
+	local token = xpToken
+	xpToast.Text = if payload.LeveledUp
+		then `LEVEL UP!  LEVEL {payload.Level}`
+		else `+{xpTotal} XP  {string.upper(tostring(payload.Reason or ""))}`
+	xpToast.TextTransparency = 0
+	xpToast.TextStrokeTransparency = 0.5
+	task.delay(2.2, function()
+		if token == xpToken then
+			xpTotal = 0
+			TweenService:Create(xpToast, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end
+
 local function onNotify(kind: string, payload: any)
 	if type(payload) ~= "table" then
+		return
+	end
+	if kind == "XP" then
+		showXp(payload)
 		return
 	end
 	local myTeam = player:GetAttribute("Team")

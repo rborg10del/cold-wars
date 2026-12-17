@@ -29,6 +29,7 @@
 		MatchService:GetPhase(): string
 		MatchService.PhaseChanged: Signal(phase)
 		MatchService.MatchEnded: Signal(winner, reason)
+		MatchService.StageWon: Signal(index, stage)   -- attackers completed a stage
 ]]
 
 local Players = game:GetService("Players")
@@ -47,6 +48,7 @@ local MatchService = {
 	Priority = 40,
 	PhaseChanged = Signal.new(),
 	MatchEnded = Signal.new(),
+	StageWon = Signal.new(),
 }
 
 local match: Folder
@@ -208,6 +210,7 @@ local function runMatch()
 		if not won then
 			break
 		end
+		MatchService.StageWon:Fire(index, stage)
 		if index == #stages then
 			winner = attackers
 			reason = "The host has fallen"
