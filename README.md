@@ -43,6 +43,7 @@ Delete the default `Baseplate` part and `SpawnLocation` if they exist; the game 
 | Q / E | Lean left / right (hold) |
 | V | Toggle first/third person (debug) |
 | M | Team menu (lobby only) |
+| Tab (hold) | Scoreboard |
 
 ## How a match flows
 

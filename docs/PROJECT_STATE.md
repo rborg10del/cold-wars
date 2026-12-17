@@ -20,6 +20,7 @@ Last updated: 2026-12-17 (foundation thread)
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/CinematicController.luau` | StarterPlayerScripts.Client.Controllers.CinematicController | MS (Controller) | Local-only defeat cutscene | Remotes (Notify), CameraController |
+| `src/client/Controllers/ScoreboardController.luau` | StarterPlayerScripts.Client.Controllers.ScoreboardController | MS (Controller) | Builds PlayerGui.Scoreboard; reads Kills/Deaths/Assists + Match attrs | TeamConfig, Remotes, CinematicController |
 | `src/client/Controllers/HudController.luau` | StarterPlayerScripts.Client.Controllers.HudController | MS (Controller) | Builds PlayerGui.MatchHud, reads Match attributes, Notify banners, team menu | TeamConfig, Remotes, CameraController |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
 | `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |
@@ -37,12 +38,14 @@ Last updated: 2026-12-17 (foundation thread)
 | Stage 3 "The Brain" map (360×900: gyri lane ridges, glial towers + walkable myelinated axon bridges with racing impulses, neurons with dendrite trees, blood vessels with flowing RBCs, synaptic cleft capture, Neural Core) | Done | `src/server/Maps/BrainStage.luau` |
 | Weapon hold/aim arm pose layer (reads EquippedWeapon / Aiming attributes) | Done | CharacterPose, CharacterPoseController, MovementService |
 | Host-defeat cinematic (giant classic human, vitals monitor, X eyes, physics ragdoll, letterbox), plays when Pathogens win the final stage | Done | `src/client/Controllers/CinematicController.luau` (+ CameraController:SetCinematic, MatchEnd payload `Cinematic`) |
+| Scoreboard (hold Tab) + automatic match-end screen with MVP; default PlayerList disabled | Done | `src/client/Controllers/ScoreboardController.luau` |
 | Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only) | Done | `src/client/Controllers/EnvironmentController.luau` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title, timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/CinematicController.luau` | StarterPlayerScripts.Client.Controllers.CinematicController | MS (Controller) | Local-only defeat cutscene | Remotes (Notify), CameraController |
+| `src/client/Controllers/ScoreboardController.luau` | StarterPlayerScripts.Client.Controllers.ScoreboardController | MS (Controller) | Builds PlayerGui.Scoreboard; reads Kills/Deaths/Assists + Match attrs | TeamConfig, Remotes, CinematicController |
 | `src/client/Controllers/HudController.luau` |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
 | Movement: momentum accel/decel, sprint, crouch, slide (slope-aware, steerable), prone, jump (coyote, buffer, slide-jump carry), hard landing, mantle, vault, lean | Done | `src/client/Controllers/MovementController.luau` |
@@ -77,6 +80,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/server/Maps/BrainStage.luau` | ServerScriptService.Server.Maps.BrainStage | MS (map) | Stage 3 (final) map | MapKit |
 | `src/server/Maps/NoseStage.luau` | ServerScriptService.Server.Maps.NoseStage | MS (map) | Stage 2 map | MapKit |
 | `src/client/Controllers/CinematicController.luau` | StarterPlayerScripts.Client.Controllers.CinematicController | MS (Controller) | Local-only defeat cutscene | Remotes (Notify), CameraController |
+| `src/client/Controllers/ScoreboardController.luau` | StarterPlayerScripts.Client.Controllers.ScoreboardController | MS (Controller) | Builds PlayerGui.Scoreboard; reads Kills/Deaths/Assists + Match attrs | TeamConfig, Remotes, CinematicController |
 | `src/client/Controllers/HudController.luau` | StarterPlayerScripts.Client.Controllers.HudController | MS (Controller) | Builds PlayerGui.MatchHud, reads Match attributes, Notify banners, team menu | TeamConfig, Remotes, CameraController |
 | `src/client/Controllers/CharacterPoseController.luau` | StarterPlayerScripts.Client.Controllers.CharacterPoseController | MS (Controller) | Smooth third-person poses for every character | CharacterPose, MovementController, CameraController |
 | `src/server/Services/MatchService.luau` | ServerScriptService.Server.Services.MatchService | MS (Service) | Match/stage state machine, timers, scores, Notify events | MapService, TeamService, CharacterService, ObjectiveService, DamageService (optional) |

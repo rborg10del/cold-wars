@@ -48,7 +48,7 @@ Owner tags: [F] foundation thread, [W] weapons thread.
 
 ## Phase 6 — UI, audio, VFX, cinematics
 - [x] [F] HUD: health, ammo, abilities, objective bar, stage indicator, timer, team score (faction-themed)
-- [ ] [F] Scoreboard and match-end screen
+- [x] [F] Scoreboard and match-end screen
 - [x] [F] Defeat cinematic: core destroyed → human character, X eyes, ragdoll, victory/defeat text
 - [x] [W] Abilities framework (cooldowns validated on server) + first ability per faction (weapons thread took this over)
 - [ ] [ ] Audio pass (needs real sound assets — see PROJECT_STATE asset list)
