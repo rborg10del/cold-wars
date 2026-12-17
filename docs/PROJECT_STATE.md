@@ -32,19 +32,6 @@ Last updated: 2026-12-17 (foundation thread, debug panel)
 | Zones helper: players + combat bots counted in objective/control/survival zones; bots get goals from objectives | Done | `src/server/Match/Zones.luau` |
 | Per-map ambience: camera-following floating motes, host heartbeat (lub-dub light pulse, PulseSync tissue throbs with it, BPM rises as Survival vitality falls), glowing heartbeat veins laid on walkable surfaces at map load, giant out-of-bounds vistas (Skin: towering hairs + skin mounds; Brain: cortex folds) | Done | `src/shared/Config/AmbienceConfig.luau`, `src/client/Controllers/AmbienceController.luau`, `MapKit.surfaceVeins`, MapService |
 | Environmental animation (CollectionService tags Sway / Pulse / Flow, client-only, attributes cached) | Done | `src/client/Controllers/AmbienceController.luau` | StarterPlayerScripts.Client.Controllers.AmbienceController | MS (Controller) | Camera motes, heartbeat light pulse, `GetHeartbeat()` | AmbienceConfig |
-| `src/shared/Config/AmbienceConfig.luau` | ReplicatedStorage.Shared.Config.AmbienceConfig | MS | Per-map motes/heartbeat/vein tunables, `beat()` envelope | — |
-| `src/client/Controllers/TouchControlsController.luau` | StarterPlayerScripts.Client.Controllers.TouchControlsController | MS (Controller) | On-screen touch buttons + `AddButton` API | TouchConfig, MovementController |
-| `src/shared/Config/TouchConfig.luau` | ReplicatedStorage.Shared.Config.TouchConfig | MS | Touch button sizes and reserved slots | — |
-| `src/client/Controllers/SettingsController.luau` | StarterPlayerScripts.Client.Controllers.SettingsController | MS (Controller) | Settings panel, applies + saves settings, `Get`/`Changed` | SettingsConfig, CameraController, AmbienceController, Remotes |
-| `src/shared/Config/SettingsConfig.luau` | ReplicatedStorage.Shared.Config.SettingsConfig | MS | Setting definitions, `sanitize`, `display` | — |
-| `src/client/Controllers/TitleController.luau` | StarterPlayerScripts.Client.Controllers.TitleController | MS (Controller) | Join title screen + map orbit camera, `IsActive()` | GameConfig, TeamConfig, CameraController, MovementController, AmbienceController |
-| `src/client/Controllers/CompassController.luau` | StarterPlayerScripts.Client.Controllers.CompassController | MS (Controller) | Compass strip + objective bearings (30 Hz) | CameraController, TitleController, CinematicController |
-| `src/shared/Config/ChallengeConfig.luau` | ReplicatedStorage.Shared.Config.ChallengeConfig | MS | Daily challenge pool, `forDay(day)` | — |
-| `src/client/Controllers/SoundController.luau` | StarterPlayerScripts.Client.Controllers.SoundController | MS (Controller) | Plays SoundConfig sounds (`Play`, `Loop`, `Footstep`) | SoundConfig |
-| `src/shared/Config/SoundConfig.luau` | ReplicatedStorage.Shared.Config.SoundConfig | MS | Foundation sound ids (empty) + surface rules | — |
-| `src/server/Services/DebugService.luau` | ServerScriptService.Server.Services.DebugService | MS (Service) | DebugCommand handler (Studio/owner only), sets DebugAdmin | MatchService, BotService, ProfileService, CharacterService |
-| `src/client/Controllers/DebugController.luau` | StarterPlayerScripts.Client.Controllers.DebugController | MS (Controller) | F4 debug panel | GameConfig, Remotes, CameraController |
-| `src/client/Controllers/EnvironmentController.luau` |
 | Touch controls for phones/tablets: sprint toggle, crouch/slide, prone, hold-to-lean; shown only while the last input is touch; `AddButton` API with reserved slots for weapon buttons | Done | `src/client/Controllers/TouchControlsController.luau`, `src/shared/Config/TouchConfig.luau`, `MovementController:PressAction` |
 | Player settings panel (P / gear): look + ADS sensitivity, FOV, camera bob, particles, heartbeat pulse; saved in the profile | Done | `src/client/Controllers/SettingsController.luau`, `src/shared/Config/SettingsConfig.luau`, ProfileService (SaveSettings) |
 | Title screen once per session (orbiting map camera, heartbeat-pulsing logo, faction blurbs, DEPLOY); skipped in Studio by default | Done | `src/client/Controllers/TitleController.luau`, `GameConfig.TitleScreen` |
@@ -63,6 +50,18 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 
 | Path (repo) | Studio path | Type | Purpose | Depends on |
 |---|---|---|---|---|
+| `src/shared/Config/AmbienceConfig.luau` | ReplicatedStorage.Shared.Config.AmbienceConfig | MS | Per-map motes/heartbeat/vein tunables, `beat()` envelope | — |
+| `src/client/Controllers/TouchControlsController.luau` | StarterPlayerScripts.Client.Controllers.TouchControlsController | MS (Controller) | On-screen touch buttons + `AddButton` API | TouchConfig, MovementController |
+| `src/shared/Config/TouchConfig.luau` | ReplicatedStorage.Shared.Config.TouchConfig | MS | Touch button sizes and reserved slots | — |
+| `src/client/Controllers/SettingsController.luau` | StarterPlayerScripts.Client.Controllers.SettingsController | MS (Controller) | Settings panel, applies + saves settings, `Get`/`Changed` | SettingsConfig, CameraController, AmbienceController, Remotes |
+| `src/shared/Config/SettingsConfig.luau` | ReplicatedStorage.Shared.Config.SettingsConfig | MS | Setting definitions, `sanitize`, `display` | — |
+| `src/client/Controllers/TitleController.luau` | StarterPlayerScripts.Client.Controllers.TitleController | MS (Controller) | Join title screen + map orbit camera, `IsActive()` | GameConfig, TeamConfig, CameraController, MovementController, AmbienceController |
+| `src/client/Controllers/CompassController.luau` | StarterPlayerScripts.Client.Controllers.CompassController | MS (Controller) | Compass strip + objective bearings (30 Hz) | CameraController, TitleController, CinematicController |
+| `src/shared/Config/ChallengeConfig.luau` | ReplicatedStorage.Shared.Config.ChallengeConfig | MS | Daily challenge pool, `forDay(day)` | — |
+| `src/client/Controllers/SoundController.luau` | StarterPlayerScripts.Client.Controllers.SoundController | MS (Controller) | Plays SoundConfig sounds (`Play`, `Loop`, `Footstep`) | SoundConfig |
+| `src/shared/Config/SoundConfig.luau` | ReplicatedStorage.Shared.Config.SoundConfig | MS | Foundation sound ids (empty) + surface rules | — |
+| `src/server/Services/DebugService.luau` | ServerScriptService.Server.Services.DebugService | MS (Service) | DebugCommand handler (Studio/owner only), sets DebugAdmin | MatchService, BotService, ProfileService, CharacterService |
+| `src/client/Controllers/DebugController.luau` | StarterPlayerScripts.Client.Controllers.DebugController | MS (Controller) | F4 debug panel | GameConfig, Remotes, CameraController |
 | `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Removes stock Animate + suppresses its tracks; plays/blends locomotion + action slots when filled | AnimationConfig, MovementController |
 | `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds, `Procedural` gait tunables | — |
