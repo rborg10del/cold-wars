@@ -37,6 +37,13 @@ local GameConfig = {
 		HostVitality = 100,
 		DrainPerBotPerSecond = 2.5, -- while a bot stands in the core zone with no defender inside
 		WaveTimeLimit = 4 * 60,
+		-- Bot difficulty tier per wave (BotService tiers); the last entry whose FromWave is reached wins.
+		TierByWave = {
+			{ FromWave = 1, Tier = "Recruit" },
+			{ FromWave = 3, Tier = "Regular" },
+			{ FromWave = 7, Tier = "Veteran" },
+		},
+		FinalWaveElites = 3, -- this many bots on the last wave spawn as "Elite"
 	},
 	Domination = {
 		ScoreTarget = 250, -- first team to this many points wins

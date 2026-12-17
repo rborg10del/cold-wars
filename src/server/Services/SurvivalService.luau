@@ -90,12 +90,20 @@ function SurvivalService:Run(data: any): boolean
 		notifyAll("StageStart", { Index = wave, Count = config.Waves, Title = `WAVE {wave}`, Subtitle = `{count} pathogens incoming` })
 
 		local classes = { "Influenza", "Swarm", "Bacterium" }
+		local tier = "Regular"
+		for _, step in config.TierByWave do
+			if wave >= step.FromWave then
+				tier = step.Tier
+			end
+		end
+		local elites = if wave == config.Waves then config.FinalWaveElites else 0
 		for i = 1, count do
 			local spawnCFrame = if #botSpawns > 0 then botSpawns[(i - 1) % #botSpawns + 1] else nil
 			if spawnCFrame then
 				spawnCFrame += Vector3.new(math.random(-6, 6), 3, math.random(-6, 6))
 			end
-			pcall(bots.Spawn, bots, "Pathogen", spawnCFrame, classes[(i - 1) % #classes + 1], false)
+			local botTier = if i <= elites then "Elite" else tier
+			pcall(bots.Spawn, bots, "Pathogen", spawnCFrame, classes[(i - 1) % #classes + 1], false, botTier)
 			if i % 4 == 0 then
 				task.wait(0.5) -- stagger spawns
 			end
