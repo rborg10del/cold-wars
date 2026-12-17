@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (foundation thread, sound hooks)
+Last updated: 2026-12-17 (foundation thread, debug panel)
 
 ## Implemented systems
 | System | Status | Files |
@@ -42,6 +42,8 @@ Last updated: 2026-12-17 (foundation thread, sound hooks)
 | `src/shared/Config/ChallengeConfig.luau` | ReplicatedStorage.Shared.Config.ChallengeConfig | MS | Daily challenge pool, `forDay(day)` | — |
 | `src/client/Controllers/SoundController.luau` | StarterPlayerScripts.Client.Controllers.SoundController | MS (Controller) | Plays SoundConfig sounds (`Play`, `Loop`, `Footstep`) | SoundConfig |
 | `src/shared/Config/SoundConfig.luau` | ReplicatedStorage.Shared.Config.SoundConfig | MS | Foundation sound ids (empty) + surface rules | — |
+| `src/server/Services/DebugService.luau` | ServerScriptService.Server.Services.DebugService | MS (Service) | DebugCommand handler (Studio/owner only), sets DebugAdmin | MatchService, BotService, ProfileService, CharacterService |
+| `src/client/Controllers/DebugController.luau` | StarterPlayerScripts.Client.Controllers.DebugController | MS (Controller) | F4 debug panel | GameConfig, Remotes, CameraController |
 | `src/client/Controllers/EnvironmentController.luau` |
 | Touch controls for phones/tablets: sprint toggle, crouch/slide, prone, hold-to-lean; shown only while the last input is touch; `AddButton` API with reserved slots for weapon buttons | Done | `src/client/Controllers/TouchControlsController.luau`, `src/shared/Config/TouchConfig.luau`, `MovementController:PressAction` |
 | Player settings panel (P / gear): look + ADS sensitivity, FOV, camera bob, particles, heartbeat pulse; saved in the profile | Done | `src/client/Controllers/SettingsController.luau`, `src/shared/Config/SettingsConfig.luau`, ProfileService (SaveSettings) |
@@ -50,6 +52,7 @@ Last updated: 2026-12-17 (foundation thread, sound hooks)
 | Daily challenges (3 per UTC day from a pool, same for everyone; XP on completion; shown under the Tab scoreboard) | Done | `src/shared/Config/ChallengeConfig.luau`, ProfileService (`Progress`), ScoreboardController |
 | Map vote in the lobby for Domination/Elimination/Survival (M menu; most votes wins, ties random) | Done | MatchService (`VoteMap`), HudController |
 | Foundation sound hooks (3D footsteps by surface for every body, landing, slide loop, mantle; match stingers, XP/level-up, victory/defeat, Survival heartbeat thump, cinematic flatline); all ids empty until chosen | Done (no ids) | `src/shared/Config/SoundConfig.luau`, `src/client/Controllers/SoundController.luau` |
+| Debug panel (F4, Studio or place owner only): skip phase, next mode, spawn/clear bots, +XP, respawn, progress challenges | Done | `src/server/Services/DebugService.luau`, `src/client/Controllers/DebugController.luau`, `MatchService:SkipPhase/SetNextMode` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title + Invasion route (SKIN ▸ NOSE ▸ BRAIN), timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
@@ -105,6 +108,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | StanceChanged | RemoteEvent | C→S, S→C | stance: string (S→C = correction) | MovementService (rate limit, slide speed) |
 | LookUpdate | UnreliableRemoteEvent | C→S | pitch: number, lean: number | MovementService (clamp, quantize, throttle) |
 | RequestStrain | RemoteFunction | C→S | team, strainId → (ok, message) | ProfileService (level check) |
+| DebugCommand | RemoteEvent | C→S | (command, arg) — Studio/place owner only | DebugService |
 | VoteMap | RemoteEvent | C→S | stageId (lobby only) | MatchService |
 | SaveSettings | RemoteEvent | C→S | { [settingId]: value } (≤1/s, sanitized) | ProfileService |
 | RequestTeam | RemoteFunction | C→S | team: string → (ok, team) | TeamService (balance, 1/s limit) |
@@ -133,6 +137,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | Player | Level, XP, XPToNext | number | ProfileService | Progression (UI) |
 | Player | StrainImmune, StrainPathogen | string | ProfileService | Selected cosmetic strain per faction |
 | Player | Setting_<Id>, SettingsLoaded | number/bool | ProfileService | Saved player settings (SettingsConfig ids) |
+| Player | DebugAdmin | bool | DebugService | May use the F4 debug panel |
 | Player | Challenges | string (JSON) | ProfileService | Today's challenges: [{Id, Text, Goal, Progress, Done, Xp}] |
 | Humanoid | BaseHipHeight | number | CharacterService | HipHeight before stance offsets |
 | Motor6D | BaseC0 | CFrame | CharacterPose.tagBase | Original joint C0 for the pose layer |

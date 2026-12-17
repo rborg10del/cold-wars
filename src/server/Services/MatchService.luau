@@ -91,6 +91,7 @@ function MatchService:GetPhase(): string
 	return phase
 end
 
+
 local function playableStages(): { any }
 	local list = {}
 	for _, stage in GameConfig.Stages do
@@ -168,6 +169,28 @@ local function pickVotedStage(pool: { any }): any
 	match:SetAttribute("VoteOptions", "")
 	table.clear(votes)
 	return leaders[math.random(1, #leaders)]
+end
+
+-- Debug/admin: end the current timed phase now (no effect on untimed phases).
+function MatchService:SkipPhase()
+	local endsAt = (match:GetAttribute("PhaseEndsAt") or 0) :: number
+	if endsAt > 0 then
+		match:SetAttribute("PhaseEndsAt", now())
+	end
+end
+
+-- Debug/admin: make `mode` the next match's mode (must be in GameConfig.ModeRotation).
+function MatchService:SetNextMode(mode: string): boolean
+	local index = table.find(GameConfig.ModeRotation, mode)
+	if not index then
+		return false
+	end
+	modeIndex = index - 1
+	if phase == "Lobby" then
+		match:SetAttribute("NextMode", mode)
+		openVote(mode)
+	end
+	return true
 end
 
 local function resetScores()
