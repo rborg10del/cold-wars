@@ -45,7 +45,7 @@ local weights: { [string]: number } = {} -- current blended weight per locomotio
 local currentState = "Idle"
 local fadeRate = 1 / AnimationConfig.FadeTime
 local rootPart: BasePart? = nil
-local edges = { airborne = false, mantle = false, dive = false, lowestVy = 0 }
+local edges = { airborne = false, mantle = false, dive = false, lowestVy = 0, lastY = 0 }
 
 local function loadTracks(character: Model)
 	table.clear(tracks)
@@ -219,7 +219,10 @@ local function step(dt: number)
 		AnimationController:PlayAction("Dive")
 	end
 	edges.dive = state.IsDiving
-	local vy = if root then root.AssemblyLinearVelocity.Y else 0
+	-- Vertical speed from the root's height change (cheap, and the same on every rig).
+	local y = if root then root.CFrame.Position.Y else edges.lastY
+	local vy = if dt > 0 then (y - edges.lastY) / dt else 0
+	edges.lastY = y
 	if state.IsAirborne then
 		if not edges.airborne and vy > 5 then
 			AnimationController:PlayAction("Jump")

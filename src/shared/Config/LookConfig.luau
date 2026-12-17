@@ -97,6 +97,47 @@ LookConfig.Looks = {
 			Rock = Color3.fromRGB(90, 60, 50),
 		},
 	},
+	-- Stage 1: on the skin of the giant face, open sky. Warm late-afternoon sun from the
+	-- attackers' side throws long shadows off hairs, ridges and the nose; skin-pink haze.
+	Face = {
+		Lighting = {
+			Ambient = Color3.fromRGB(70, 50, 52),
+			OutdoorAmbient = Color3.fromRGB(150, 118, 112),
+			Brightness = 3,
+			ClockTime = 16.2,
+			GeographicLatitude = 35,
+			ExposureCompensation = 0.1,
+			ShadowSoftness = 0.2,
+			ColorShift_Top = Color3.fromRGB(255, 220, 196),
+			ColorShift_Bottom = Color3.fromRGB(110, 60, 60),
+		},
+		Atmosphere = {
+			Density = 0.27,
+			Offset = 0.25,
+			Color = Color3.fromRGB(236, 196, 184),
+			Decay = Color3.fromRGB(150, 96, 96),
+			Glare = 0.4,
+			Haze = 1.2,
+		},
+		Bloom = { Intensity = 0.5, Size = 28, Threshold = 1.2 },
+		Grade = {
+			Brightness = 0.01,
+			Contrast = 0.14,
+			Saturation = 0.08,
+			TintColor = Color3.fromRGB(255, 240, 232),
+		},
+		SunRays = { Intensity = 0.08, Spread = 0.5 },
+		DepthOfField = { FarIntensity = 0.1, FocusDistance = 160, InFocusRadius = 160, NearIntensity = 0 },
+		TerrainColors = {
+			Sand = Color3.fromRGB(226, 166, 146), -- skin
+			Salt = Color3.fromRGB(244, 214, 200), -- dry flakes
+			Ground = Color3.fromRGB(206, 132, 120), -- ruddy skin, ledges
+			Mud = Color3.fromRGB(176, 64, 70), -- lip
+			Glacier = Color3.fromRGB(236, 176, 156), -- oily sheen on the nose
+			Basalt = Color3.fromRGB(96, 58, 48), -- pores, the mole
+			Slate = Color3.fromRGB(150, 60, 70), -- inside the nostrils
+		},
+	},
 } :: { [string]: Look }
 
 function LookConfig.get(id: string?): Look?

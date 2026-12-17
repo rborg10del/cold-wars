@@ -9,6 +9,7 @@
 		{ kind = "sway",  part, pivot: CFrame, offset: CFrame, angle: number (rad), speed: number (Hz), phase: number, axis: "X"|"Z" }
 		{ kind = "flow",  part, from: Vector3, to: Vector3, speed: number (studs/s), offset: number (0..1), rotation: CFrame? }
 		{ kind = "drift", part, origin: Vector3, radius: Vector3, speed: number, phase: number, wind: number }
+		{ kind = "blink", part, open: CFrame, closed: CFrame, period: number, offset: number }  -- eyelids
 		{ kind = "pulse", part, size: Vector3, heart: number, breath: number, axes: Vector3? }  -- axes: which size axes scale (rods: 0,1,1)
 
 	"sway" rotates `offset` (the part relative to its pivot) about the pivot; cilia use a phase
@@ -108,6 +109,122 @@ local function stalk(
 		phase = phase,
 		axis = axis,
 	}
+end
+
+-- ── Stage 1: outside, on the face ───────────────────────────────────────────
+-- Ground rises 0 → 40 from the lip (+Z) to the nose; the nose mountain is centred at
+-- (0, 300, −650). Everything here is far beyond the play space and hazed by the atmosphere.
+function Backdrops.NoseStage(folder: Instance, rng: Random): { Item }
+	local items: { any } = {}
+	local SKIN = Color3.fromRGB(226, 166, 146)
+	local SKIN_DARK = Color3.fromRGB(190, 124, 108)
+	local HAIR = Color3.fromRGB(52, 36, 28)
+
+	-- Cheeks rising either side, forehead and brow far up behind the nose.
+	for _, side in { -1, 1 } do
+		ball(folder, Vector3.new(side * 1250, 150, -350), 1700, SKIN, Enum.Material.Sand)
+		ball(folder, Vector3.new(side * 900, 700, -1250), 900, SKIN_DARK, Enum.Material.Sand)
+	end
+	ball(folder, Vector3.new(0, 1900, -2300), 2600, SKIN, Enum.Material.Sand)
+
+	-- The eyes: sclera, iris and pupil looking down at the battlefield; eyelids blink.
+	for _, side in { -1, 1 } do
+		local centre = Vector3.new(side * 760, 1050, -1500)
+		local look = (Vector3.new(0, 0, 300) - centre).Unit
+		ball(folder, centre, 520, Color3.fromRGB(246, 240, 236), Enum.Material.SmoothPlastic)
+		ball(folder, centre + look * 200, 230, Color3.fromRGB(70, 110, 150), Enum.Material.Glass)
+		ball(folder, centre + look * 250, 110, Color3.fromRGB(10, 8, 10), Enum.Material.SmoothPlastic)
+		-- Upper lid: a skin dome that drops over the eye for a quick blink.
+		local lidOpen = CFrame.new(centre + Vector3.new(0, 300, 80))
+		local lidClosed = CFrame.new(centre + Vector3.new(0, 60, 120))
+		local lid = ball(folder, lidOpen.Position, 600, SKIN_DARK, Enum.Material.Sand)
+		table.insert(
+			items,
+			{
+				kind = "blink",
+				part = lid,
+				open = lidOpen,
+				closed = lidClosed,
+				period = 7,
+				offset = if side < 0 then 0 else 0.02,
+			}
+		)
+		-- Lashes and brow hairs.
+		for i = -6, 6 do
+			local root = centre + Vector3.new(i * 32, 250, 230)
+			table.insert(
+				items,
+				stalk(
+					folder,
+					root,
+					140,
+					7,
+					Vector3.new(0, 0.2, 0.9),
+					HAIR,
+					Enum.Material.Wood,
+					math.rad(3),
+					0.12,
+					i * 0.3,
+					"X"
+				)
+			)
+			local brow = centre + Vector3.new(i * 40 + side * 20, 470 - math.abs(i) * 6, 160)
+			table.insert(
+				items,
+				stalk(
+					folder,
+					brow,
+					120,
+					10,
+					Vector3.new(side * 0.8, 0.3, 0.2),
+					HAIR,
+					Enum.Material.Wood,
+					math.rad(2),
+					0.08,
+					i * 0.4,
+					"Z"
+				)
+			)
+		end
+	end
+
+	-- Behind the attackers: the lower lip and the dark gap of the mouth.
+	rod(
+		folder,
+		Vector3.new(-900, -260, 1150),
+		Vector3.new(900, -260, 1150),
+		420,
+		Color3.fromRGB(170, 60, 66),
+		Enum.Material.Sand
+	)
+	rod(
+		folder,
+		Vector3.new(-800, -120, 900),
+		Vector3.new(800, -120, 900),
+		140,
+		Color3.fromRGB(24, 8, 12),
+		Enum.Material.SmoothPlastic
+	)
+
+	-- Drifting skin flakes and dust over the battlefield, carried by the breath.
+	for _ = 1, 22 do
+		local flake = part(folder, {
+			Size = Vector3.new(rng:NextNumber(4, 9), 0.4, rng:NextNumber(4, 9)),
+			Color = Color3.fromRGB(246, 226, 212),
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = 0.15,
+		})
+		table.insert(items, {
+			kind = "drift",
+			part = flake,
+			origin = Vector3.new(rng:NextNumber(-200, 200), rng:NextNumber(60, 190), rng:NextNumber(-300, 420)),
+			radius = Vector3.new(rng:NextNumber(15, 40), rng:NextNumber(8, 20), rng:NextNumber(15, 40)),
+			speed = rng:NextNumber(0.04, 0.09),
+			phase = rng:NextNumber(0, 6.28),
+			wind = rng:NextNumber(30, 70),
+		})
+	end
+	return items
 end
 
 -- ── Stage 2: inside the nasal cavity ───────────────────────────────────────

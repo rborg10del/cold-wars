@@ -8,6 +8,7 @@
 	- sway  (giant hairs, cilia beating in travelling waves)
 	- flow  (blood cells streaming along vessels)
 	- drift (airborne particles carried by the host's breath)
+	- blink (eyelids on the face stage)
 	- pulse (tissue that swells with the breath and throbs with the heartbeat)
 
 	Client-only: nothing replicates, StreamingEnabled never unloads it, and the server pays
@@ -106,6 +107,11 @@ local function step(dt: number)
 				local u = (item.offset + t * item.speed / length) % 1
 				local position = item.from:Lerp(item.to, u)
 				cframes[i] = CFrame.lookAt(position, item.to) * (item.rotation or CFrame.identity)
+			elseif kind == "blink" then
+				-- Closed for ~0.25 s once per period (quick ease down and up).
+				local x = ((t + item.offset * item.period) % item.period) / 0.25
+				local closed = if x < 1 then math.sin(x * math.pi) else 0
+				cframes[i] = item.open:Lerp(item.closed, closed)
 			elseif kind == "drift" then
 				local w = t * item.speed * 2 * math.pi + item.phase
 				local r = item.radius

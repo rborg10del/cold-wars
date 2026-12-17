@@ -9,8 +9,8 @@ Nothing else needs changing.
 - Rig: **R15**, default proportions (Studio: Avatar tab → Rig Builder → R15 → Block Rig).
 - Make every locomotion clip **in place** (no root motion: the HumanoidRootPart must not move).
 - Loop the looping clips (Idle, Walk*, Run*, Sprint, Crouch*, Prone*, Slide, Fall, Climb).
-- Leave arm keys **out** of locomotion clips when the body holds a weapon? No: key the arms
-  for an empty-handed run. The weapon hold pose is layered on top in code.
+- Key the arms for an empty-handed run: when a weapon is held, the hold/aim arm pose is layered
+  on top in code.
 - Publish (File → Publish to Roblox in the Animation Editor), copy the id, paste as
   `"rbxassetid://<id>"`. Animations must be owned by you (or the group) that owns the place.
 

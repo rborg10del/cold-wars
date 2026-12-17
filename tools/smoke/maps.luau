@@ -12,7 +12,7 @@
 	Limits: workspace:Raycast returns nil here (so surface veins are not placed),
 	CollectionService and Random are shimmed. Terrain is a fake that stores written voxels
 	(math.noise is a Lua value-noise stand-in, so terrain timings are pessimistic).
-	Optional: `lune run tools/smoke/maps.luau place.rbxl heightmap.json` dumps the top walkable
+	Optional: `lune run tools/smoke/maps.luau place.rbxl /tmp/hm_` dumps /tmp/hm_<Map>.json with the top walkable
 	surface (below y 128) of terrain stages for tools/maps/render_terrain.py.
 ]]
 local roblox = require("@lune/roblox")
@@ -195,7 +195,7 @@ end
 local failed = false
 local maps = game:GetService("ServerScriptService").Server.Maps
 local heightmapPath = process.args[2]
-for _, name in { "ProvingGrounds", "VesselHub", "SkinStage", "NostrilStage", "BrainStage" } do
+for _, name in { "ProvingGrounds", "VesselHub", "SkinStage", "NoseStage", "NostrilStage", "BrainStage" } do
 	voxels = {}
 	terrainStats.writes = 0
 	local t0 = os.clock()
@@ -295,10 +295,10 @@ for _, name in { "ProvingGrounds", "VesselHub", "SkinStage", "NostrilStage", "Br
 					end
 				end
 				fs.writeFile(
-					heightmapPath,
+					heightmapPath .. name .. ".json",
 					'{"cols":"' .. table.concat(out, ";") .. '","markers":[' .. table.concat(markers, ",") .. "]}"
 				)
-				print("wrote", heightmapPath)
+				print("wrote", heightmapPath .. name .. ".json")
 			end
 		end
 		print(

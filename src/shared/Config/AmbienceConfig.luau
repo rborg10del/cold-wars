@@ -118,6 +118,24 @@ AmbienceConfig.Maps = {
 		BreathRate = 12, -- breaths per minute
 		BreathWind = Vector3.new(0, 0.6, -9), -- mote acceleration at full inhale (toward the throat, −Z)
 	},
+	NoseStage = {
+		-- On the face: floating skin flakes and dust in warm air, calm heartbeat, breathing
+		-- gusts out of the nostrils (exhale pushes motes toward the attackers, +Z).
+		MoteColor = Color3.fromRGB(255, 236, 220),
+		MoteRate = 16,
+		MoteSize = 0.35,
+		MoteSpeed = 0.8,
+		MoteLightEmission = 0.2,
+		MoteTransparency = 0.45,
+		Bpm = 64,
+		PulseBrightness = 0.012,
+		PulseTint = Color3.fromRGB(255, 214, 205),
+		PulseTintAmount = 0.2,
+		VeinColor = Color3.fromRGB(200, 45, 60),
+		VeinCount = 0,
+		BreathRate = 12,
+		BreathWind = Vector3.new(0, 0.4, -7), -- inhale draws toward the nostrils (−Z)
+	},
 	BrainStage = {
 		-- Neural tissue: glowing violet/cyan sparks, strong heartbeat glow.
 		MoteColor = Color3.fromRGB(190, 170, 255),

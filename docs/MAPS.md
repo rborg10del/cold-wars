@@ -32,6 +32,26 @@ Flow: Pathogens choose bridge / centre / tunnel → converge on the ridge gates 
 spawns move up (Pathogen z 260, Immune z −445) and the fight crosses the capillary and sweat gland
 mid-ground to the membrane wall gaps.
 
+## Stage 1 — The Nose, outside (Terrain, overhaul)
+
+![Nose](maps/NoseStage.png)
+(Top walkable surface below y 128; the nose and cheeks rise far above. Up = −Z.)
+
+| Element | Where | Purpose |
+|---|---|---|
+| **Lip roll** | z ≈ 432, crest y ≈ 31 | Attackers' landing: high start, drop down into three lanes |
+| **Moustache stubble** | z 250 → 360 | Thick colliding hairs: cover for the first push |
+| **Philtrum (middle)** | groove x −16…16 between two philtral ridges (x ±42, ~15 tall) | Middle lane in a shallow valley; ridges are cover and split it from the outer lanes |
+| **Cheeks (left / right)** | x ±60…200 | Outer lanes: pores (pits), crease trenches at z ≈ 170 and ≈ −135, skin flake cover (3.8 vault / 7 stop), sweat-bead films (slow) |
+| **The mole** | (−118, 40), ~14 tall | Left-lane high ground over A |
+| **A — Nasal Sill** | fold across x −70…70 at z −90 | Capture |
+| **Alar ledges** | x ±118…182, z −306…−236, y 64, ramps down to z −150, hair-strand vines | Defender high ground over A and the nostril mouths |
+| **Nostrils** | caves at x ±72 from z −350 rising into the nose; cross tunnel through the columella at z −540 | B is inside the right nostril; the left nostril is the flank route into it |
+| **B — Vestibule** | (72, ~46, −470), ring of vestibule hairs | Core |
+
+The nose leans out over the approach; beyond the play space (client backdrop) are the cheeks, the
+brow and two blinking eyes looking down, and the lower lip behind the attackers.
+
 ## Stage 2 — The Nostril (Terrain, overhaul)
 
 ![Nostril](maps/NostrilStage.png)
