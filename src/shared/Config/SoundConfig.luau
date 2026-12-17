@@ -19,6 +19,7 @@ export type SoundEntry = {
 	pitch: number?,
 	jitter: number?, -- random pitch +/- fraction
 	maxDistance: number?, -- 3D roll-off distance (studs)
+	followBreath: boolean?, -- ambience bed whose volume rides the host's breathing cycle
 }
 
 local SoundConfig = {}
@@ -45,7 +46,29 @@ SoundConfig.Sounds = {
 	-- Ambience (2D, local)
 	HeartbeatThump = { id = "", volume = 0.25 },
 	Flatline = { id = "", volume = 0.8 },
+	-- Ambience beds (2D loops, crossfaded per map by AmbienceController; see SoundConfig.Ambience).
+	-- Suggested Creator Store searches are in docs/SOUNDS.md.
+	AmbienceBodyHum = { id = "", volume = 0.25 }, -- low internal rumble, every map unless overridden
+	AmbienceBloodFlow = { id = "", volume = 0.3 }, -- whooshing blood stream (lobby artery, Brain vessels)
+	AmbienceOutdoorWind = { id = "", volume = 0.3 }, -- open air over the skin / face
+	AmbienceCavern = { id = "", volume = 0.3 }, -- wet cave drips and echoes (nostril)
+	AmbienceBreathing = { id = "", volume = 0.35, followBreath = true }, -- slow inhale/exhale, volume rides the breath cycle
+	AmbienceNeural = { id = "", volume = 0.25 }, -- electric crackle / synapse buzz (Brain)
 } :: { [string]: SoundEntry }
+
+-- Ambience beds per map module name (workspace.Map attribute "MapName"). Missing maps use Default.
+-- Layers with an empty id are skipped, so this works before any sound is chosen.
+SoundConfig.Ambience = {
+	Default = { "AmbienceBodyHum" },
+	VesselHub = { "AmbienceBodyHum", "AmbienceBloodFlow" },
+	ProvingGrounds = { "AmbienceBodyHum" },
+	NoseStage = { "AmbienceOutdoorWind", "AmbienceBreathing" },
+	NostrilStage = { "AmbienceCavern", "AmbienceBreathing", "AmbienceBodyHum" },
+	LungStage = { "AmbienceBreathing", "AmbienceBodyHum" },
+	SkinStage = { "AmbienceOutdoorWind" },
+	BrainStage = { "AmbienceNeural", "AmbienceBloodFlow", "AmbienceBodyHum" },
+} :: { [string]: { string } }
+SoundConfig.AmbienceFadeTime = 2.5 -- seconds to crossfade beds when the map changes
 
 SoundConfig.SurfaceByMaterial = {
 	[Enum.Material.Slate] = "Hard",

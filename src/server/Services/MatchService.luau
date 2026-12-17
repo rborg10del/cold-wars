@@ -215,7 +215,7 @@ local function runLobby()
 	local TeamService = Loader.get("TeamService")
 	local CharacterService = Loader.get("CharacterService")
 
-	TeamService.AllowTeamSwitch = true
+	TeamService:SetAllowTeamSwitch(true, false)
 	MapService:EnterLobby()
 	-- Everyone goes back to the lobby; they choose when to join the next fight (DeployService).
 	for _, player in Players:GetPlayers() do
@@ -483,8 +483,9 @@ local function runMatch()
 	local mode = GameConfig.ModeRotation[modeIndex]
 	match:SetAttribute("Mode", mode)
 
-	TeamService.AllowTeamSwitch = false
 	TeamService.ForcedTeam = if mode == "Survival" then "Immune" else nil
+	-- 15 v 15 with bot fill: sides stay open mid-match (cooldown in TeamService).
+	TeamService:SetAllowTeamSwitch(TeamConfig.FillWithBots and TeamConfig.BotFillModes[mode] == true, true)
 	TeamService:Rebalance()
 	resetScores()
 
@@ -500,6 +501,7 @@ local function runMatch()
 	end
 
 	match:SetAttribute("Winner", winner)
+	TeamService:SetAllowTeamSwitch(false)
 	setPhase("End", GameConfig.EndScreenTime)
 	notifyAll("MatchEnd", { Winner = winner, Reason = reason, Cinematic = cinematic, Mode = mode })
 	MatchService.MatchEnded:Fire(winner, reason, mode)
@@ -549,20 +551,38 @@ function MatchService:Start()
 	-- Kill tally from the combat system, if present.
 	local ok, damageService = pcall(Loader.get, "DamageService")
 	if ok and damageService and damageService.Killed then
-		damageService.Killed:Connect(function(victim: Player?, killer: Player?)
-			if victim == nil then
-				return -- training dummies / NPCs don't count
+		-- Team kill tally. Players and combat bots both count (15 v 15 bot fill); with no
+		-- killer player the kill came from a bot, so it goes to the victim's enemies.
+		local function tally(victimTeam: any, killer: Player?, selfKill: boolean)
+			if selfKill or not TeamConfig.isFaction(victimTeam) then
+				return
 			end
-			local team = killer and killer:GetAttribute("Team")
+			local team = if killer then killer:GetAttribute("Team") else TeamConfig.opposite(victimTeam)
+			if team == victimTeam or not TeamConfig.isFaction(team) then
+				return
+			end
 			-- Lobby practice kills don't count toward the match.
 			if killer and killer:GetAttribute("Deployed") ~= true then
 				return
 			end
-			if team == "Immune" or team == "Pathogen" then
-				local key = `Kills{team}`
-				match:SetAttribute(key, (match:GetAttribute(key) :: number) + 1)
+			local key = `Kills{team}`
+			match:SetAttribute(key, (match:GetAttribute(key) :: number) + 1)
+		end
+		damageService.Killed:Connect(function(victim: Player?, killer: Player?)
+			if victim == nil then
+				return
 			end
+			tally(victim:GetAttribute("Team"), killer, killer == victim)
 		end)
+		if damageService.NpcKilled then
+			damageService.NpcKilled:Connect(function(victimModel: Model, killer: Player?)
+				-- only combat bots (not dummies or decoys)
+				if victimModel:GetAttribute("IsBot") ~= true or victimModel:GetAttribute("IsDecoy") then
+					return
+				end
+				tally(victimModel:GetAttribute("Team"), killer, false)
+			end)
+		end
 	end
 
 	while true do

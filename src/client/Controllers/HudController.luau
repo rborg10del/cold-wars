@@ -201,7 +201,14 @@ local function build()
 	teamMenu.Visible = false
 	teamMenu.Parent = gui
 	Instance.new("UICorner").Parent = teamMenu
-	label(teamMenu, { Size = UDim2.new(1, 0, 0, 36), Text = "CHOOSE YOUR SIDE  (M to close)", TextSize = 18 })
+	label(
+		teamMenu,
+		{
+			Size = UDim2.new(1, 0, 0, 36),
+			Text = "CHOOSE YOUR SIDE · 15 v 15, bots fill empty seats  (M to close)",
+			TextSize = 16,
+		}
+	)
 	for i, id in TeamConfig.Order do
 		local def = TeamConfig.Teams[id]
 		local button = Instance.new("TextButton")
@@ -215,10 +222,33 @@ local function build()
 		button.Text = def.ShortName
 		button.Parent = teamMenu
 		Instance.new("UICorner").Parent = button
+		-- seats: real players / TeamSize, the rest are bots (BotFillService)
+		local seatsLabel = label(button, {
+			Name = "Seats",
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -4),
+			Size = UDim2.new(1, 0, 0, 18),
+			TextSize = 12,
+			Text = "",
+		})
+		local function refreshSeats()
+			local count = 0
+			for _, other in Players:GetPlayers() do
+				if other:GetAttribute("Team") == id then
+					count += 1
+				end
+			end
+			seatsLabel.Text = if TeamConfig.FillWithBots
+				then `{count}/{TeamConfig.TeamSize} PLAYERS · {math.max(0, TeamConfig.TeamSize - count)} BOTS`
+				else `{count} PLAYERS`
+		end
+		refreshSeats()
+		teamMenu:GetPropertyChangedSignal("Visible"):Connect(refreshSeats)
 		button.Activated:Connect(function()
 			local ok, team = Remotes.func(Remotes.Names.RequestTeam):InvokeServer(id)
+			refreshSeats()
 			if not ok then
-				button.Text = "TEAM FULL"
+				button.Text = if match:GetAttribute("Phase") == "Lobby" then "TEAM FULL" else "FULL / WAIT"
 				task.delay(1.2, function()
 					button.Text = def.ShortName
 				end)
@@ -651,7 +681,7 @@ local function update()
 	statusLabel.TextColor3 = t.Primary
 	statusLabel.Text = statusText
 
-	if phase ~= "Lobby" and teamMenu.Visible then
+	if match:GetAttribute("TeamSwitch") ~= true and phase ~= "Lobby" and teamMenu.Visible then
 		teamMenu.Visible = false
 		Loader.get("CameraController"):SetMouseUnlocked("TeamMenu", false)
 	end
@@ -745,7 +775,7 @@ function HudController:Start()
 		if processed or input.KeyCode ~= Enum.KeyCode.M then
 			return
 		end
-		if match:GetAttribute("Phase") ~= "Lobby" then
+		if match:GetAttribute("Phase") ~= "Lobby" and match:GetAttribute("TeamSwitch") ~= true then
 			return
 		end
 		teamMenu.Visible = not teamMenu.Visible

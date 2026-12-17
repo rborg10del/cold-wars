@@ -45,8 +45,29 @@ TeamConfig.Teams = {
 	},
 } :: { [string]: TeamDef }
 
+-- Team size (D28: 15 v 15). Slots not taken by real players are filled with bots
+-- (BotFillService) in Invasion / Domination / Elimination. Set the place's Max Players
+-- to 2 * TeamSize (30) in Studio: Game Settings > Places.
+TeamConfig.TeamSize = 15
+TeamConfig.FillWithBots = true
+-- Modes that are topped up to TeamSize with bots (Survival and Infection run their own bots).
+TeamConfig.BotFillModes = { Invasion = true, Domination = true, Elimination = true } :: { [string]: boolean }
+-- Bots added per spawn tick and seconds between ticks (spreads the cost of building 28 rigs).
+TeamConfig.BotFillPerTick = 3
+TeamConfig.BotFillTickInterval = 0.5
+-- Hard cap on fill bots across both teams (server performance safety valve).
+TeamConfig.MaxFillBots = 28
+-- Seconds a fill bot stays down before its slot respawns it.
+TeamConfig.BotFillRespawnTime = 6
+-- Bot difficulty for fill bots ("Recruit" | "Regular" | "Veteran" | "Elite").
+TeamConfig.BotFillTier = "Regular"
+
 -- Largest allowed difference in player count when a player picks a team.
+-- Only used when FillWithBots is false; with bots, players may pick either side
+-- as long as that side has fewer than TeamSize real players.
 TeamConfig.MaxImbalance = 1
+-- Mid-match side switches (respawns you on the new side): minimum seconds between them.
+TeamConfig.MidMatchSwitchCooldown = 20
 
 function TeamConfig.isFaction(value: any): boolean
 	return value == "Immune" or value == "Pathogen"

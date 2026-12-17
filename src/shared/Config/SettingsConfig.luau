@@ -31,6 +31,7 @@ SettingsConfig.List = {
 	{ Id = "CameraBob", Label = "Camera bob", Kind = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1, Format = "%d%%" },
 	{ Id = "AmbientParticles", Label = "Floating particles", Kind = "Toggle", Default = true },
 	{ Id = "HeartbeatPulse", Label = "Heartbeat light pulse", Kind = "Toggle", Default = true },
+	{ Id = "AmbienceVolume", Label = "Ambience volume", Kind = "Slider", Default = 1, Min = 0, Max = 1, Step = 0.1, Format = "%.1f" },
 	{ Id = "StageCinematics", Label = "Stage breach + flyover cinematics", Kind = "Toggle", Default = true },
 	-- weapons thread (client/Weapons/DamageNumbers)
 	{ Id = "DamageNumbers", Label = "Floating damage numbers", Kind = "Toggle", Default = false },

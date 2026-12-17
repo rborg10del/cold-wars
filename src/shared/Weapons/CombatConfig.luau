@@ -149,7 +149,7 @@ local CombatConfig = {
 	-- Combat bots (BotService)
 	Bots = {
 		MeleeRange = 4.5, -- bots melee targets closer than this (Shared/Weapons/Melee)
-		FillInStudio = 3, -- bots spawned on the enemy team when play-testing in Studio (0 = off)
+		FillInStudio = 0, -- bots spawned on the enemy team when play-testing in Studio (0 = off; BotFillService now fills 15 v 15)
 		TickRate = 15, -- decisions per second
 		SightRange = 220,
 		ReactionTime = 0.45, -- seconds from spotting to first shot

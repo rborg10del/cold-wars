@@ -66,6 +66,8 @@ local function apply(id: string)
 		ambience:SetMotesEnabled(value == true)
 	elseif id == "HeartbeatPulse" then
 		ambience:SetPulseEnabled(value == true)
+	elseif id == "AmbienceVolume" then
+		ambience:SetAmbienceVolume(value :: number)
 	end
 	SettingsController.Changed:Fire(id, value)
 end

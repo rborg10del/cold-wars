@@ -18,11 +18,19 @@
 		AmbienceController:GetHeartbeat(): number  -- 0..1 envelope, peaks on each beat
 		AmbienceController:GetBreath(): number     -- -1..1, + while inhaling (0 on maps without breathing)
 		AmbienceController:SetMotesEnabled(bool), :SetPulseEnabled(bool)  -- player settings
+		AmbienceController:SetAmbienceVolume(0..1)                        -- player setting
+
+	- Ambience sound beds: SoundConfig.Ambience[mapName] lists looping 2D layers, crossfaded
+	  over SoundConfig.AmbienceFadeTime when the map changes, all in the SoundGroup
+	  SoundService.Ambience (volume = the AmbienceVolume setting). Layers with
+	  followBreath ride the breathing cycle. Empty ids are skipped.
 ]]
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AmbienceConfig = require(Shared.Config.AmbienceConfig)
@@ -45,6 +53,70 @@ local grade: ColorCorrectionEffect
 local motesEnabled = true
 local pulseEnabled = true
 
+-- Ambience beds: key -> { sound, base volume, followBreath }
+type Bed = { sound: Sound, volume: number, followBreath: boolean }
+local beds: { [string]: Bed } = {}
+local ambienceGroup: SoundGroup? = nil
+
+local function getAmbienceGroup(): SoundGroup
+	if not ambienceGroup then
+		local group = Instance.new("SoundGroup")
+		group.Name = "Ambience"
+		group.Volume = 1
+		group.Parent = SoundService
+		ambienceGroup = group
+	end
+	return ambienceGroup :: SoundGroup
+end
+
+local function fadeTo(sound: Sound, volume: number, destroyAfter: boolean)
+	local tween = TweenService:Create(
+		sound,
+		TweenInfo.new(SoundConfig.AmbienceFadeTime, Enum.EasingStyle.Sine),
+		{ Volume = volume }
+	)
+	tween:Play()
+	if destroyAfter then
+		tween.Completed:Once(function()
+			sound:Destroy()
+		end)
+	end
+end
+
+local function applyBeds(mapName: string?)
+	local layers = (mapName and SoundConfig.Ambience[mapName]) or SoundConfig.Ambience.Default
+	local wanted: { [string]: boolean } = {}
+	for _, key in layers do
+		local entry = SoundConfig.Sounds[key]
+		if entry and entry.id ~= "" then
+			wanted[key] = true
+		end
+	end
+	for key, bed in beds do
+		if not wanted[key] then
+			beds[key] = nil
+			fadeTo(bed.sound, 0, true)
+		end
+	end
+	for key in wanted do
+		if beds[key] then
+			continue
+		end
+		local entry = SoundConfig.Sounds[key]
+		local sound = Instance.new("Sound")
+		sound.Name = key
+		sound.SoundId = entry.id
+		sound.Looped = true
+		sound.Volume = 0
+		sound.PlaybackSpeed = entry.pitch or 1
+		sound.SoundGroup = getAmbienceGroup()
+		sound.Parent = getAmbienceGroup()
+		sound:Play()
+		beds[key] = { sound = sound, volume = entry.volume, followBreath = entry.followBreath == true }
+		fadeTo(sound, entry.volume, false)
+	end
+end
+
 function AmbienceController:GetHeartbeat(): number
 	return envelope
 end
@@ -62,6 +134,10 @@ function AmbienceController:SetMotesEnabled(enabled: boolean)
 			emitter:Clear()
 		end
 	end
+end
+
+function AmbienceController:SetAmbienceVolume(volume: number)
+	getAmbienceGroup().Volume = math.clamp(volume, 0, 1)
 end
 
 function AmbienceController:SetPulseEnabled(enabled: boolean)
@@ -87,6 +163,7 @@ local function applyMap(mapName: string?)
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	emitter:Clear()
+	applyBeds(mapName)
 end
 
 local function currentBpm(): (number, number)
@@ -131,6 +208,13 @@ local function step(dt: number)
 	elseif breath ~= 0 then
 		breath = 0
 		emitter.Acceleration = Vector3.zero
+	end
+
+	for _, bed in beds do
+		if bed.followBreath and bed.sound.Volume > 0 then
+			-- louder on the inhale peak and the exhale trough, quiet between
+			bed.sound.Volume = bed.volume * (0.35 + 0.65 * math.abs(breath))
+		end
 	end
 
 	grade.TintColor = tint

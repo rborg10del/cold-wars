@@ -68,7 +68,7 @@ local GameConfig = {
 		TimeLimit = 10 * 60,
 	},
 	Elimination = {
-		KillTarget = 40,
+		KillTarget = 100, -- 15 v 15 with bots (D28): bot kills count too
 		TimeLimit = 10 * 60,
 	},
 	-- Infection (weapons thread, Modes/InfectionService): survivors vs a spreading infection.

@@ -1,7 +1,7 @@
 # PROJECT STATE — running record
 
 **Read this before every task. Update it in the same commit as any change.**
-Last updated: 2026-12-17 (class thread: class roles, CLASS chip, 4 new sidearms)
+Last updated: 2026-12-17 (15v15 thread: bot fill, free side choice, ambience beds, docs/SOUNDS.md, docs/FUTURE_IMPROVEMENTS.md)
 
 > **Overhaul in progress** (after Risto's first playtest). Plan and order: `docs/OVERHAUL_PLAN.md`; checklist: TASKS.md Phase 10.
 
@@ -10,7 +10,9 @@ Last updated: 2026-12-17 (class thread: class roles, CLASS chip, 4 new sidearms)
 |---|---|---|
 | Bootstrap + lifecycle loader | Done | `src/server/Main.server.luau`, `src/client/Main.client.luau`, `src/shared/Util/Loader.luau` |
 | Remote registry | Done | `src/shared/Net/Remotes.luau` |
-| Teams (Immune vs Pathogen, auto-balance, switch requests) | Done | `src/server/Services/TeamService.luau`, `src/shared/Config/TeamConfig.luau` |
+| Teams (Immune vs Pathogen, 15 per side, pick either side while it has < 15 players, mid-match switch with 20 s cooldown in bot-fill modes; `TeamService:RequestTeam(player, team)` for server callers like JOIN pads) | Done | `src/server/Services/TeamService.luau`, `src/shared/Config/TeamConfig.luau` |
+| 15 v 15 bot fill (D28): every seat not held by a deployed player gets a BotService bot in Invasion/Domination/Elimination (StageIntro + Stage); fresh bots each stage; classes cycle through Loadouts.Classes; spawns staggered 3 per 0.5 s alternating sides; `MaxFillBots` 28; bot kills count toward team kills | Done (untested in Studio) | `src/server/Services/BotFillService.luau`, `TeamConfig` BotFill*, MatchService kill tally |
+| Ambience sound beds per map (SoundConfig.Ambience, crossfade, SoundGroup "Ambience", "Ambience volume" setting, breathing bed follows the breath) | Done (no ids) | `AmbienceController`, `SoundConfig`, `SettingsConfig` |
 | Character spawning, respawn, spawn protection | Done | `src/server/Services/CharacterService.luau` |
 | Placeholder faction bodies (WBC blob / spiked virus) | Done | `src/server/Characters/CharacterVisuals.luau` |
 | Map loading + spawn selection | Done | `src/server/Services/MapService.luau`, `src/server/Maps/*` |
@@ -118,7 +120,8 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/shared/Config/MovementConfig.luau` | ReplicatedStorage.Shared.Config.MovementConfig | MS | All movement tunables | — |
 | `src/shared/Config/CameraConfig.luau` | ReplicatedStorage.Shared.Config.CameraConfig | MS | FOV, bob, tilt, landing kick | — |
 | `src/shared/Movement/CharacterPose.luau` | ReplicatedStorage.Shared.Movement.CharacterPose | MS | R15 joint C0 offsets: stance/lean/pitch/arms (`compute`) and gait (`gait`, `advancePhase`, `writeLayered`) | — |
-| `src/server/Services/TeamService.luau` | ServerScriptService.Server.Services.TeamService | MS (Service) | Teams, auto-balance, RequestTeam | TeamConfig, Remotes, Signal |
+| `src/server/Services/TeamService.luau` | ServerScriptService.Server.Services.TeamService | MS (Service) | Teams, 15 cap / balance, RequestTeam remote + `RequestTeam()`, `SetAllowTeamSwitch()` | TeamConfig, Remotes, Signal |
+| `src/server/Services/BotFillService.luau` | ServerScriptService.Server.Services.BotFillService | MS (Service) | Tops both sides up to TeamSize with bots during matches (`Count`, `IsActive`) | TeamConfig, MatchService (PhaseChanged), BotService, Loadouts |
 | `src/server/Services/MapService.luau` | ServerScriptService.Server.Services.MapService | MS (Service) | Builds maps into workspace.Map, lighting, spawn choice | Maps/*, Signal |
 | `src/server/Services/CharacterService.luau` | ServerScriptService.Server.Services.CharacterService | MS (Service) | Spawn/respawn, attributes, spawn protection | TeamService, MapService, MovementService, CharacterVisuals, CharacterPose |
 | `src/server/Services/MovementService.luau` | ServerScriptService.Server.Services.MovementService | MS (Service) | Stance validation, hip height, server pose, lean/pitch attrs, speed check | MovementConfig, CharacterPose, Remotes |
@@ -189,7 +192,7 @@ Character visuals: all parts under `Character.FactionBody` are CanQuery=false; r
 No external assets yet. Everything visual is built from primitives in code.
 Needed later (Risto to create/upload; never invent IDs):
 - Animations (paste ids into `AnimationConfig.Slots`; each fills its state immediately; full list and how-to in docs/ANIMATION.md): Idle, Walk/Run/Crouch F/B/L/R, Sprint, CrouchIdle, ProneIdle, ProneCrawl, Slide, Jump, Fall, Climb, Mantle, Vault, Dive, LandHard; per-weapon hold/reload/inspect, hit react, death (weapons thread).
-- Sounds: footsteps per surface, slide, land, every weapon fire/reload/impact, hit marker, kill confirm, UI.
+- Sounds: footsteps per surface, slide, land, every weapon fire/reload/impact, hit marker, headshot ping, kill confirm, UI, ambience beds. **docs/SOUNDS.md** lists every slot, its file and Creator Store search terms.
 - Meshes: 9 generated organic meshes in `assets/meshes/*.glb` (tools/meshes/generate_meshes.py). Risto imports them into `ReplicatedStorage.Assets.Meshes` (docs/MESHES.md); `MeshConfig.Swaps` + `Shared/World/MeshLibrary` then swap named map/backdrop parts automatically. Faction body meshes (VirusCapsid, Leukocyte, Bacterium) are generated but wiring them is the weapons thread's call (CharacterVisuals). Weapon models still optional.
 - Foundation sounds: every hook is wired; paste ids into `src/shared/Config/SoundConfig.luau` (FootstepTissue/Mucus/Hard, Land, SlideLoop, Mantle, StageStart, ObjectiveCaptured/Lost, WaveCleared, Victory, Defeat, XpGain, LevelUp, UIClick, HeartbeatThump, Flatline). Floor parts may set attribute `Surface` = Tissue/Mucus/Hard.
 
@@ -200,9 +203,11 @@ See `TASKS.md` (ordered). As of the first overnight session every [F] item throu
 - Performance pass with 16+ players (needs a live server test).
 
 ## Cross-area edits
+- 2026-12-17 15v15 thread: `src/shared/Weapons/CombatConfig.luau` `Bots.FillInStudio` 3 → 0 (BotFillService now fills both sides to 15; the old Studio fill would double up).
 - 2026-12-17 foundation: `src/client/Weapons/WeaponController.luau` blocks firing while climbing or diving and ADS while climbing (reads MovementController `IsClimbing` / `IsDiving`). Two-line change; weapons thread may restyle it.
 
 ## Known issues / limitations
+- 15 v 15 needs the place's Max Players set to 30 (Studio: Game Settings > Places). 28 fill bots have not been load-tested on a live server; tune `TeamConfig.MaxFillBots` / `CombatConfig.Bots.TickRate` if server frame time suffers. Ideas backlog: docs/FUTURE_IMPROVEMENTS.md (all threads append).
 - Not yet play-tested in Studio (no Studio in the build environment); code passes `luau-lsp analyze` with Roblox types. First test pass should tune MovementConfig / CameraConfig and the pose angles in CharacterPose.
 - Rigs: the pose layer drives Motor6D rigs (C0) and Avatar Joint Upgrade rigs (AnimationConstraint.Transform), see D24; client_boot tests both (`RIG=aju`). Weapons-area `HitReactionController` still looks for Motor6D Waist/Neck only, so hit flinches are off on AJU rigs until it uses `CharacterPose.findJoint`.
 - Locomotion is fully procedural (stock Animate removed); gait angles are untested guesses to tune in the first playtest (AnimationConfig.Procedural). Real animations are an asset dependency and replace the gait once every locomotion slot is filled.

@@ -5,15 +5,20 @@
 	Owns faction membership.
 	- Creates the two Roblox Team objects (Teams service) from TeamConfig.
 	- Auto-assigns joining players to the smaller team.
-	- Handles RequestTeam (RemoteFunction) for manual switching, respecting MaxImbalance
-	  and whether the match allows switching (MatchService sets AllowTeamSwitch).
+	- Handles RequestTeam (RemoteFunction) for manual switching. With TeamConfig.FillWithBots
+	  (15 v 15, bots fill the rest) a player may pick either side while it has fewer than
+	  TeamSize real players; otherwise MaxImbalance applies. MatchService sets AllowTeamSwitch
+	  (lobby, and mid-match in bot-fill modes with MidMatchSwitchCooldown).
+	  Replicates ReplicatedStorage.Match attribute "TeamSwitch" so the client menu knows.
 	- Writes player:SetAttribute("Team", "Immune" | "Pathogen") and player.Team.
 
 	API:
 		TeamService:GetTeam(player): Faction?
 		TeamService:GetPlayers(team): {Player}
 		TeamService:SetTeam(player, team)  -- server-forced, ignores balance
-		TeamService:Rebalance()            -- moves players until counts differ by ≤ 1
+		TeamService:Rebalance()            -- FillWithBots: only trims sides above TeamSize; else counts differ by ≤ 1
+		TeamService:SetAllowTeamSwitch(allow, midMatch?)
+		TeamService:RequestTeam(player, team) -> boolean  -- same rules as the RequestTeam remote (15 cap, cooldown)
 		TeamService.TeamChanged: Signal(player, newTeam, oldTeam?)
 		TeamService.AllowTeamSwitch: boolean
 ]]
@@ -34,7 +39,19 @@ local TeamService = {
 	TeamChanged = Signal.new(),
 	AllowTeamSwitch = true,
 	ForcedTeam = nil :: string?, -- when set (e.g. Survival), every player is put on this team
+	MidMatch = false, -- switching now respawns the player; cooldown applies
 }
+
+local lastSwitch: { [Player]: number } = {}
+
+function TeamService:SetAllowTeamSwitch(allow: boolean, midMatch: boolean?)
+	self.AllowTeamSwitch = allow
+	self.MidMatch = midMatch == true
+	local match = ReplicatedStorage:FindFirstChild("Match")
+	if match then
+		match:SetAttribute("TeamSwitch", allow and self.ForcedTeam == nil)
+	end
+end
 
 local teamObjects: { [string]: Team } = {}
 
@@ -82,6 +99,17 @@ function TeamService:Rebalance()
 		end
 		return
 	end
+	if TeamConfig.FillWithBots then
+		-- Respect choices; only trim a side that has more real players than seats.
+		for _, id in TeamConfig.Order do
+			local list = self:GetPlayers(id)
+			while #list > TeamConfig.TeamSize do
+				self:SetTeam(list[#list], TeamConfig.opposite(id))
+				table.remove(list)
+			end
+		end
+		return
+	end
 	while true do
 		local immune = self:GetPlayers("Immune")
 		local pathogen = self:GetPlayers("Pathogen")
@@ -97,16 +125,35 @@ function TeamService:Rebalance()
 end
 
 local function canSwitch(player: Player, target: Faction): boolean
-	if not TeamService.AllowTeamSwitch then
+	if not TeamService.AllowTeamSwitch or TeamService.ForcedTeam then
 		return false
 	end
 	local current = TeamService:GetTeam(player)
 	if current == target then
 		return true
 	end
+	if TeamService.MidMatch and os.clock() - (lastSwitch[player] or -math.huge) < TeamConfig.MidMatchSwitchCooldown then
+		return false
+	end
+	if TeamConfig.FillWithBots then
+		return #TeamService:GetPlayers(target) < TeamConfig.TeamSize
+	end
 	local targetCount = #TeamService:GetPlayers(target) + 1
 	local otherCount = #TeamService:GetPlayers(TeamConfig.opposite(target)) - (if current then 1 else 0)
 	return targetCount - otherCount <= TeamConfig.MaxImbalance
+end
+
+-- Server-side pick (e.g. lobby deploy pads): same 15-seat cap, switch window and cooldown
+-- as the RequestTeam remote. Returns true if the player is now on that team.
+function TeamService:RequestTeam(player: Player, team: any): boolean
+	if not TeamConfig.isFaction(team) or not canSwitch(player, team) then
+		return false
+	end
+	if self:GetTeam(player) ~= team then
+		lastSwitch[player] = os.clock()
+	end
+	self:SetTeam(player, team)
+	return true
 end
 
 function TeamService:Init()
@@ -129,18 +176,13 @@ function TeamService:Init()
 			return false, self:GetTeam(player)
 		end
 		lastRequest[player] = now
-		if not TeamConfig.isFaction(requested) then
-			return false, self:GetTeam(player)
-		end
-		if not canSwitch(player, requested) then
-			return false, self:GetTeam(player)
-		end
-		self:SetTeam(player, requested)
-		return true, requested
+		local ok = self:RequestTeam(player, requested)
+		return ok, self:GetTeam(player)
 	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastRequest[player] = nil
+		lastSwitch[player] = nil
 	end)
 end
 
