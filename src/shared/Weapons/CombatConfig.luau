@@ -135,6 +135,14 @@ local CombatConfig = {
 		GrenadeCooldown = 9, -- seconds between throw checks (randomised +-30%)
 		GrenadeMinRange = 14,
 		GrenadeMaxRange = 45,
+		-- Difficulty tiers (multipliers on the values above). "Regular" is the default.
+		-- Reaction/AimError < 1 = better; Damage/Health > 1 = tougher.
+		Tiers = {
+			Recruit = { Reaction = 1.5, AimError = 1.6, Headshot = 0.4, Damage = 0.75, Health = 0.8, Speed = 0.9 },
+			Regular = { Reaction = 1, AimError = 1, Headshot = 1, Damage = 1, Health = 1, Speed = 1 },
+			Veteran = { Reaction = 0.75, AimError = 0.7, Headshot = 1.5, Damage = 1.1, Health = 1.25, Speed = 1.05 },
+			Elite = { Reaction = 0.55, AimError = 0.5, Headshot = 2, Damage = 1.2, Health = 2, Speed = 1.1 },
+		} :: { [string]: { [string]: number } },
 	},
 
 	-- Test targets (TrainingDummyService). "Studio" = only when play-testing in Studio.

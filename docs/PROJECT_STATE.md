@@ -195,7 +195,7 @@ Full design + balance tables: `docs/WEAPONS.md`.
 | `src/client/Weapons/LoadoutMenuController.luau` | MS (Controller) | ScreenGui "LoadoutMenu" (B / D-pad up): class cards + Armory (weapon finishes) | Loadouts, WeaponSkins, CameraController |
 | `src/server/Combat/AbilityService.luau` | MS (Service) | Validates ability use + cooldowns, runs heal/shield/boost/trap/decoy | DamageService, StatusService, ProjectileService |
 | `src/server/Combat/ResupplyService.luau` | MS (Service) | Refills reserve ammo + grenades near tagged stations (15 s cooldown) | WeaponService |
-| `src/server/Combat/BotService.luau` | MS (Service) | NPC soldiers: Spawn/DespawnAll/SetGoal/Count, BotKilled signal | DamageService, StatusService, ProjectileService, MapService (optional), CharacterVisuals (optional) |
+| `src/server/Combat/BotService.luau` | MS (Service) | NPC soldiers: Spawn(team, cf?, class?, respawn?, tier?)/DespawnAll/SetGoal/SetDefaultTier/Count, BotKilled signal; tiers Recruit/Regular/Veteran/Elite | DamageService, StatusService, ProjectileService, MapService (optional), CharacterVisuals (optional) |
 | `src/server/Combat/ArmoryService.luau` | MS (Service) | Weapon finish selection (RequestWeaponSkin), per-weapon stats from `DamageService.KillCredited`, mastery unlock toasts | ProfileService, WeaponService, WeaponSkins |
 | `src/shared/Weapons/WeaponSkins.luau` | MS (data) | Weapon finishes + unlock rules (level / kills with weapon), `visual(def, skinId)` | Unlocks |
 

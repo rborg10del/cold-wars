@@ -17,7 +17,10 @@
 	  * respawns at its team spawn after death when spawned with respawn = true
 
 	API:
-		BotService:Spawn(team, cframe?, className?, respawn?) -> Model
+		BotService:Spawn(team, cframe?, className?, respawn?, tier?) -> Model
+			tier: "Recruit" | "Regular" | "Veteran" | "Elite" (CombatConfig.Bots.Tiers);
+			defaults to the team's SetDefaultTier value, else "Regular". Elites glow.
+		BotService:SetDefaultTier(team, tier?)
 		BotService:DespawnAll(team?)
 		BotService:SetGoal(team, position?)      -- where idle bots of a team walk to
 		BotService:Count(team?) -> number
@@ -73,10 +76,13 @@ type Bot = {
 	grenade: WeaponDef?,
 	grenadesLeft: number,
 	nextGrenade: number,
+	tier: { [string]: number },
+	tierName: string,
 }
 
 local bots: { [Model]: Bot } = {}
 local goals: { [string]: Vector3? } = {}
+local defaultTiers: { [string]: string? } = {}
 local shotFxRemote: UnreliableRemoteEvent
 local counter = 0
 
@@ -215,15 +221,14 @@ local function launch(bot: Bot, def: WeaponDef, aimPos: Vector3, errorDeg: numbe
 	local origin = eye(bot)
 	local dir = ballisticDirection(origin, aimPos, spec.speed, spec.gravityScale or 0)
 	dir = Ballistics.pelletDirections(dir, errorDeg, 1, math.random(1, 2 ^ 30))[1]
-	Loader.get("ProjectileService")
-		:LaunchFromBot(
-			bot.model,
-			bot.team,
-			def,
-			origin + dir * 1.5,
-			dir * spec.speed,
-			CombatConfig.Bots.DamageMultiplier
-		)
+	Loader.get("ProjectileService"):LaunchFromBot(
+		bot.model,
+		bot.team,
+		def,
+		origin + dir * 1.5,
+		dir * spec.speed,
+		CombatConfig.Bots.DamageMultiplier * bot.tier.Damage
+	)
 end
 
 local function throwGrenade(bot: Bot, target: Model, now: number): boolean
@@ -244,7 +249,7 @@ local function throwGrenade(bot: Bot, target: Model, now: number): boolean
 	bot.grenadesLeft -= 1
 	-- lead a little toward where the target is heading; the fuse gives them time to move
 	local lead = troot.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * 0.6
-	launch(bot, def, troot.Position + lead, cfg.AimErrorDeg * 2)
+	launch(bot, def, troot.Position + lead, cfg.AimErrorDeg * 2 * bot.tier.AimError)
 	bot.nextShot = math.max(bot.nextShot, now + 0.6)
 	return true
 end
@@ -258,7 +263,7 @@ local function fire(bot: Bot, target: Model, now: number)
 	end
 	-- aim at torso, sometimes the head
 	local aimPart = (
-		if math.random() < cfg.HeadshotChance
+		if math.random() < cfg.HeadshotChance * bot.tier.Headshot
 			then target:FindFirstChild("Head")
 			else target:FindFirstChild("UpperTorso")
 	) :: BasePart?
@@ -266,7 +271,8 @@ local function fire(bot: Bot, target: Model, now: number)
 	local origin = eye(bot)
 	local distance = (aimPos - origin).Magnitude
 	local targetSpeed = targetRoot.AssemblyLinearVelocity.Magnitude
-	local errorDeg = cfg.AimErrorDeg + distance * cfg.AimErrorPerStud + targetSpeed * cfg.AimErrorPerSpeed
+	local errorDeg = (cfg.AimErrorDeg + distance * cfg.AimErrorPerStud + targetSpeed * cfg.AimErrorPerSpeed)
+		* bot.tier.AimError
 	local spread = def.spread.hip * 0.5 + errorDeg
 	if def.kind == "Projectile" then
 		-- splash weapons aim at the feet: a near miss still hurts
@@ -303,6 +309,7 @@ local function fire(bot: Bot, target: Model, now: number)
 				local amount = WeaponRegistry.damageAt(def, (result.Position - origin).Magnitude)
 					* mult
 					* cfg.DamageMultiplier
+					* bot.tier.Damage
 				local entry = damageByVictim[victim]
 				if entry then
 					entry.amount += amount
@@ -456,7 +463,7 @@ local function think(bot: Bot, now: number)
 	bot.humanoid:MoveTo(bot.root.Position + move * 8)
 
 	if
-		now - bot.targetSince >= cfg.ReactionTime
+		now - bot.targetSince >= cfg.ReactionTime * bot.tier.Reaction
 		and now >= bot.nextShot
 		and now >= bot.reloadingUntil
 		and distance <= bot.def.damage.maxRange
@@ -469,7 +476,7 @@ end
 
 -- ===== public API =====
 
-function BotService:Spawn(team: string, cframe: CFrame?, className: string?, respawn: boolean?): Model
+function BotService:Spawn(team: string, cframe: CFrame?, className: string?, respawn: boolean?, tier: string?): Model
 	counter += 1
 	local model =
 		Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
@@ -483,9 +490,26 @@ function BotService:Spawn(team: string, cframe: CFrame?, className: string?, res
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	humanoid.MaxHealth = CombatConfig.MaxHealth
-	humanoid.Health = CombatConfig.MaxHealth
-	humanoid.WalkSpeed = CombatConfig.Bots.WalkSpeed * def.handling.moveSpeed
+	local tierName = tier or defaultTiers[team] or "Regular"
+	local tierStats = CombatConfig.Bots.Tiers[tierName] or CombatConfig.Bots.Tiers.Regular
+	humanoid.MaxHealth = CombatConfig.MaxHealth * tierStats.Health
+	humanoid.Health = humanoid.MaxHealth
+	humanoid.WalkSpeed = CombatConfig.Bots.WalkSpeed * def.handling.moveSpeed * tierStats.Speed
+	model:SetAttribute("BotTier", tierName)
+	if tierName ~= "Regular" then
+		model:SetAttribute("DisplayName", `{string.upper(tierName)} {label} {counter}`)
+	end
+	if tierName == "Elite" or tierName == "Veteran" then
+		-- tougher bots read at a glance: a team-coloured glow on the head
+		local head = model:FindFirstChild("Head")
+		if head then
+			local light = Instance.new("PointLight")
+			light.Color = if team == "Pathogen" then Color3.fromRGB(200, 255, 90) else Color3.fromRGB(120, 200, 255)
+			light.Brightness = if tierName == "Elite" then 3 else 1.2
+			light.Range = if tierName == "Elite" then 12 else 7
+			light.Parent = head
+		end
+	end
 	humanoid.BreakJointsOnDeath = false
 	applyVisuals(model, team)
 	local where = (cframe or spawnCFrame(team)) + Vector3.new(math.random(-6, 6), 3, math.random(-6, 6))
@@ -521,6 +545,8 @@ function BotService:Spawn(team: string, cframe: CFrame?, className: string?, res
 		grenade = if grenade and grenade.kind == "Throwable" then grenade else nil,
 		grenadesLeft = Loadouts.GrenadesPerLife,
 		nextGrenade = now + CombatConfig.Bots.GrenadeCooldown * math.random(),
+		tier = tierStats,
+		tierName = tierName,
 	}
 	bots[model] = bot
 	humanoid.Died:Once(function()
@@ -532,7 +558,7 @@ function BotService:Spawn(team: string, cframe: CFrame?, className: string?, res
 		end)
 		if bot.respawn then
 			task.delay(CombatConfig.Bots.RespawnTime, function()
-				BotService:Spawn(team, nil, className, true)
+				BotService:Spawn(team, nil, className, true, tierName)
 			end)
 		end
 	end)
@@ -547,6 +573,10 @@ function BotService:DespawnAll(team: string?)
 			model:Destroy()
 		end
 	end
+end
+
+function BotService:SetDefaultTier(team: string, tier: string?)
+	defaultTiers[team] = tier
 end
 
 function BotService:SetGoal(team: string, position: Vector3?)
