@@ -54,7 +54,8 @@ Last updated: 2026-12-17 (overhaul thread: audit + plan in docs/OVERHAUL_PLAN.md
 | Debug panel (F4, Studio or place owner only): skip phase, next mode, spawn/clear bots, +XP, respawn, progress challenges | Done | `src/server/Services/DebugService.luau`, `src/client/Controllers/DebugController.luau`, `MatchService:SkipPhase/SetNextMode` |
 | Surface speed multipliers (floor part attribute `SpeedMultiplier`, e.g. mucus 0.6) | Done | MovementController |
 | Match HUD: stage title + Invasion route (SKIN ▸ NOSE ▸ BRAIN), timer, team kill counts, objective pills + progress, status line, center banners, objective world markers, lobby team menu (M); faction-themed | Done | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
-| Layered animation slots (locomotion + action), ready for real animation ids | Done (all slots empty) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
+| Locomotion blend tree (overhaul, D23): 8-way Walk/Run/Crouch sets + Sprint/Slide/Air/Prone/Climb, speed-matched, per-state procedural fallback, one-shots Jump/Mantle/Vault/Dive/LandHard; all slots empty (docs/ANIMATION.md) | Done (no clips yet) | `src/client/Controllers/AnimationController.luau`, `src/shared/Config/AnimationConfig.luau` |
+| Procedural gait v2 (overhaul): directional stepping with hip yaw + torso counter, backpedal, momentum lean/bank, ankles + elbows, sprint carry twist, idle weight shift, turn-in-place shuffle | Done (untested in Studio) | `CharacterPose.gait`, `CharacterPoseController` (local velocity, smoothed accel + turn rate) |
 | Movement: momentum accel/decel, sprint, crouch, slide (slope-aware, steerable), prone, jump (coyote, buffer, slide-jump carry), hard landing, mantle, vault, lean | Done | `src/client/Controllers/MovementController.luau` |
 
 ## Script inventory
@@ -76,7 +77,7 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 | `src/client/Controllers/DebugController.luau` | StarterPlayerScripts.Client.Controllers.DebugController | MS (Controller) | F4 debug panel | GameConfig, Remotes, CameraController |
 | `src/client/Controllers/MovementController.luau` | StarterPlayerScripts.Client.Controllers.MovementController | MS (Controller) | Client movement simulation, stance input, mantle/vault, lean, sends StanceChanged/LookUpdate | MovementConfig, Remotes, CameraController, PlayerModule ControlModule |
 | `src/client/Controllers/AnimationController.luau` | StarterPlayerScripts.Client.Controllers.AnimationController | MS (Controller) | Removes stock Animate + suppresses its tracks; plays/blends locomotion + action slots when filled | AnimationConfig, MovementController |
-| `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Animation slot ids (empty), reference speeds, `Procedural` gait tunables | — |
+| `src/shared/Config/AnimationConfig.luau` | ReplicatedStorage.Shared.Config.AnimationConfig | MS | Clip slots (empty), States/`covers`/`stateOf`, transitions, reference speeds, `Procedural` gait tunables | — |
 | `src/client/Controllers/EnvironmentController.luau` | StarterPlayerScripts.Client.Controllers.EnvironmentController | MS (Controller) | Animates tagged map parts locally (Sway/Pulse/Flow) | CollectionService |
 | `src/server/Services/DominationService.luau` | ServerScriptService.Server.Services.DominationService | MS (Service) | Control points (-1..1 progress, owner), team score ticking | GameConfig, TeamConfig |
 | `src/server/Services/SurvivalService.luau` | ServerScriptService.Server.Services.SurvivalService | MS (Service) | Bot waves, host vitality | BotService (weapons), MapService, Zones |
@@ -133,13 +134,13 @@ Type: S = Script, LS = LocalScript, MS = ModuleScript.
 
 ## Client APIs (for weapons/abilities/UI)
 - `CameraController`: `GetLook()`, `GetLookCFrame()`, `IsFirstPerson()`, `AddRecoil(pitchDeg, yawDeg)` (persistent), `Kick(p, y, r)` (spring), `SetFovOverride(source, fov|nil)`, `SetSensitivityMultiplier(source, m|nil)`, `SetMouseUnlocked(source, bool)`.
-- `MovementController`: `GetState()` → {Stance, IsSprinting, IsSliding, IsAirborne, IsMantling, Speed, Lean}, `SetSpeedMultiplier(source, m|nil)`, `SetSprintBlocked(source, bool)`, `StateChanged` signal.
+- `MovementController`: `GetState()` → {Stance, IsSprinting, IsSliding, IsAirborne, IsMantling, IsVaulting, IsDiving, IsClimbing, Speed, Velocity, Lean}, `SetSpeedMultiplier(source, m|nil)`, `SetSprintBlocked(source, bool)`, `StateChanged` signal.
 - `TouchControlsController`: `AddButton(name, {Label, Slot?, Small?, Hold?, Callback(began)})`, `SetButtonActive(name, bool)`, `IsTouch()`. Slots Fire/Aim/Reload/Grenade/Ability/Swap are reserved in TouchConfig for weapons.
 - `MovementController:PressAction("Crouch"|"Prone"|"Sprint"|"LeanLeft"|"LeanRight", began)` for scripted/touch input.
 - `SettingsController`: `Get(id)`, `Changed(id, value)`, `Toggle(open?)`. Ids in SettingsConfig; `AimSensitivity` is for the weapons system to apply while aiming.
 - `CameraController`: also `SetBaseFov(fov)`, `SetBobScale(s)` (settings). `AmbienceController`: also `SetMotesEnabled(b)`, `SetPulseEnabled(b)`.
 - `AmbienceController`: `GetHeartbeat()` → 0..1 lub-dub envelope of the host heartbeat (sync any pulsing VFX/UI to it)
-- Pose ownership: `CharacterPoseController` writes C0 of Root, Waist, Neck, hips, knees, shoulders every frame. Weapon arm poses should use Motor6D.Transform or extend `CharacterPose` rather than also writing C0.
+- Pose ownership: `CharacterPoseController` writes C0 of Root, Waist, Neck, hips, knees, ankles, shoulders, elbows every frame. Weapon arm poses should use Motor6D.Transform or extend `CharacterPose` rather than also writing C0.
 
 ## Replicated attributes (contract between systems)
 | On | Attribute | Type | Set by | Meaning |
@@ -171,7 +172,7 @@ Character visuals: all parts under `Character.FactionBody` are CanQuery=false; r
 ## Asset dependencies
 No external assets yet. Everything visual is built from primitives in code.
 Needed later (Risto to create/upload; never invent IDs):
-- Animations (paste ids into `AnimationConfig.Slots`; when all locomotion slots are filled they replace the procedural gait; the stock Animate script is always removed): Idle, Walk, Run, Sprint, CrouchIdle, CrouchWalk, ProneIdle, ProneCrawl, Slide, Fall, Mantle, Vault, LandHard; per-weapon hold/reload/inspect, hit react, death.
+- Animations (paste ids into `AnimationConfig.Slots`; each fills its state immediately; full list and how-to in docs/ANIMATION.md): Idle, Walk/Run/Crouch F/B/L/R, Sprint, CrouchIdle, ProneIdle, ProneCrawl, Slide, Jump, Fall, Climb, Mantle, Vault, Dive, LandHard; per-weapon hold/reload/inspect, hit react, death (weapons thread).
 - Sounds: footsteps per surface, slide, land, every weapon fire/reload/impact, hit marker, kill confirm, UI.
 - Meshes (optional upgrade): faction bodies, weapon models.
 - Foundation sounds: every hook is wired; paste ids into `src/shared/Config/SoundConfig.luau` (FootstepTissue/Mucus/Hard, Land, SlideLoop, Mantle, StageStart, ObjectiveCaptured/Lost, WaveCleared, Victory, Defeat, XpGain, LevelUp, UIClick, HeartbeatThump, Flatline). Floor parts may set attribute `Surface` = Tissue/Mucus/Hard.

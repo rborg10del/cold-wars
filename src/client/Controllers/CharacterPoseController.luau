@@ -12,10 +12,11 @@
 	   crawl, airborne tuck, landing squat, idle breathing. Driven by the body's
 	   actual velocity so feet roughly match ground speed.
 
-	While AnimationConfig locomotion slots are empty, AnimationController removes
-	the stock Animate script so the default Roblox walk never shows; the gait
-	layer is the locomotion. When real clips are added (hasFullLocomotion), the
-	gait layer turns off and only the stance layer remains.
+	The gait layer is directional (strafe steps, backpedal, lower body turned toward the
+	travel direction with the torso countering), momentum-driven (lean into acceleration,
+	bank into turns) and turns off PER STATE for players once AnimationConfig has clips for
+	that state (AnimationConfig.covers); bots/decoys have no clips and always use it.
+	AnimationController removes the stock Animate script so the default walk never shows.
 
 	- Other players: stance from replicated attributes Stance/Lean/LookPitch.
 	- Local player: straight from MovementController/CameraController.
@@ -55,10 +56,13 @@ type Entry = {
 	grounded: boolean,
 	floor: BasePart?, -- last probed floor part (footstep surface)
 	slideSound: Sound?,
+	localVelocity: Vector3, -- last horizontal velocity in the body's frame
+	accel: Vector3, -- smoothed acceleration in the body's frame
+	yaw: number, -- last root yaw
+	turn: number, -- smoothed yaw rate (rad/s, + = right)
 }
 
 local entries: { [Model]: Entry } = {}
-local proceduralGait = not AnimationConfig.hasFullLocomotion()
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 rayParams.RespectCanCollide = true
@@ -81,6 +85,10 @@ local function getEntry(character: Model, untagged: boolean): Entry?
 			grounded = true,
 			floor = nil,
 			slideSound = nil,
+			localVelocity = Vector3.zero,
+			accel = Vector3.zero,
+			yaw = 0,
+			turn = 0,
 		}
 		entry = fresh
 		entries[character] = fresh
@@ -175,7 +183,17 @@ local function poseOne(
 	local alpha = if far then 1 else 1 - math.exp(-MovementConfig.StanceBlendSpeed * elapsed)
 	CharacterPose.blend(entry.current, target, alpha)
 
-	if not proceduralGait or far or distance > P.GaitDistance then
+	-- Players whose current movement state has clips (AnimationConfig.covers) skip the gait;
+	-- bots and decoys never have clips.
+	local velocity = root.AssemblyLinearVelocity
+	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+	if not isLocal then
+		sprinting = stance == "Stand" and speed > (MovementConfig.WalkSpeed + MovementConfig.SprintSpeed) * 0.5
+	end
+	local clipState = AnimationConfig.stateOf(stance, speed, sprinting, airborne, climbing)
+	local clipped = not untagged and AnimationConfig.covers(clipState)
+
+	if clipped or far or distance > P.GaitDistance then
 		if entry.slideSound then
 			(entry.slideSound :: Sound):Destroy()
 			entry.slideSound = nil
@@ -184,12 +202,20 @@ local function poseOne(
 		return
 	end
 
-	-- Gait layer.
-	local velocity = root.AssemblyLinearVelocity
-	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
-	if not isLocal then
-		sprinting = stance == "Stand" and speed > (MovementConfig.WalkSpeed + MovementConfig.SprintSpeed) * 0.5
+	-- Gait layer: body-relative velocity, smoothed acceleration and turn rate (momentum).
+	local rootCFrame = root.CFrame
+	local localVelocity = rootCFrame:VectorToObjectSpace(Vector3.new(velocity.X, 0, velocity.Z))
+	local momentumAlpha = 1 - math.exp(-P.MomentumSmoothing * elapsed)
+	if elapsed > 0 then
+		local rawAccel = (localVelocity - entry.localVelocity) / elapsed
+		entry.accel += (rawAccel - entry.accel) * momentumAlpha
+		local look = rootCFrame.LookVector
+		local yaw = math.atan2(-look.X, -look.Z)
+		local dYaw = (yaw - entry.yaw + math.pi) % (2 * math.pi) - math.pi
+		entry.turn += (-dYaw / elapsed - entry.turn) * momentumAlpha
+		entry.yaw = yaw
 	end
+	entry.localVelocity = localVelocity
 	entry.sprint += ((if sprinting then 1 else 0) - entry.sprint) * (1 - math.exp(-8 * elapsed))
 
 	local sounds = Loader.get("SoundController")
@@ -219,7 +245,7 @@ local function poseOne(
 	entry.land = math.max(0, entry.land - P.LandRecover * elapsed * math.max(entry.land, 0.3))
 
 	local previousPhase = entry.phase
-	entry.phase = CharacterPose.advancePhase(entry.phase, speed, elapsed, P)
+	entry.phase = CharacterPose.advancePhase(entry.phase, speed, elapsed, P, entry.turn)
 	-- A foot lands each time the stride crosses 0 or pi.
 	if
 		audible
@@ -233,7 +259,7 @@ local function poseOne(
 		end
 		sounds:Footstep(root, floor, stance, math.clamp(speed / MovementConfig.WalkSpeed, 0.6, 1.3))
 	end
-	if speed < 0.5 then
+	if speed < 0.5 and math.abs(entry.turn) < P.TurnStepMin then
 		-- Settle feet back together when stopping.
 		local settle = math.sin(entry.phase)
 		if math.abs(settle) > 0.05 then
@@ -252,6 +278,12 @@ local function poseOne(
 		else CharacterPose.gait({
 			stance = stance,
 			speed = speed,
+			moveX = localVelocity.X,
+			moveZ = -localVelocity.Z,
+			accelX = entry.accel.X,
+			accelZ = -entry.accel.Z,
+			turn = entry.turn,
+			aiming = aiming,
 			phase = entry.phase,
 			airborne = airborne,
 			verticalVelocity = velocity.Y,

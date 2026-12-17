@@ -50,9 +50,11 @@ export type State = {
 	IsSliding: boolean,
 	IsAirborne: boolean,
 	IsMantling: boolean,
+	IsVaulting: boolean,
 	IsDiving: boolean,
 	IsClimbing: boolean,
 	Speed: number,
+	Velocity: Vector3,
 	Lean: number,
 }
 
@@ -105,7 +107,8 @@ local mantle: {
 	duration: number,
 	startedAt: number,
 	exitVelocity: Vector3,
-}? = nil
+}? =
+	nil
 
 -- Inputs
 local sprintHeld = false
@@ -178,9 +181,11 @@ function MovementController:GetState(): State
 		IsSliding = stance == "Slide",
 		IsAirborne = not grounded,
 		IsMantling = mantle ~= nil,
+		IsVaulting = mantle ~= nil and (mantle :: any).isVault == true,
 		IsDiving = dive ~= nil,
 		IsClimbing = climb ~= nil,
 		Speed = velocity.Magnitude,
+		Velocity = velocity, -- horizontal, world space
 		Lean = lean,
 	}
 end
@@ -217,7 +222,8 @@ local function hasClearance(target: Stance): boolean
 	-- Sweep a sphere from inside the body (the root, so it never starts inside a
 	-- ceiling) up to where the head would be after standing up.
 	local headClearance = root.Size.Y / 2 + 2.4 -- root top to head top for a standing R15
-	local result = workspace:Spherecast(root.Position, 0.9, Vector3.new(0, rise + headClearance - 0.9, 0), raycastParams)
+	local result =
+		workspace:Spherecast(root.Position, 0.9, Vector3.new(0, rise + headClearance - 0.9, 0), raycastParams)
 	return result == nil
 end
 
@@ -312,7 +318,8 @@ local function findLedge(forward: Vector3): (Vector3?, Vector3?, boolean)
 	-- 1. Is there a wall in front between knee and chest height?
 	local wallHit: RaycastResult? = nil
 	for _, height in { 1.0, 2.2, 3.6 } do
-		local result = workspace:Raycast(origin + Vector3.new(0, feet + height, 0), forward * C.MantleReach, raycastParams)
+		local result =
+			workspace:Raycast(origin + Vector3.new(0, feet + height, 0), forward * C.MantleReach, raycastParams)
 		if result and result.Normal.Y < 0.5 then
 			wallHit = result
 			break
@@ -340,7 +347,8 @@ local function findLedge(forward: Vector3): (Vector3?, Vector3?, boolean)
 		local farProbe = flat(wallHit.Position) + forward * (C.VaultMaxThickness + 1.2)
 		local farStart = Vector3.new(farProbe.X, top.Y + 0.5, farProbe.Z)
 		local farDown = workspace:Raycast(farStart, Vector3.new(0, -(ledgeHeight + 3), 0), raycastParams)
-		local blocked = workspace:Raycast(top + Vector3.new(0, 1.5, 0), forward * (C.VaultMaxThickness + 1.2), raycastParams)
+		local blocked =
+			workspace:Raycast(top + Vector3.new(0, 1.5, 0), forward * (C.VaultMaxThickness + 1.2), raycastParams)
 		if farDown and farDown.Position.Y < top.Y - 1 and not blocked then
 			return top, farDown.Position, true
 		end
@@ -395,6 +403,7 @@ local function tryMantle(forwardOverride: Vector3?): boolean
 		duration = duration,
 		startedAt = now(),
 		exitVelocity = exitVelocity,
+		isVault = isVault == true,
 	}
 	humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 	return true
@@ -496,7 +505,8 @@ local function updateClimb(dt: number, jumpPressed: boolean): boolean
 	-- Climbing down onto the floor ends the climb.
 	if vertical < -0.1 then
 		raycastParams.FilterDescendantsInstances = { character :: Model }
-		local floor = workspace:Raycast(target, Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2 + 0.3), 0), raycastParams)
+		local floor =
+			workspace:Raycast(target, Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2 + 0.3), 0), raycastParams)
 		if floor then
 			stopClimb(nil)
 			return true
@@ -601,7 +611,12 @@ local function sendLook()
 	local _, pitch = camera():GetLook()
 	local climbing = climb ~= nil
 	-- While climbing, keep sending: the server drops the Climbing flag when updates stop.
-	if not climbing and climbing == lastSentClimb and math.abs(pitch - lastSentPitch) < 0.03 and math.abs(lean - lastSentLean) < 0.05 then
+	if
+		not climbing
+		and climbing == lastSentClimb
+		and math.abs(pitch - lastSentPitch) < 0.03
+		and math.abs(lean - lastSentLean) < 0.05
+	then
 		return
 	end
 	lastLookSend = t
@@ -676,7 +691,11 @@ local function step(dt: number)
 	-- Surface effects: floor parts can carry a "SpeedMultiplier" attribute (e.g. mucus = 0.6).
 	if grounded then
 		raycastParams.FilterDescendantsInstances = { character }
-		local floorHit = workspace:Raycast(root.Position, Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2 + 1), 0), raycastParams)
+		local floorHit = workspace:Raycast(
+			root.Position,
+			Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2 + 1), 0),
+			raycastParams
+		)
 		local surface = floorHit and floorHit.Instance:GetAttribute("SpeedMultiplier")
 		MovementController:SetSpeedMultiplier("Surface", if type(surface) == "number" then surface else nil)
 	end
@@ -737,7 +756,14 @@ local function step(dt: number)
 	end
 
 	-- Contextual climb: pushing forward into a climbable surface grabs it.
-	if not dive and stance ~= "Slide" and stance ~= "Prone" and hasInput and forwardness > 0.7 and t - climbReleasedAt > C.ClimbRegrabDelay then
+	if
+		not dive
+		and stance ~= "Slide"
+		and stance ~= "Prone"
+		and hasInput
+		and forwardness > 0.7
+		and t - climbReleasedAt > C.ClimbRegrabDelay
+	then
 		local hit = findClimbable(root.Position, yawCF.LookVector)
 		if hit and -flat(hit.Normal).Unit:Dot(yawCF.LookVector) > 0.6 then
 			startClimb(hit)
@@ -750,7 +776,11 @@ local function step(dt: number)
 	if stance == "Slide" then
 		-- Slope: horizontal component of the floor normal points downhill.
 		raycastParams.FilterDescendantsInstances = { character }
-		local floor = workspace:Raycast(root.Position, Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2 + 1.5), 0), raycastParams)
+		local floor = workspace:Raycast(
+			root.Position,
+			Vector3.new(0, -(humanoid.HipHeight + root.Size.Y / 2 + 1.5), 0),
+			raycastParams
+		)
 		local downhill = if floor then flat(floor.Normal):Dot(slideDirection) else 0
 		slideSpeed += (downhill * C.SlideSlopeGain - C.SlideFriction) * dt
 		slideSpeed = math.min(slideSpeed, C.SlideMaxSpeed)
@@ -1006,7 +1036,6 @@ function MovementController:Init()
 		Enum.ContextActionPriority.High.Value,
 		Enum.KeyCode.E
 	)
-
 end
 
 function MovementController:Start()
