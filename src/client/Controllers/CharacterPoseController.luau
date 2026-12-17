@@ -173,6 +173,10 @@ local function poseOne(
 	CharacterPose.blend(entry.current, target, alpha)
 
 	if not proceduralGait or far or distance > P.GaitDistance then
+		if entry.slideSound then
+			(entry.slideSound :: Sound):Destroy()
+			entry.slideSound = nil
+		end
 		CharacterPose.write(entry.motors, entry.bases, entry.current)
 		return
 	end
