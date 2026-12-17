@@ -70,6 +70,13 @@ Four training dummies stand in front of the Immune spawn and three enemy bots wa
 | Fill the bar above the ammo panel, press X | Immune: blue pulse tags enemies, heals allies. Pathogen: green burst + cloud | `Shared/Weapons/Ultimates.luau` |
 | G / F / H | Grenade throw / class ability / inspect | ability numbers in `Shared/Weapons/Abilities.luau` |
 | B → ARMORY | Weapon finishes; picking one recolours your gun at once | `Shared/Weapons/WeaponSkins.luau` |
+| T next to a bot (or F4 → "Spawn 1 enemy close") | Weapon shoves forward, arc flash; 2 hits kill, 1 from behind (BACKSTAB medal) | `Shared/Weapons/Melee.luau` |
+| Shoot a bot with the Lance / a shotgun | Its torso snaps back; a single 45+ hit slows it briefly | `CombatConfig.HitReactions` |
+| Stand near your own grenade | A pulsing "!" marker on it (edge of screen when behind you) | `client/Weapons/GrenadeWarning.luau` |
+| Kill two bots fast, then five without dying | DOUBLE ELIMINATION, then 5 STREAK callouts with XP | `Shared/Weapons/Medals.luau` |
+| B → CAREER | Lifetime stats, top weapons, 18 achievements with progress bars | `Shared/Weapons/Achievements.luau` |
+| P (settings) | Crosshair color/size/opacity/dot, damage numbers, high-contrast enemy outline | `SettingsConfig` |
+| F4 → COMBAT | Refill ammo, full ultimate, reset ability, bot tier | `DebugService` |
 | Walk into a glowing capsule station | Ammo and grenades refill | `CombatConfig.Resupply` |
 | Walk over the glowing ball a dead bot leaves | "+ AMMO", part of your reserve back | `CombatConfig.Resupply.Drops` |
 
